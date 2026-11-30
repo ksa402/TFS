@@ -21,7 +21,7 @@ Because this tool leverages COM automation to interact with Excel directly, it h
 
 ## Installation & Usage
 
-1. **Clone or Download** this directory to your local machine.
+1. **Clone or download** the [TFS repository](https://github.com/ksa402/TFS) and open the `excel-to-pdf` folder.
 2. **Double-click `run.bat`**. This automated script will:
    - Install the required Python dependencies (`Flask`, `pywin32`) quietly.
    - Boot up the Flask server in the background.

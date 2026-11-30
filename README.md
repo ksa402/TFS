@@ -23,6 +23,7 @@ Browser tools and small local apps for copy and print centres: preparing documen
 | Folder | What it is | Details |
 | --- | --- | --- |
 | [`catalog/`](catalog) | Catalog of study materials and books with an admin page and Google Drive sync | [README](catalog/README.md) |
+| [`excel-to-pdf/`](excel-to-pdf) | Local Flask app that converts Excel and CSV files to A4 PDF (Windows with Microsoft Excel) | [README](excel-to-pdf/README.md) |
 | [`pdf-rasterizer/`](pdf-rasterizer) | Local Flask app that turns PDF pages into images and rebuilds the PDF | [README](pdf-rasterizer/README.md) |
 | [`family-feud/`](family-feud) | Arabic Family Feud party game that runs in the browser | [README](family-feud/README.md) |
 
@@ -34,6 +35,7 @@ TFS/
 ├── assets/           # Site icon
 ├── tools/            # Stand-alone web tools
 ├── catalog/          # Study materials catalog
+├── excel-to-pdf/     # Local Excel to PDF converter (Python)
 ├── pdf-rasterizer/   # Local PDF rasterizer (Python)
 ├── family-feud/      # Browser game
 └── list-main/        # Redirects from the old catalog address
@@ -44,4 +46,5 @@ Some pages were renamed. Small redirect pages remain at the old addresses so sav
 ## Running locally
 
 - **Web tools and catalog:** serve the folder with any static server, for example `python -m http.server`, then open the address it prints.
+- **Excel to PDF:** double-click `excel-to-pdf/run.bat`.
 - **PDF rasterizer:** run `pip install -r pdf-rasterizer/requirements.txt`, then `pdf-rasterizer/run.bat`.
