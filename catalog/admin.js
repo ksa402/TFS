@@ -400,7 +400,7 @@ async function renderPdfPreviewFromDB(fileId, containerId, fileName = null, item
     }
 }
 
-// Calculate default book price based on Copy-and-Print-Centers-Price-Calculator:
+// Calculate default book price based on tools/print-price-calculator.html:
 // Rule: 7 sheets per 1 SAR (pricePerPage = 7), with wire (withWire = true), 2 sides (sides = 2).
 // Rounding rule: Rounds UP to the next integer (Math.ceil) e.g. 32.02 -> 33
 function calculateBookPrice(pageCount) {

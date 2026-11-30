@@ -1,35 +1,47 @@
-# TFS — Print & Document Tools Suite
+# TFS: Tools for Print Shops
 
-A collection of web-based and local utilities for print centers, document preparation, and catalog management.
+Browser tools and small local apps for copy and print centres: preparing documents, pricing jobs, and publishing a catalog of study materials.
 
-**Live Portal:** https://sohaib-alk.github.io/TFS
+**Live site:** https://ksa402.github.io/TFS/
 
-## Project Structure
+> **بالعربية:** مجموعة أدوات لمراكز النسخ والطباعة: تجهيز الملفات، وحساب أسعار الطباعة، ومنصة لعرض المذكرات والكتب.
+
+## What is inside
+
+### Web tools (no installation)
+
+| Tool | What it does |
+| --- | --- |
+| [Free cutter](https://ksa402.github.io/TFS/tools/free-cutter.html) | Cut a free-form shape out of an image |
+| [Invert colors](https://ksa402.github.io/TFS/tools/invert-colors.html) | Invert image colors and download the results as a ZIP |
+| [Booklet maker](https://ksa402.github.io/TFS/tools/exams-a4-to-a3.html) | Arrange A4 exam pages into an A3 booklet |
+| [Print price calculator](https://ksa402.github.io/TFS/tools/print-price-calculator.html) | Calculate printing and copying prices |
+| [Audio player](https://ksa402.github.io/TFS/tools/audio-player.html) | Add, organise and play audio files |
+
+### Apps
+
+| Folder | What it is | Details |
+| --- | --- | --- |
+| [`catalog/`](catalog) | Catalog of study materials and books with an admin page and Google Drive sync | [README](catalog/README.md) |
+| [`pdf-rasterizer/`](pdf-rasterizer) | Local Flask app that turns PDF pages into images and rebuilds the PDF | [README](pdf-rasterizer/README.md) |
+| [`family-feud/`](family-feud) | Arabic Family Feud party game that runs in the browser | [README](family-feud/README.md) |
+
+## Project structure
 
 ```text
 TFS/
-├── index.html                  # Main web portal (GitHub Pages entry point)
-├── assets/
-│   └── icon.png                # Portal favicon and header icon
-├── tools/                      # Standalone browser-based utilities
-│   ├── Freecutter.html         # Free-form image/document cutter
-│   ├── invertcolortool.html    # Color inversion tool
-│   ├── exams_a4_to_a3.html     # A4-to-A3 exam layout helper
-│   ├── Copy-and-Print-Centers-Price-Calculator.html  # Print & copy price calculator
-│   └── audio.html              # Audio utility
-├── list-main/                  # Print catalog, admin panel, and Google Drive sync
-│   ├── index.html              # Public catalog view
-│   ├── admin.html              # Admin management dashboard
-│   ├── gdrive-sync/            # Google Apps Script sync backend
-│   └── scripts/                # Sync helper scripts
-└── pdf-rasterizer/             # Local Python/Flask PDF rasterization tool
-    ├── app.py                  # Flask server
-    ├── rasterizer.py           # PDF rasterization engine
-    └── requirements.txt        # Python dependencies
+├── index.html        # Home page (GitHub Pages entry point)
+├── assets/           # Site icon
+├── tools/            # Stand-alone web tools
+├── catalog/          # Study materials catalog
+├── pdf-rasterizer/   # Local PDF rasterizer (Python)
+├── family-feud/      # Browser game
+└── list-main/        # Redirects from the old catalog address
 ```
 
-## Components
+Some pages were renamed. Small redirect pages remain at the old addresses so saved links keep working.
 
-- **Web Tools (`tools/`)**: Zero-backend HTML/JS tools accessible directly from the [live portal](https://sohaib-alk.github.io/TFS).
-- **Catalog & Admin (`list-main/`)**: Print shop inventory, pricing, and Google Drive sync (`list-main/gdrive-sync/`).
-- **PDF Rasterizer (`pdf-rasterizer/`)**: Local Flask app for converting/rasterizing PDFs (`pip install -r pdf-rasterizer/requirements.txt`, then run `pdf-rasterizer/run.bat`). See [`pdf-rasterizer/README.md`](pdf-rasterizer/README.md) for details.
+## Running locally
+
+- **Web tools and catalog:** serve the folder with any static server, for example `python -m http.server`, then open the address it prints.
+- **PDF rasterizer:** run `pip install -r pdf-rasterizer/requirements.txt`, then `pdf-rasterizer/run.bat`.
