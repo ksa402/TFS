@@ -2,7 +2,7 @@
 
 A collection of web-based and local utilities for print centers, document preparation, and catalog management.
 
-**Live Portal:** https://hxh-3mk.github.io/TFS
+**Live Portal:** https://sohaib-alk.github.io/TFS
 
 ## Project Structure
 
@@ -30,6 +30,6 @@ TFS/
 
 ## Components
 
-- **Web Tools (`tools/`)**: Zero-backend HTML/JS tools accessible directly from the [live portal](https://hxh-3mk.github.io/TFS).
+- **Web Tools (`tools/`)**: Zero-backend HTML/JS tools accessible directly from the [live portal](https://sohaib-alk.github.io/TFS).
 - **Catalog & Admin (`list-main/`)**: Print shop inventory, pricing, and Google Drive sync (`list-main/gdrive-sync/`).
 - **PDF Rasterizer (`pdf-rasterizer/`)**: Local Flask app for converting/rasterizing PDFs (`pip install -r pdf-rasterizer/requirements.txt`, then run `pdf-rasterizer/run.bat`). See [`pdf-rasterizer/README.md`](pdf-rasterizer/README.md) for details.
