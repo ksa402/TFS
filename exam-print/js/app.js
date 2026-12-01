@@ -29,13 +29,15 @@ const DEFAULTS = {
   start: 1,
   size: 'medium',
   numberBlank: true,
-  frame: '99.5',
+  frame: 'none',
   customFrame: 99.7,
   mode: 'sheets-long',
   program: 'chrome',
 };
 
 const settings = { ...DEFAULTS, ...storage.get(STORE, {}) };
+// These choices change what gets printed, so every visit starts from their defaults.
+for (const key of ['digits', 'frame', 'mode']) settings[key] = DEFAULTS[key];
 if (!MODES[settings.mode]) settings.mode = DEFAULTS.mode;
 if (!PROGRAMS[settings.program]) settings.program = DEFAULTS.program;
 
