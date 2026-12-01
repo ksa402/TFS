@@ -22,6 +22,9 @@ modes therefore put exactly the same ink in the same places.
     pages-short    A4 1, 4, 3, 2       (printed 2 per sheet, left to right)
     pages-long     A4 1, 4, 2*, 3*     (* turned 180 degrees; turning the whole
                                         side also swaps its two halves)
+
+A left-to-right (English) booklet has its spine on the left, so the two halves of
+every side change places: front [ 4 | 1 ], back [ 2 | 3 ].
 """
 
 from __future__ import annotations
@@ -62,6 +65,16 @@ MAX_COPIES = 500
 
 # Annotation flags (PDF 32000-1, table 165).
 HIDDEN, PRINT, NO_VIEW = 2, 4, 32
+
+
+def layout_for(mode: str, direction: str = "rtl"):
+    """LAYOUTS[mode], mirrored for a booklet that opens from the left."""
+    layout = LAYOUTS[mode]
+    if direction != "ltr" or mode == "logical":
+        return layout
+    if mode.startswith("sheets"):
+        return tuple(side[::-1] for side in layout)
+    return tuple(layout[index ^ 1] for index in range(len(layout)))  # swap each pair of pages
 
 
 class ExamError(Exception):
@@ -299,11 +312,11 @@ def logical_page(writer: PdfWriter, page, scale: float | None, label: dict | Non
 def build(data: bytes, options: dict) -> bytes:
     """The finished PDF for one output mode.
 
-    options: mode, copies, scale (percent or None), position {v, h},
+    options: mode, direction ("rtl" or "ltr"), copies, scale (percent or None), position {v, h},
     labels (four entries, each None or a page-number image).
     """
     mode = options.get("mode", "logical")
-    layout = LAYOUTS[mode]
+    layout = layout_for(mode, options.get("direction", "rtl"))
     copies = 1 if mode == "logical" else int(options.get("copies", 1))
     if not 1 <= copies <= MAX_COPIES:
         raise ValueError("copies out of range")
@@ -376,4 +389,4 @@ def run(path: str, output: str, request: str) -> str:
         return json.dumps({"error": error.code, "pages": error.pages})
     with open(output, "wb") as handle:
         handle.write(result)
-    return json.dumps({"layout": LAYOUTS[options.get("mode", "logical")]})
+    return json.dumps({"layout": layout_for(options.get("mode", "logical"), options.get("direction", "rtl"))})

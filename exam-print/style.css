@@ -586,13 +586,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Paper stays white in both themes. */
 .exam-thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--border-strong); border-radius: 4px; background: #fff; box-shadow: var(--shadow-sm); overflow: hidden; cursor: zoom-in; }
 .exam-thumb canvas { width: 100%; height: auto; }
-.exam-zoom canvas { width: 100%; height: auto; background: #fff; border: 1px solid var(--border-strong); }
+/* The enlarged page: beside the mouse, or in a screen-sized dialog. */
+.exam-large canvas { display: block; margin: 0 auto; width: 100%; height: auto; background: #fff; }
+.exam-hover { position: fixed; z-index: 90; pointer-events: none; overflow: hidden; background: #fff; border: 2px solid var(--accent); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.dialog.exam-viewer { width: min(96vw, 1500px); max-height: 96dvh; }
+.exam-viewer .dialog__body { display: block; padding: var(--space-2); overflow: auto; direction: ltr; }
+.exam-viewer .exam-large { cursor: zoom-in; }
+.exam-viewer .exam-large canvas { width: auto; max-width: 100%; max-height: calc(96dvh - 90px); }
+.exam-viewer .exam-large--full { cursor: zoom-out; }
+.exam-viewer .exam-large--full canvas { max-width: none; max-height: none; }
 
 .exam-booklet { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-4); }
 .exam-booklet__page { width: 130px; }
 .exam-booklet__spread { display: grid; grid-template-columns: repeat(2, 130px); }
 .exam-booklet__spread .exam-thumb { border-radius: 0; }
 .exam-booklet__spread .exam-thumb:first-child { border-left-style: dashed; }
+.exam-booklet[dir="ltr"] .exam-booklet__spread .exam-thumb:first-child { border-left-style: solid; border-right-style: dashed; }
 @media (max-width: 420px) {
   .exam-booklet__page { width: 110px; }
   .exam-booklet__spread { grid-template-columns: repeat(2, 110px); }

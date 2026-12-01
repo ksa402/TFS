@@ -14,7 +14,8 @@ import { MODES, PROGRAMS, printSettings, printShots } from './guide.js';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const STORE = 'examPrint';
+const STORE = 'examPrint.v2';
+const SHARP_WIDTH = 1400; // pixels across an A4 page in the enlarged preview
 // Follow the system's light or dark setting.
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 const MAX_COPIES = 500;
@@ -28,8 +29,8 @@ const DEFAULTS = {
   start: 1,
   size: 'medium',
   numberBlank: true,
-  frame: 'none',
-  customFrame: 98.5,
+  frame: '99.5',
+  customFrame: 99.7,
   mode: 'sheets-long',
   program: 'chrome',
 };
@@ -40,6 +41,8 @@ if (!PROGRAMS[settings.program]) settings.program = DEFAULTS.program;
 
 let source = null; // { name, buffer, pages }
 let copies = 1;
+// 'rtl' Arabic, 'ltr' English. Never saved: a forgotten choice would misprint the next exam.
+let direction = 'rtl';
 let version = 0; // newest preview request; older results are dropped
 
 /* ------------------------------------------------------------ page numbers -- */
@@ -102,12 +105,12 @@ async function buildOptions(mode, count = 1) {
     );
   }
   const [v, side] = settings.position.split('-');
-  return { mode, copies: count, scale: frameScale(), labels, position: { v, h: side } };
+  return { mode, direction, copies: count, scale: frameScale(), labels, position: { v, h: side } };
 }
 
 /* ---------------------------------------------------------------- previews -- */
 
-async function renderPages(bytes, width) {
+async function renderPages(bytes, width, only = 0) {
   await loadScript(PDFJS);
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
   // The fonts come from the user's file: never let pdf.js turn them into code.
@@ -115,7 +118,7 @@ async function renderPages(bytes, width) {
   try {
     const document_ = await task.promise;
     const canvases = [];
-    for (let n = 1; n <= document_.numPages; n += 1) {
+    for (let n = only || 1; n <= (only || document_.numPages); n += 1) {
       const page = await document_.getPage(n);
       const base = page.getViewport({ scale: 1 });
       // A3 pages get twice the pixels of A4 ones, so both stay sharp.
@@ -125,6 +128,11 @@ async function renderPages(bytes, width) {
       canvas.height = Math.round(viewport.height);
       // The "print" intent does not wait for animation frames, which stop in a hidden tab.
       await page.render({ canvasContext: canvas.getContext('2d'), viewport, intent: 'print' }).promise;
+      if (!only) {
+        // The enlarged preview is drawn the first time it is asked for.
+        let sharp;
+        canvas.sharp = () => (sharp ??= renderPages(bytes, SHARP_WIDTH, n).then(([large]) => large));
+      }
       canvases.push(canvas);
     }
     return canvases;
@@ -141,26 +149,72 @@ function copyOf(canvas) {
   return copy;
 }
 
-/** A tappable preview that opens larger. */
+/** Show the quick copy at once, then swap in the sharp one when it is drawn. */
+function enlarged(canvas) {
+  const box = h('div', { class: 'exam-large' }, copyOf(canvas));
+  canvas
+    .sharp()
+    .then((large) => box.replaceChildren(copyOf(large)))
+    .catch((error) => console.error(error));
+  return box;
+}
+
+let hover; // { timer, panel } of the preview that follows the mouse
+
+function hideHover() {
+  clearTimeout(hover?.timer);
+  hover?.panel?.remove();
+  hover = undefined;
+}
+
+/** A large preview beside the page under the mouse, on the side with more room. */
+function showHover(canvas, target) {
+  hideHover();
+  if (!matchMedia('(hover: hover) and (pointer: fine) and (min-width: 700px)').matches) return;
+  const current = {};
+  current.timer = setTimeout(() => {
+    const rect = target.getBoundingClientRect();
+    const ratio = canvas.width / canvas.height;
+    const rightRoom = innerWidth - rect.right;
+    const room = Math.max(rect.left, rightRoom) - 24;
+    const width = Math.min(Math.max(room, 480), (innerHeight - 24) * ratio, innerWidth - 24);
+    const panel = h('div', { class: 'exam-hover', 'aria-hidden': 'true' }, enlarged(canvas));
+    panel.style.width = `${width}px`;
+    panel.style.top = `${Math.max(12, (innerHeight - width / ratio) / 2)}px`;
+    panel.style[rightRoom > rect.left ? 'right' : 'left'] = '12px';
+    document.body.append(panel);
+    current.panel = panel;
+  }, 120);
+  hover = current;
+}
+
+/** The whole page as large as the screen allows; another tap shows it full size. */
+function openViewer(canvas, label) {
+  hideHover();
+  const view = enlarged(canvas);
+  view.addEventListener('click', () => view.classList.toggle('exam-large--full'));
+  const dialog = showDialog({ title: `${label} — اضغط على الصفحة لتكبيرها أكثر`, wide: true, body: view });
+  dialog.classList.add('exam-viewer');
+}
+
+/** A preview that enlarges under the mouse and opens on tap. */
 function thumb(canvas, label) {
   const shown = copyOf(canvas);
   shown.setAttribute('aria-hidden', 'true');
-  return h(
-    'button',
-    {
-      class: 'exam-thumb',
-      type: 'button',
-      'aria-label': `تكبير: ${label}`,
-      onclick: () => showDialog({ title: label, wide: true, body: h('div', { class: 'exam-zoom' }, copyOf(canvas)) }),
-    },
-    shown,
-  );
+  const button = h('button', { class: 'exam-thumb', type: 'button', 'aria-label': `تكبير: ${label}` }, shown);
+  button.addEventListener('click', () => openViewer(canvas, label));
+  button.addEventListener('mouseenter', () => showHover(canvas, button));
+  button.addEventListener('mouseleave', hideHover);
+  return button;
 }
+
+addEventListener('scroll', hideHover, { passive: true });
 
 const figure = (content, caption, extra = null) =>
   h('figure', { class: 'exam-figure' }, content, h('figcaption', {}, caption, extra));
 
 function showPages(pages) {
+  hideHover();
   render(
     $('#pages-preview'),
     pages.map((canvas, i) =>
@@ -172,11 +226,12 @@ function showPages(pages) {
     ),
   );
   const cell = (i) => thumb(pages[i], `الصفحة ${i + 1}`);
+  const english = direction === 'ltr';
   render(
     $('#booklet-preview'),
-    figure(h('div', { class: 'exam-booklet__page' }, cell(0)), 'الغلاف (الطية على اليمين)'),
-    // Right to left, like the page itself: 2 sits on the right.
-    figure(h('div', { class: 'exam-booklet__spread' }, cell(1), cell(2)), 'من الداخل: 2 يمين و 3 يسار'),
+    figure(h('div', { class: 'exam-booklet__page' }, cell(0)), `الغلاف (الطية على ${english ? 'اليسار' : 'اليمين'})`),
+    // Shown in reading order: the boxes take the booklet's own direction.
+    figure(h('div', { class: 'exam-booklet__spread' }, cell(1), cell(2)), `من الداخل: ${english ? '2 يسار و 3 يمين' : '2 يمين و 3 يسار'}`),
     figure(h('div', { class: 'exam-booklet__page' }, cell(3)), 'الخلف'),
   );
 }
@@ -254,6 +309,7 @@ const refreshSoon = debounce(refresh, 250);
 /* ------------------------------------------------------------------- guide -- */
 
 function showGuide() {
+  hideHover();
   const { mode, program } = settings;
   const rows = printSettings(program, mode);
   render(
@@ -276,7 +332,13 @@ function showGuide() {
         'figure',
         { class: 'exam-shot' },
         h('a', { href: src, target: '_blank', rel: 'noopener' }, h('img', { src, alt: caption, loading: 'lazy' })),
-        h('figcaption', {}, caption, ' اضغط على الصورة لتكبيرها.'),
+        h(
+          'figcaption',
+          {},
+          caption,
+          ' اضغط على الصورة لتكبيرها.',
+          direction === 'ltr' ? ' اللقطة لاختبار عربي: الإعدادات نفسها، ومكان الصفحتين في معاينتك معكوس.' : null,
+        ),
       ),
     ),
   );
@@ -302,7 +364,7 @@ function showControls() {
   $('#custom-frame-value').textContent = `${settings.customFrame}%`;
   const scale = frameScale();
   $('#frame-hint').textContent = scale
-    ? `تُصغَّر الصفحة إلى ${scale}% ويحيط بها خط أسود في أقصى الطرف بسماكة ${((100 - scale) * MM_PER_SCALE_STEP).toFixed(1)} مم.`
+    ? `تُصغَّر الصفحة إلى ${scale}% ويحيط بها خط أسود في أقصى الطرف بسماكة ${((100 - scale) * MM_PER_SCALE_STEP).toFixed(2)} مم.`
     : 'الصفحات تبقى بحجمها الأصلي بدون إطار.';
   $('#frame-warning').hidden = !scale;
   summary();
@@ -326,6 +388,26 @@ bindRadios('size', 'size', refresh);
 bindRadios('frame', 'frame', refresh);
 bindRadios('mode', 'mode', () => (showGuide(), refresh()));
 bindRadios('program', 'program', showGuide);
+
+/** Previews, the booklet and the folding check all follow the exam's reading direction. */
+function showDirection() {
+  const english = direction === 'ltr';
+  for (const id of ['#pages-preview', '#output-preview', '#booklet-preview']) $(id).dir = direction;
+  $('#check-cover').textContent = `الصفحة 1 أمامك والطية على ${english ? 'يسارها' : 'يمينها'}.`;
+  $('#check-inside').textContent = english
+    ? 'تفتحها فتجد 2 على اليسار و3 على اليمين، و4 في الخلف.'
+    : 'تفتحها فتجد 2 على اليمين و3 على اليسار، و4 في الخلف.';
+}
+
+for (const input of $$('input[name="direction"]')) {
+  input.checked = input.value === direction;
+  input.addEventListener('change', () => {
+    direction = input.value;
+    showDirection();
+    showGuide();
+    refresh();
+  });
+}
 
 const startInput = $('#start-number');
 bindLatinDigits(startInput, { mode: 'integer' });
@@ -378,7 +460,7 @@ $('#download').addEventListener('click', async () => {
   setBusy('جاري تجهيز ملف الطباعة…');
   try {
     const { pdf } = await buildExam(buffer, await buildOptions(mode, count));
-    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${name} - ${MODES[mode].name} - ${count} نسخة.pdf`);
+    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${name} - ${MODES[mode].name}${direction === 'ltr' ? ' - إنجليزي' : ''} - ${count} نسخة.pdf`);
     setBusy('');
     toast('تم تنزيل ملف الطباعة');
   } catch (error) {
@@ -438,6 +520,7 @@ for (const type of ['dragleave', 'drop']) dropzone.addEventListener(type, (e) =>
 dropzone.addEventListener('drop', (event) => open(event.dataTransfer.files?.[0]));
 
 showControls();
+showDirection();
 showGuide();
 // Python starts downloading now, so it is likely ready once a file is chosen.
 warmExamEngine();

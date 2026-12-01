@@ -31,6 +31,16 @@
 
       <section class="card stack">
         <div class="field">
+          <span class="field__label">لغة الاختبار</span>
+          <div class="segmented" role="radiogroup" aria-label="لغة الاختبار">
+            <label class="segmented__option"><input type="radio" name="direction" value="rtl"><span>عربي (يفتح من اليمين)</span></label>
+            <label class="segmented__option"><input type="radio" name="direction" value="ltr"><span>إنجليزي (يفتح من اليسار)</span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <div class="field">
           <span class="field__label">ترقيم الصفحات</span>
           <div class="segmented" role="radiogroup" aria-label="ترقيم الصفحات">
             <label class="segmented__option"><input type="radio" name="digits" value="none"><span>بدون</span></label>
@@ -73,14 +83,14 @@
           <div class="segmented" role="radiogroup" aria-label="الإطار الأسود">
             <label class="segmented__option"><input type="radio" name="frame" value="none"><span>بدون</span></label>
             <label class="segmented__option"><input type="radio" name="frame" value="99"><span>99%</span></label>
-            <label class="segmented__option"><input type="radio" name="frame" value="98"><span>98%</span></label>
-            <label class="segmented__option"><input type="radio" name="frame" value="97"><span>97%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99.5"><span>99.5%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99.8"><span>99.8%</span></label>
             <label class="segmented__option"><input type="radio" name="frame" value="custom"><span>مخصص</span></label>
           </div>
         </div>
         <label class="field" id="custom-frame-field" hidden>
           <span class="field__hint">حجم الصفحة: <strong class="num ltr" id="custom-frame-value"></strong></span>
-          <input class="exam-range" id="custom-frame" type="range" min="95" max="99.5" step="0.5" dir="ltr">
+          <input class="exam-range" id="custom-frame" type="range" min="99" max="99.9" step="0.1" dir="ltr">
         </label>
         <span class="field__hint" id="frame-hint"></span>
         <p class="notice notice--warning small" id="frame-warning" hidden><svg class="icon icon--sm"><use href="icons.svg#alert"/></svg><span>اطبع بخيار «ملاءمة منطقة الطباعة» كما في الإعدادات أدناه، لأن الطابعة قد تقص أطراف الورقة مع «الحجم الفعلي».</span></p>
@@ -148,8 +158,8 @@
         <div>
           <strong>اطبع ورقة واحدة للتجربة قبل الكمية، ثم اطوها:</strong>
           <ul class="exam-checks">
-            <li>الصفحة 1 أمامك والطية على يمينها.</li>
-            <li>تفتحها فتجد 2 على اليمين و3 على اليسار، و4 في الخلف.</li>
+            <li id="check-cover"></li>
+            <li id="check-inside"></li>
             <li>إذا طلع الداخل مقلوباً رأساً على عقب فاختيار حافة القلب لا يطابق الملف.</li>
             <li>لا تستخدم خيار الكتيب (Booklet) في البرنامج أو الطابعة، فالملف مرتب وجاهز.</li>
           </ul>
