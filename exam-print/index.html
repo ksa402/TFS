@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>تجهيز الاختبار للطباعة · TFS</title>
+  <meta name="description" content="جهّز ملف اختبار PDF من 3 أو 4 صفحات ليُطبع كتيباً عربياً على ورقة A3، مع ترقيم وإطار ونسخ متعددة. المعالجة داخل متصفحك ولا يُرفع الملف لأي خادم.">
+  <link rel="icon" href="../assets/icon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main class="page exam-page">
+    <h1 class="page-title">تجهيز الاختبار للطباعة</h1>
+    <p class="notice notice--info small"><svg class="icon icon--sm"><use href="icons.svg#info"/></svg><span>يحوّل ملف اختبار من 3 أو 4 صفحات إلى كتيب على ورقة A3 تُطوى من النص. تتم المعالجة داخل متصفحك، ولا يُرسل الملف إلى أي خادم.</span></p>
+
+    <section class="dropzone" id="dropzone" tabindex="0" role="button">
+      <svg class="icon icon--lg"><use href="icons.svg#file"/></svg>
+      <div class="dropzone__title" id="file-name">اختر ملف الاختبار</div>
+      <div class="dropzone__hint">ملف PDF من 3 أو 4 صفحات — اسحبه هنا أو اضغط للاختيار</div>
+    </section>
+
+    <div class="card exam-status" id="status" role="status" hidden><span class="spinner"></span><span id="status-text"></span></div>
+
+    <div class="exam-editor" id="editor" hidden>
+      <p class="notice small"><svg class="icon icon--sm"><use href="icons.svg#check"/></svg><span id="file-info"></span></p>
+      <p class="notice notice--warning small" id="size-warning" hidden><svg class="icon icon--sm"><use href="icons.svg#alert"/></svg><span>مقاس بعض الصفحات ليس A4 طولياً، فضُبطت لتناسبه. راجع المعاينة.</span></p>
+
+      <section class="card stack">
+        <div class="field">
+          <span class="field__label">ترقيم الصفحات</span>
+          <div class="segmented" role="radiogroup" aria-label="ترقيم الصفحات">
+            <label class="segmented__option"><input type="radio" name="digits" value="none"><span>بدون</span></label>
+            <label class="segmented__option"><input type="radio" name="digits" value="arabic"><span>عربي ١٢٣</span></label>
+            <label class="segmented__option"><input type="radio" name="digits" value="western"><span>إنجليزي 123</span></label>
+          </div>
+        </div>
+        <div class="stack" id="number-options" hidden>
+          <div class="field">
+            <span class="field__label">مكان الرقم</span>
+            <div class="segmented exam-positions" role="radiogroup" aria-label="مكان الرقم">
+              <label class="segmented__option"><input type="radio" name="position" value="top-right"><span>أعلى يمين</span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="top-center"><span>أعلى وسط</span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="top-left"><span>أعلى يسار</span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-right"><span>أسفل يمين</span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-center"><span>أسفل وسط</span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-left"><span>أسفل يسار</span></label>
+            </div>
+            <span class="field__hint">إذا كان في ملفك ترقيم أصلي فاختر مكاناً لا يقع فوقه.</span>
+          </div>
+          <div class="field">
+            <span class="field__label">حجم الرقم</span>
+            <div class="segmented" role="radiogroup" aria-label="حجم الرقم">
+              <label class="segmented__option"><input type="radio" name="size" value="small"><span>صغير</span></label>
+              <label class="segmented__option"><input type="radio" name="size" value="medium"><span>متوسط</span></label>
+              <label class="segmented__option"><input type="radio" name="size" value="large"><span>كبير</span></label>
+            </div>
+          </div>
+          <label class="field">
+            <span class="field__label">يبدأ الترقيم من</span>
+            <input class="input input--center exam-start" id="start-number" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+          </label>
+          <label class="check" id="blank-option" hidden><input type="checkbox" id="number-blank">رقّم الصفحة الفارغة المضافة أيضاً</label>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <div class="field">
+          <span class="field__label">الإطار الأسود</span>
+          <div class="segmented" role="radiogroup" aria-label="الإطار الأسود">
+            <label class="segmented__option"><input type="radio" name="frame" value="none"><span>بدون</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99"><span>99%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="98"><span>98%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="97"><span>97%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="custom"><span>مخصص</span></label>
+          </div>
+        </div>
+        <label class="field" id="custom-frame-field" hidden>
+          <span class="field__hint">حجم الصفحة: <strong class="num ltr" id="custom-frame-value"></strong></span>
+          <input class="exam-range" id="custom-frame" type="range" min="95" max="99.5" step="0.5" dir="ltr">
+        </label>
+        <span class="field__hint" id="frame-hint"></span>
+        <p class="notice notice--warning small" id="frame-warning" hidden><svg class="icon icon--sm"><use href="icons.svg#alert"/></svg><span>اطبع بخيار «ملاءمة منطقة الطباعة» كما في الإعدادات أدناه، لأن الطابعة قد تقص أطراف الورقة مع «الحجم الفعلي».</span></p>
+      </section>
+
+      <section class="stack">
+        <h2 class="subheading">معاينة الصفحات (بالترتيب الأصلي)</h2>
+        <div class="exam-grid" id="pages-preview"></div>
+      </section>
+
+      <section class="card stack">
+        <span class="field__label">طريقة الملف النهائي</span>
+        <span class="field__hint">الأربع كلها تعطي نفس الورقة المطبوعة تماماً. اختر ما يناسب طابعتك وبرنامجك.</span>
+        <div class="stack" role="radiogroup" aria-label="طريقة الملف النهائي">
+          <strong class="small">صفحتان مدمجتان في وجه A3 (الأسهل)</strong>
+          <div class="exam-modes">
+            <label class="exam-mode"><input type="radio" name="mode" value="sheets-long"><span><b>قلب على الحافة الطويلة</b><small>Long edge</small></span></label>
+            <label class="exam-mode"><input type="radio" name="mode" value="sheets-short"><span><b>قلب على الحافة القصيرة</b><small>Short edge</small></span></label>
+          </div>
+          <strong class="small">4 صفحات A4 (تطبع صفحتين في الورقة)</strong>
+          <div class="exam-modes">
+            <label class="exam-mode"><input type="radio" name="mode" value="pages-long"><span><b>قلب على الحافة الطويلة</b><small>Long edge</small></span></label>
+            <label class="exam-mode"><input type="radio" name="mode" value="pages-short"><span><b>قلب على الحافة القصيرة</b><small>Short edge</small></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <label class="field__label center" for="copies">عدد النسخ داخل الملف</label>
+        <div class="exam-copies" dir="ltr">
+          <button class="btn" type="button" id="copies-less" aria-label="إنقاص نسخة"><svg class="icon"><use href="icons.svg#minus"/></svg></button>
+          <input class="input input--center input--lg num" id="copies" type="text" inputmode="numeric" maxlength="3" value="1" autocomplete="off">
+          <button class="btn" type="button" id="copies-more" aria-label="زيادة نسخة"><svg class="icon"><use href="icons.svg#plus"/></svg></button>
+        </div>
+        <span class="field__hint center" id="summary"></span>
+      </section>
+
+      <button class="btn btn--primary btn--block exam-download" type="button" id="download">
+        <svg class="icon"><use href="icons.svg#download"/></svg>تنزيل ملف الطباعة
+      </button>
+
+      <section class="stack">
+        <h2 class="subheading">صفحات الملف النهائي (نسخة واحدة)</h2>
+        <div class="exam-grid" id="output-preview"></div>
+      </section>
+
+      <section class="card stack">
+        <span class="field__label center">بعد الطباعة والطي</span>
+        <div class="exam-booklet" id="booklet-preview"></div>
+      </section>
+    </div>
+
+    <section class="card stack" id="guide">
+      <span class="field__label">إعدادات الطباعة</span>
+      <span class="field__hint">للطريقة المختارة: <strong id="guide-title"></strong></span>
+      <div class="segmented" role="radiogroup" aria-label="برنامج الطباعة">
+        <label class="segmented__option"><input type="radio" name="program" value="chrome"><span>Chrome</span></label>
+        <label class="segmented__option"><input type="radio" name="program" value="edge"><span>Edge</span></label>
+        <label class="segmented__option"><input type="radio" name="program" value="pxc"><span>PDF-XChange</span></label>
+      </div>
+      <div class="exam-settings" id="guide-settings"></div>
+      <div class="stack" id="guide-shots"></div>
+      <div class="notice notice--warning small">
+        <svg class="icon icon--sm"><use href="icons.svg#alert"/></svg>
+        <div>
+          <strong>اطبع ورقة واحدة للتجربة قبل الكمية، ثم اطوها:</strong>
+          <ul class="exam-checks">
+            <li>الصفحة 1 أمامك والطية على يمينها.</li>
+            <li>تفتحها فتجد 2 على اليمين و3 على اليسار، و4 في الخلف.</li>
+            <li>إذا طلع الداخل مقلوباً رأساً على عقب فاختيار حافة القلب لا يطابق الملف.</li>
+            <li>لا تستخدم خيار الكتيب (Booklet) في البرنامج أو الطابعة، فالملف مرتب وجاهز.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <a class="btn btn--block" href="../index.html">العودة للأدوات</a>
+  </main>
+</body>
+</html>

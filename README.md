@@ -22,6 +22,7 @@ Browser tools and small local apps for copy and print centres: preparing documen
 
 | Folder | What it is | Details |
 | --- | --- | --- |
+| [`exam-print/`](exam-print) | Browser tool: a 3 or 4 page exam PDF to a folded A3 booklet, with page numbers, edge frame, copies and print settings | [README](exam-print/README.md) |
 | [`catalog/`](catalog) | Catalog of study materials and books with an admin page and Google Drive sync | [README](catalog/README.md) |
 | [`excel-to-pdf/`](excel-to-pdf) | Local Flask app that converts Excel and CSV files to A4 PDF (Windows with Microsoft Excel) | [README](excel-to-pdf/README.md) |
 | [`pdf-rasterizer/`](pdf-rasterizer) | Local Flask app that turns PDF pages into images and rebuilds the PDF | [README](pdf-rasterizer/README.md) |
@@ -34,6 +35,7 @@ TFS/
 ├── index.html        # Home page (GitHub Pages entry point)
 ├── assets/           # Site icon
 ├── tools/            # Stand-alone web tools
+├── exam-print/       # Exam print preparation (booklet, numbering, print settings)
 ├── catalog/          # Study materials catalog
 ├── excel-to-pdf/     # Local Excel to PDF converter (Python)
 ├── pdf-rasterizer/   # Local PDF rasterizer (Python)
