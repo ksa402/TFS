@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const MM_TO_PT = 72 / 25.4;
 
 // Every visit starts from these defaults; nothing is remembered between visits.
-const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 300, center: true, repeat: false, gridlines: false };
+const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 450, center: true, repeat: false, gridlines: false };
 const FIT_MODES = ['width', 'height', 'page', 'actual'];
 
 let workbook = null;
