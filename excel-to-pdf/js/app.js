@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const MM_TO_PT = 72 / 25.4;
 
 // Every visit starts from these defaults; nothing is remembered between visits.
-const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 450, center: true, repeat: false, gridlines: false };
+const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 450, center: true, repeat: false, gridlines: false, lossless: true };
 const FIT_MODES = ['width', 'height', 'page', 'actual'];
 
 let workbook = null;
@@ -41,17 +41,24 @@ function renderFitOptions() {
 }
 
 function syncControls() {
-  for (const name of ['orientation', 'paper', 'margin', 'dpi']) {
+  $('dpi').value = opts.dpi;
+  $('dpi-value').textContent = `${opts.dpi} DPI`;
+  for (const name of ['orientation', 'paper', 'margin']) {
     for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = String(opts[name]) === input.value;
   }
-  for (const name of ['center', 'repeat', 'gridlines']) $(name).checked = opts[name];
+  for (const name of ['center', 'repeat', 'gridlines', 'lossless']) $(name).checked = opts[name];
 }
+
+$('dpi').addEventListener('input', (event) => {
+  opts.dpi = Number(event.target.value);
+  $('dpi-value').textContent = `${opts.dpi} DPI`;
+});
 
 document.addEventListener('change', (event) => {
   const el = event.target;
   if (!(el instanceof HTMLInputElement)) return;
   if (el.type === 'radio' && el.name in opts) {
-    opts[el.name] = ['margin', 'dpi'].includes(el.name) ? Number(el.value) : el.value;
+    opts[el.name] = el.name === 'margin' ? Number(el.value) : el.value;
     refresh();
   } else if (el.type === 'checkbox' && el.id in opts) {
     opts[el.id] = el.checked;
@@ -168,6 +175,37 @@ zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '
 /* ------------------------------------------------------------ conversion -- */
 
 const tick = () => new Promise((resolve) => setTimeout(resolve));
+const MAX_PIXELS = 100e6;
+
+/** Lossless page image: raw RGB, compressed in bands so even very large pages stay light on memory. */
+async function encodeLossless(canvas) {
+  const { width, height } = canvas;
+  const ctx = canvas.getContext('2d');
+  const stream = new CompressionStream('deflate');
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  const chunks = [];
+  const reading = (async () => {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+  })();
+  const band = 128;
+  for (let y = 0; y < height; y += band) {
+    const h = Math.min(band, height - y);
+    const rgba = ctx.getImageData(0, y, width, h).data;
+    const rgb = new Uint8Array(width * h * 3);
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+      rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
+    }
+    await writer.write(rgb);
+  }
+  await writer.close();
+  await reading;
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
 
 async function convert() {
   if (busy || !pageList.length) return;
@@ -182,10 +220,19 @@ async function convert() {
       $('status').textContent = TFS.t('working', { n: i + 1, total: pageList.length });
       $('bar').style.width = `${(i / pageList.length) * 100}%`;
       await tick();
-      drawPage(canvas, page, opts.dpi, opts);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      pdf.addPage(bytes, canvas.width, canvas.height, (page.W / 96) * 25.4 * MM_TO_PT, (page.H / 96) * 25.4 * MM_TO_PT);
+      // very large pages are drawn at a slightly lower resolution so the browser does not run out of memory
+      const dpi = Math.min(opts.dpi, 96 * Math.sqrt(MAX_PIXELS / (page.W * page.H)));
+      drawPage(canvas, page, dpi, opts);
+      let bytes;
+      let filter = 'DCTDecode';
+      if (opts.lossless) {
+        bytes = await encodeLossless(canvas);
+        filter = 'FlateDecode';
+      } else {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+        bytes = new Uint8Array(await blob.arrayBuffer());
+      }
+      pdf.addPage(bytes, canvas.width, canvas.height, (page.W / 96) * 25.4 * MM_TO_PT, (page.H / 96) * 25.4 * MM_TO_PT, filter);
     }
     $('bar').style.width = '100%';
     const link = document.createElement('a');

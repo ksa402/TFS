@@ -58,17 +58,17 @@
               <label class="segmented__option"><input type="radio" name="margin" value="15"><span data-i18n="mNormal"></span></label>
             </div></div>
 
-          <div class="field"><span class="field__label" data-i18n="quality"></span>
-            <div class="segmented" role="radiogroup">
-              <label class="segmented__option"><input type="radio" name="dpi" value="300"><span data-i18n="qMax"></span></label>
-              <label class="segmented__option"><input type="radio" name="dpi" value="450"><span data-i18n="qUltra"></span></label>
-              <label class="segmented__option"><input type="radio" name="dpi" value="600"><span data-i18n="qExtreme"></span></label>
-            </div></div>
+          <div class="field">
+            <div class="row row--between"><label class="field__label" for="dpi" data-i18n="quality"></label><output class="field__label" id="dpi-value" for="dpi"></output></div>
+            <input type="range" id="dpi" min="150" max="800" step="10" value="450" class="xl-range">
+            <span class="field__hint" data-i18n="qualityHint"></span>
+          </div>
 
           <div class="xl-checks">
             <label class="check"><input type="checkbox" id="center"><span data-i18n="center"></span></label>
             <label class="check"><input type="checkbox" id="repeat"><span data-i18n="repeat"></span></label>
             <label class="check"><input type="checkbox" id="gridlines"><span data-i18n="gridlines"></span></label>
+            <label class="check"><input type="checkbox" id="lossless"><span data-i18n="lossless"></span></label>
           </div>
         </section>
       </div>

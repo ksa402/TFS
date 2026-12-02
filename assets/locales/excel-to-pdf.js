@@ -1,5 +1,6 @@
 TFS.add({
   en: {
+    qualityHint: 'Higher values keep small text and numbers sharp when printed. The file gets larger.', lossless: 'Lossless (no blur, sharpest text)',
     pageTitle: 'Excel to PDF', pageDescription: 'Turn an Excel file into a PDF. Choose how it fits the page, the paper size and the direction. Nothing is uploaded.',
     title: 'Excel to PDF', intro: 'Choose an Excel file, pick how it should fit on the paper, and download the PDF. The file stays on your device.',
     choose: 'Drop an Excel file here or click to choose', chooseHint: '.xlsx or .csv',
@@ -19,6 +20,7 @@ TFS.add({
     note: 'Pages are saved as sharp images, so text in the PDF cannot be selected. Pictures and charts in the workbook are not included.',
   },
   ar: {
+    qualityHint: 'كلما ارتفعت القيمة بقيت الأرقام والنصوص الصغيرة واضحة عند الطباعة. يكبر حجم الملف.', lossless: 'بدون فقد (بلا تشويش، أوضح نص)',
     pageTitle: 'من Excel إلى PDF', pageDescription: 'حوّل ملف Excel إلى PDF. اختر طريقة احتوائه في الصفحة وحجم الورق واتجاهه. لا يُرفع أي شيء.',
     title: 'من Excel إلى PDF', intro: 'اختر ملف Excel، ثم حدد كيف يحتويه الورق، ونزّل ملف PDF. يبقى الملف على جهازك.',
     choose: 'أفلت ملف Excel هنا أو اضغط للاختيار', chooseHint: '.xlsx أو .csv',
@@ -38,6 +40,7 @@ TFS.add({
     note: 'تُحفظ الصفحات كصور واضحة، لذلك لا يمكن تحديد النص داخل PDF. الصور والرسوم البيانية في الملف غير مضمّنة.',
   },
   hi: {
+    qualityHint: 'ऊँचा मान छोटे अक्षर और अंक छपाई में साफ़ रखता है। फ़ाइल बड़ी होती है।', lossless: 'बिना गुणवत्ता घटाए (धुंधलापन नहीं, सबसे साफ़ टेक्स्ट)',
     pageTitle: 'Excel से PDF', pageDescription: 'Excel फ़ाइल को PDF बनाएँ। पन्ने में बैठाने का तरीका, कागज़ का आकार और दिशा चुनें। कुछ भी अपलोड नहीं होता।',
     title: 'Excel से PDF', intro: 'Excel फ़ाइल चुनें, तय करें कि वह कागज़ पर कैसे बैठे, और PDF डाउनलोड करें। फ़ाइल आपके डिवाइस पर ही रहती है।',
     choose: 'Excel फ़ाइल यहाँ छोड़ें या चुनने के लिए क्लिक करें', chooseHint: '.xlsx या .csv',
@@ -57,6 +60,7 @@ TFS.add({
     note: 'पन्ने साफ़ तस्वीर के रूप में सहेजे जाते हैं, इसलिए PDF में लिखावट चुनी नहीं जा सकती। फ़ाइल की तस्वीरें और चार्ट शामिल नहीं होते।',
   },
   bn: {
+    qualityHint: 'মান বাড়ালে ছাপায় ছোট লেখা ও সংখ্যা স্পষ্ট থাকে। ফাইল বড় হয়।', lossless: 'লসলেস (ঝাপসা নয়, সবচেয়ে স্পষ্ট লেখা)',
     pageTitle: 'Excel থেকে PDF', pageDescription: 'Excel ফাইলকে PDF বানান। পাতায় কীভাবে বসবে, কাগজের মাপ ও দিক বেছে নিন। কিছুই আপলোড হয় না।',
     title: 'Excel থেকে PDF', intro: 'Excel ফাইল বেছে নিন, কাগজে কীভাবে বসবে ঠিক করুন, তারপর PDF ডাউনলোড করুন। ফাইল আপনার ডিভাইসেই থাকে।',
     choose: 'Excel ফাইল এখানে ছেড়ে দিন বা বাছাই করতে ক্লিক করুন', chooseHint: '.xlsx বা .csv',
@@ -76,6 +80,7 @@ TFS.add({
     note: 'পাতাগুলো স্পষ্ট ছবি হিসেবে সংরক্ষিত হয়, তাই PDF-এর লেখা বাছাই করা যায় না। ফাইলের ছবি ও চার্ট যুক্ত হয় না।',
   },
   ur: {
+    qualityHint: 'قدر بڑھانے سے پرنٹ میں چھوٹی تحریر اور ہندسے واضح رہتے ہیں۔ فائل بڑی ہو جاتی ہے۔', lossless: 'بغیر کمی (دھندلا پن نہیں، سب سے صاف تحریر)',
     pageTitle: 'Excel سے PDF', pageDescription: 'Excel فائل کو PDF بنائیں۔ صفحے میں بیٹھانے کا طریقہ، کاغذ کا سائز اور رخ چنیں۔ کچھ بھی اپ لوڈ نہیں ہوتا۔',
     title: 'Excel سے PDF', intro: 'Excel فائل چنیں، طے کریں کہ وہ کاغذ پر کیسے بیٹھے، اور PDF ڈاؤن لوڈ کریں۔ فائل آپ کے ڈیوائس پر ہی رہتی ہے۔',
     choose: 'Excel فائل یہاں چھوڑیں یا منتخب کرنے کے لیے کلک کریں', chooseHint: '.xlsx یا .csv',
