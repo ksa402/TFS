@@ -304,6 +304,28 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false)
       ctx.restore();
       continue;
     }
+    if (cell.runs && !cell.wrap && !hasRtl(cell.t)) {
+      // rich text: each piece keeps its own font and colour
+      const pieces = cell.runs.map((run) => {
+        ctx.font = fontString(run.f);
+        return { run, width: ctx.measureText(run.t.replace(/[\r\n]+/g, ' ')).width };
+      });
+      const total = pieces.reduce((sum, p) => sum + p.width, 0);
+      const own = fx(q.x, q.w);
+      let x = align === 'left' ? own + PAD + cell.indent * 9 : align === 'right' ? own + q.w - PAD - cell.indent * 9 - total : own + (q.w - total) / 2;
+      const size = Math.max(...cell.runs.map((run) => run.f.sz));
+      const lineHeight = size * 1.3 * (4 / 3);
+      const y = cell.v === 'top' ? top + 2 : cell.v === 'center' ? top + (q.h - lineHeight) / 2 : top + q.h - lineHeight - 2;
+      for (const { run, width } of pieces) {
+        ctx.font = fontString(run.f);
+        ctx.fillStyle = run.f.color;
+        ctx.fillText(run.t.replace(/[\r\n]+/g, ' '), x, y + lineHeight * 0.78);
+        if (run.f.u || run.f.s) ctx.fillRect(x, run.f.s ? y + lineHeight * 0.78 - run.f.sz * 0.45 : y + lineHeight * 0.78 + 1.5, width, 1);
+        x += width;
+      }
+      ctx.restore();
+      continue;
+    }
     if (cell.shrink && !cell.wrap) {
       const natural = ctx.measureText(cell.t).width;
       if (natural > inner && natural > 0) ctx.font = fontString({ ...cell.f, sz: cell.f.sz * (inner / natural) });

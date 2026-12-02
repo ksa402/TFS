@@ -3,20 +3,64 @@
  * column widths, row heights, merged ranges and, per cell, the text as Excel would show it plus its style.
  */
 
-const THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47'];
+let THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47', '0563C1', '954F72'];
+const INDEXED = '000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF 000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'.split(' ');
 const BORDER_WIDTH = { hair: 0.5, thin: 1, dotted: 1, dashed: 1, mediumDashed: 2, dashDot: 1, mediumDashDot: 2, dashDotDot: 1, medium: 2, double: 3, thick: 3 };
 const BORDER_DASH = { dotted: [1, 2], dashed: [4, 2], mediumDashed: [4, 2], dashDot: [4, 2, 1, 2], mediumDashDot: [4, 2, 1, 2], dashDotDot: [4, 2, 1, 2, 1, 2] };
 
+/** The workbook's own colour theme (Excel numbers it: light1, dark1, light2, dark2, accents 1-6, links). */
+function loadTheme(workbook) {
+  const xml = Object.values(workbook._themes || {})[0];
+  if (typeof xml !== 'string') return;
+  const pick = (tag) => {
+    const block = new RegExp(`<a:${tag}>([\s\S]*?)</a:${tag}>`).exec(xml);
+    const hex = block && /(?:lastClr|val)="([0-9A-Fa-f]{6})"/.exec(block[1]);
+    return hex ? hex[1].toUpperCase() : null;
+  };
+  const order = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
+  const found = order.map(pick);
+  if (found.every(Boolean)) THEME = found;
+}
+
+/** Excel's tint works on lightness in the HLS colour model. */
 function applyTint(hex, tint) {
-  const channels = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const mixed = channels.map((v) => Math.round(tint > 0 ? v * (1 - tint) + 255 * tint : v * (1 + tint)));
-  return '#' + mixed.map((v) => v.toString(16).padStart(2, '0')).join('');
+  if (!tint) return '#' + hex;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+  }
+  l = tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint;
+  const hue = (p, q, t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  let out;
+  if (s === 0) out = [l, l, l];
+  else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    out = [hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)];
+  }
+  return '#' + out.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 }
 
 function colorOf(color) {
   if (!color) return null;
   if (color.argb) return '#' + color.argb.slice(-6);
   if (color.theme !== undefined) return applyTint(THEME[color.theme] || '000000', color.tint || 0);
+  if (color.indexed !== undefined) return '#' + (INDEXED[color.indexed] || '000000');
   return null;
 }
 
@@ -171,7 +215,7 @@ function displayText(cell) {
   if (typeof value === 'number') return { text: formatValue(value, cell.numFmt), num: true };
   if (typeof value === 'boolean') return { text: value ? 'TRUE' : 'FALSE', num: false };
   if (typeof value === 'object') {
-    if (value.richText) return { text: value.richText.map((r) => r.text).join(''), num: false };
+    if (value.richText) return { text: value.richText.map((r) => r.text).join(''), num: false, runs: value.richText };
     if (value.text !== undefined) return { text: String(value.text?.richText ? value.text.richText.map((r) => r.text).join('') : value.text), num: false };
     if (value.error) return { text: value.error, num: false };
     return { text: '', num: false };
@@ -212,6 +256,20 @@ function styleOf(cell) {
   };
 }
 
+/** The font of one piece of a rich-text cell; a piece that names no font uses the cell's own. */
+function runFont(base, font) {
+  if (!font) return base;
+  return {
+    name: font.name || base.name,
+    sz: font.size || base.sz,
+    b: !!font.bold,
+    i: !!font.italic,
+    u: !!font.underline,
+    s: !!font.strike,
+    color: colorOf(font.color) || base.color,
+  };
+}
+
 const hasBorder = (s) => s.bd.t || s.bd.r || s.bd.b || s.bd.l;
 
 /* ---------------------------------------------------------------- xlsx -- */
@@ -239,10 +297,11 @@ function fromWorksheet(ws) {
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
       const c = colNumber - 1;
       const isSlave = cell.master && cell.master !== cell;
-      const { text, num } = isSlave ? { text: '', num: false } : displayText(cell);
+      const { text, num, runs } = isSlave ? { text: '', num: false } : displayText(cell);
       const style = styleOf(cell);
       if (!text && !style.fill && !hasBorder(style)) return;
       cells[c] = { t: text, num, ...style };
+      if (runs && runs.length > 1) cells[c].runs = runs.map((run) => ({ t: run.text, f: runFont(style.f, run.font) }));
       if (r > maxR) maxR = r;
       if (c > maxC) maxC = c;
     });
@@ -380,6 +439,7 @@ export async function readWorkbook(file) {
   if (!/\.(xlsx|xlsm)$/.test(lower)) throw new Error('format');
   const workbook = new window.ExcelJS.Workbook();
   await workbook.xlsx.load(await file.arrayBuffer());
+  loadTheme(workbook);
   const sheets = [];
   const pending = [];
   workbook.eachSheet((ws) => {
