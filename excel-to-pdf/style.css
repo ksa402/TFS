@@ -17,3 +17,4 @@
 .xl-preview canvas { max-width: 100%; height: auto; background: #fff; box-shadow: var(--shadow); }
 
 .xl-range { width: 100%; accent-color: var(--accent); }
+.xl-areacheck { margin-top: var(--space-2); }
