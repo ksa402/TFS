@@ -66,12 +66,34 @@ function finalizeLine(ctx, segs, defaultSz, scale) {
   return { segs: merged, width, lh };
 }
 
-/** Excel shows the numbers of a right-to-left sheet with Arabic-Indic digits when it runs in Arabic or Urdu; so does this tool. */
-const INDIC_DIGITS = { ar: '٠١٢٣٤٥٦٧٨٩', ur: '۰۱۲۳۴۵۶۷۸۹' };
-function shapeDigits(cell, sheet) {
-  const digits = INDIC_DIGITS[window.TFS?.lang];
-  if (!digits || !sheet.rtl || !cell || !cell.num || !cell.t) return cell;
-  return { ...cell, t: cell.t.replace(/[0-9]/g, (d) => digits[+d]), runs: null };
+/**
+ * Excel (on Arabic Windows) writes digits the "context" way: a digit takes the Arabic-Indic form when the
+ * nearest letter before it is Arabic; with no letter before it, only when the cell's reading order is
+ * right-to-left. Sheet direction and font do not matter. Checked against Excel's own PDF export.
+ */
+const INDIC = '٠١٢٣٤٥٦٧٨٩';
+const ARABIC_LETTER = /[؀-ٟٮ-ۯۺ-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+const LATIN_LETTER = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
+
+function contextDigits(text, state) {
+  let out = '';
+  for (const ch of text) {
+    if (ch === '\n') state.native = state.start;
+    else if (ARABIC_LETTER.test(ch)) state.native = true;
+    else if (LATIN_LETTER.test(ch)) state.native = false;
+    out += state.native && ch >= '0' && ch <= '9' ? INDIC[ch.charCodeAt(0) - 48] : ch;
+  }
+  return out;
+}
+
+function shapeDigits(cell) {
+  if (!cell || !cell.t || !/[0-9]/.test(cell.t)) return cell;
+  const fresh = () => ({ start: !!cell.rtlOrder, native: !!cell.rtlOrder });
+  const runs = cell.runs && cell.runs.length ? (() => {
+    const state = fresh();
+    return cell.runs.map((run) => ({ ...run, t: contextDigits(String(run.t || ''), state) }));
+  })() : cell.runs;
+  return { ...cell, t: contextDigits(cell.t, fresh()), runs };
 }
 
 /** Splits cell text or rich-text runs into lines, respecting explicit newlines and optional word wrapping. */
@@ -523,7 +545,7 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
   // 3. text (both plain and rich-text cells, with wrapping, vertical alignment and multi-line support)
   const emptyAt = (r, c) => c >= c0 && c < c1 && (!sheet.rows[r][c]?.t && !sheet.slaves.has(`${r},${c}`) && !sheet.mergeMaster.has(`${r},${c}`));
   for (const q of [...plain, ...merged]) {
-    const cell = shapeDigits(q.cell, sheet);
+    const cell = shapeDigits(q.cell);
     if (!cell || !cell.t) continue;
     const isMerge = !!q.m;
     if (isMerge && (q.m.r1 < rowFrom || q.m.c1 < c0)) continue;
@@ -662,7 +684,7 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
     const w = item.br ? sheet.colX[Math.min(item.br.col, sheet.nC)] + item.br.dx - x0 : item.w;
     const h = item.br ? sheet.rowY[Math.min(item.br.row, sheet.nR)] + item.br.dy - y0 : item.h;
     if (w <= 0 || h <= 0 || y0 + h < yMin || y0 > yMax) continue;
-    drawChart(ctx, item, fx(x0, w), fy(y0), w, h, sheet.rtl, (t) => shapeDigits({ t, num: true }, sheet).t);
+    drawChart(ctx, item, fx(x0, w), fy(y0), w, h, sheet.rtl, (t) => shapeDigits({ t, rtlOrder: sheet.rtl }).t);
   }
 
   ctx.restore();

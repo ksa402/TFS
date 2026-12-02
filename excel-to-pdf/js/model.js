@@ -701,6 +701,7 @@ function styleOf(cell, exactSz) {
     shrink: !!align.shrinkToFit,
     rot: align.textRotation === 'vertical' ? 255 : Number(align.textRotation) || 0,
     indent: align.indent || 0,
+    rtlOrder: align.readingOrder === 'rtl' || align.readingOrder === 2,
     bd: { t: edgeOf(border.top), r: edgeOf(border.right), b: edgeOf(border.bottom), l: edgeOf(border.left) },
   };
 }
