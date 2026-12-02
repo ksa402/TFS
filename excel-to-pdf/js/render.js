@@ -61,6 +61,13 @@ export function measureSheet(sheet) {
     sheet.rows[r].forEach((cell, c) => {
       if (!cell || !cell.t || slaves.has(`${r},${c}`) || mergeMaster.has(`${r},${c}`)) return;
       const lineHeight = cell.f.sz * 1.36 * (4 / 3);
+      if (cell.rot && !cell.wrap) {
+        probe.font = fontString(cell.f);
+        const along = cell.rot === 255 ? [...cell.t].length * lineHeight * 0.8 : probe.measureText(cell.t).width;
+        const angle = cell.rot === 255 ? Math.PI / 2 : ((cell.rot > 90 ? cell.rot - 90 : cell.rot) * Math.PI) / 180;
+        height = Math.max(height, Math.ceil(along * Math.sin(angle) + lineHeight * Math.cos(angle) + 6));
+        return;
+      }
       let lines = 1;
       if (cell.wrap) {
         probe.font = fontString(cell.f);
@@ -78,18 +85,21 @@ export function measureSheet(sheet) {
   sheet.totalW = sheet.colX[sheet.nC];
   sheet.totalH = sheet.rowY[sheet.nR];
   sheet.headerRow = Math.max(0, sheet.rows.findIndex((cells) => cells.some((c) => c && c.t)));
+  // rows repeated on every page: the sheet's own print titles when it has them, else its first row of text
+  sheet.hFrom = sheet.titles ? sheet.titles.from : sheet.headerRow;
+  sheet.hTo = sheet.titles ? sheet.titles.to : sheet.headerRow;
   return sheet;
 }
 
 /* ------------------------------------------------------------- planning -- */
 
-function breaks(pos, from, to, firstLimit, restLimit) {
+function breaks(pos, from, to, firstLimit, restLimit, forced) {
   const out = [];
   let start = from;
   let limit = firstLimit;
   while (start < to) {
     let end = start + 1;
-    while (end < to && pos[end + 1] - pos[start] <= limit) end++;
+    while (end < to && pos[end + 1] - pos[start] <= limit && !(forced && forced.has(end))) end++;
     out.push([start, end]);
     start = end;
     limit = restLimit;
@@ -108,19 +118,21 @@ function planFor(sheet, orientation, opts) {
   const fitY = Math.min(1, areaH / sheet.totalH);
   const scale = { width: fitX, height: fitY, page: Math.min(fitX, fitY), actual: 1 }[opts.fit];
 
-  const header = sheet.rowY[sheet.headerRow + 1] - sheet.rowY[sheet.headerRow];
+  const header = sheet.rowY[sheet.hTo + 1] - sheet.rowY[sheet.hFrom];
+  const wantRepeat = opts.repeat || !!sheet.titles;
   const flowsDown = opts.fit === 'width' || opts.fit === 'actual';
   const flowsAcross = opts.fit === 'height' || opts.fit === 'actual';
   const colRanges = flowsAcross ? breaks(sheet.colX, 0, sheet.nC, areaW / scale, areaW / scale) : [[0, sheet.nC]];
-  let rowRanges = flowsDown ? breaks(sheet.rowY, 0, sheet.nR, areaH / scale, areaH / scale - (opts.repeat ? header : 0)) : [[0, sheet.nR]];
-  const repeat = opts.repeat && flowsDown && rowRanges.length > 1;
-  if (!repeat) rowRanges = flowsDown ? breaks(sheet.rowY, 0, sheet.nR, areaH / scale, areaH / scale) : rowRanges;
+  const forced = sheet.breaks;
+  let rowRanges = flowsDown ? breaks(sheet.rowY, 0, sheet.nR, areaH / scale, areaH / scale - (wantRepeat ? header : 0), forced) : [[0, sheet.nR]];
+  const repeat = wantRepeat && flowsDown && rowRanges.length > 1;
+  if (!repeat) rowRanges = flowsDown ? breaks(sheet.rowY, 0, sheet.nR, areaH / scale, areaH / scale, forced) : rowRanges;
 
   const total = colRanges.length * rowRanges.length;
   const pages = [];
   for (const [c0, c1] of colRanges) {
     for (const [r0, r1] of rowRanges) {
-      const withHeader = repeat && r0 > sheet.headerRow;
+      const withHeader = repeat && r0 > sheet.hTo;
       const bodyH = sheet.rowY[r1] - sheet.rowY[r0] + (withHeader ? header : 0);
       const contentW = (sheet.colX[c1] - sheet.colX[c0]) * scale;
       const contentH = bodyH * scale;
@@ -156,6 +168,13 @@ function alignment(cell, rtl) {
 }
 
 function strokeEdge(ctx, edge, x1, y1, x2, y2) {
+  if (edge.dbl) {
+    // two thin lines either side of the edge
+    const dx = y1 === y2 ? 0 : 1.2;
+    const dy = y1 === y2 ? 1.2 : 0;
+    for (const k of [-1, 1]) strokeEdge(ctx, { ...edge, dbl: false, w: 1 }, x1 + dx * k, y1 + dy * k, x2 + dx * k, y2 + dy * k);
+    return;
+  }
   ctx.strokeStyle = edge.color;
   ctx.lineWidth = edge.w;
   ctx.setLineDash(edge.dash || []);
@@ -165,7 +184,25 @@ function strokeEdge(ctx, edge, x1, y1, x2, y2) {
   ctx.stroke();
 }
 
-function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts) {
+/** Text turned by the cell's rotation: 1-90 up, 91-180 down, 255 letters stacked upright. Centred in the cell. */
+function drawRotated(ctx, cell, x, y, w, h) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  if (cell.rot === 255) {
+    const letters = [...cell.t.replace(/\s+/g, ' ')];
+    const step = cell.f.sz * 1.2 * (4 / 3);
+    letters.forEach((ch, i) => ctx.fillText(ch, 0, (i - (letters.length - 1) / 2) * step));
+  } else {
+    const angle = cell.rot > 90 ? cell.rot - 90 : -cell.rot;
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.fillText(cell.t.replace(/\r?\n/g, ' '), 0, 0);
+  }
+  ctx.restore();
+}
+
+function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false) {
   const { sheet } = page;
   const rtl = sheet.rtl;
   const { c0, c1, spanW } = page;
@@ -262,6 +299,15 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts) {
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     const inner = q.w - 2 * PAD - cell.indent * 9;
+    if (cell.rot && !cell.wrap) {
+      drawRotated(ctx, cell, fx(q.x, q.w), top, q.w, q.h);
+      ctx.restore();
+      continue;
+    }
+    if (cell.shrink && !cell.wrap) {
+      const natural = ctx.measureText(cell.t).width;
+      if (natural > inner && natural > 0) ctx.font = fontString({ ...cell.f, sz: cell.f.sz * (inner / natural) });
+    }
     const lines = cell.wrap ? wrapText(ctx, cell.t, inner) : [cell.t.replace(/\r?\n/g, ' ')];
     const lineHeight = cell.f.sz * 1.3 * (4 / 3);
     const blockHeight = lines.length * lineHeight;
@@ -312,6 +358,18 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts) {
     if (l) strokeEdge(ctx, l, x, y, x, y + q.h);
     if (r) strokeEdge(ctx, r, x + q.w, y, x + q.w, y + q.h);
   }
+
+  // 5. pictures placed on the sheet
+  if (withImages) {
+    for (const img of sheet.images || []) {
+      const x0 = sheet.colX[Math.min(img.tl.col, sheet.nC)] + img.tl.dx;
+      const y0 = sheet.rowY[Math.min(img.tl.row, sheet.nR)] + img.tl.dy;
+      const w = img.br ? sheet.colX[Math.min(img.br.col, sheet.nC)] + img.br.dx - x0 : img.w;
+      const h = img.br ? sheet.rowY[Math.min(img.br.row, sheet.nR)] + img.br.dy - y0 : img.h;
+      if (w <= 0 || h <= 0) continue;
+      ctx.drawImage(img.bitmap, fx(x0, w), fy(y0), w, h);
+    }
+  }
   ctx.restore();
 }
 
@@ -329,9 +387,9 @@ export function drawPage(canvas, page, dpi, opts) {
   const { sheet } = page;
   let offset = 0;
   if (page.withHeader) {
-    drawBlock(ctx, page, sheet.headerRow, sheet.headerRow + 1, 0, opts);
+    drawBlock(ctx, page, sheet.hFrom, sheet.hTo + 1, 0, opts);
     offset = page.header;
   }
-  drawBlock(ctx, page, page.r0, page.r1, offset, opts);
+  drawBlock(ctx, page, page.r0, page.r1, offset, opts, true);
   ctx.restore();
 }

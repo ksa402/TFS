@@ -189,7 +189,7 @@ function styleOf(cell) {
   const edge = (side) => {
     const b = border[side];
     if (!b || !b.style) return null;
-    return { w: BORDER_WIDTH[b.style] || 1, dash: BORDER_DASH[b.style] || null, color: colorOf(b.color) || '#000000' };
+    return { w: BORDER_WIDTH[b.style] || 1, dash: BORDER_DASH[b.style] || null, dbl: b.style === 'double', color: colorOf(b.color) || '#000000' };
   };
   return {
     f: {
@@ -205,6 +205,8 @@ function styleOf(cell) {
     h: align.horizontal || 'general',
     v: align.vertical || 'bottom',
     wrap: !!align.wrapText,
+    shrink: !!align.shrinkToFit,
+    rot: align.textRotation === 'vertical' ? 255 : Number(align.textRotation) || 0,
     indent: align.indent || 0,
     bd: { t: edge('top'), r: edge('right'), b: edge('bottom'), l: edge('left') },
   };
@@ -266,7 +268,64 @@ function fromWorksheet(ws) {
     rows[r] = rowsData[r] || [];
     rowH[r] = hiddenRows.has(r) ? 0 : rowHeights[r] || null;
   }
-  return { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3 };
+  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
+
+  // print area: only that part of the sheet is printed, as in Excel
+  const setup = ws.pageSetup || {};
+  const areaText = String(setup.printArea || '').replace(/^[^!]*!/, '');
+  const area = areaText && !areaText.includes(',') ? parseRange(areaText.replace(/\$/g, '')) : null;
+  if (area) cropSheet(sheet, area);
+
+  // rows repeated at the top of every page (print titles) and manual page breaks
+  const titles = /^\$?(\d+):\$?(\d+)$/.exec(String(setup.printTitlesRow || ''));
+  if (titles) {
+    const from = +titles[1] - 1 - sheet.offR;
+    const to = +titles[2] - 1 - sheet.offR;
+    if (from >= 0 && to < sheet.nR) sheet.titles = { from, to };
+  }
+  for (const brk of ws.rowBreaks || []) {
+    const at = brk.id - sheet.offR;
+    if (at > 0 && at < sheet.nR) sheet.breaks.add(at);
+  }
+  return sheet;
+}
+
+/** Keeps only the print area of a sheet; positions are shifted so the area starts at 0,0. */
+function cropSheet(sheet, a) {
+  const rows = [];
+  for (let r = a.r1; r <= a.r2; r++) {
+    const src = sheet.rows[r] || [];
+    const row = [];
+    for (let c = a.c1; c <= a.c2; c++) if (src[c]) row[c - a.c1] = src[c];
+    rows.push(row);
+  }
+  sheet.colW = Array.from({ length: a.c2 - a.c1 + 1 }, (_, i) => sheet.colW[a.c1 + i] ?? sheet.defaultColW);
+  sheet.rowH = Array.from({ length: a.r2 - a.r1 + 1 }, (_, i) => sheet.rowH[a.r1 + i] ?? null);
+  sheet.merges = sheet.merges
+    .filter((m) => m.r1 >= a.r1 && m.r2 <= a.r2 && m.c1 >= a.c1 && m.c2 <= a.c2)
+    .map((m) => ({ r1: m.r1 - a.r1, r2: m.r2 - a.r1, c1: m.c1 - a.c1, c2: m.c2 - a.c1 }));
+  sheet.rows = rows;
+  sheet.nR = rows.length;
+  sheet.nC = sheet.colW.length;
+  sheet.offR = a.r1;
+  sheet.offC = a.c1;
+}
+
+/** Pictures placed on the sheet. They are decoded here so drawing stays synchronous. */
+async function attachImages(sheet, ws, workbook) {
+  const EMU = 9525;
+  for (const item of ws.getImages ? ws.getImages() : []) {
+    try {
+      const media = workbook.getImage(item.imageId);
+      if (!media || !media.buffer) continue;
+      const bitmap = await createImageBitmap(new Blob([media.buffer], { type: `image/${media.extension === 'jpg' ? 'jpeg' : media.extension}` }));
+      const { tl, br, ext } = item.range;
+      const at = (p) => ({ col: (p.nativeCol ?? Math.floor(p.col)) - sheet.offC, row: (p.nativeRow ?? Math.floor(p.row)) - sheet.offR, dx: (p.nativeColOff || 0) / EMU, dy: (p.nativeRowOff || 0) / EMU });
+      sheet.images.push({ bitmap, tl: at(tl), br: br ? at(br) : null, w: ext ? ext.width : bitmap.width, h: ext ? ext.height : bitmap.height });
+    } catch {
+      // an unreadable picture is skipped
+    }
+  }
 }
 
 /* ----------------------------------------------------------------- csv -- */
@@ -306,7 +365,7 @@ function fromCsv(text, name) {
     return Math.min(60, Math.max(8, longest)) * 7 + 10;
   });
   const rows = data.map((r) => r.map((t) => ({ t, num: /^-?[\d.,]+%?$/.test(t.trim()) && t.trim() !== '', ...base })));
-  return { name, rtl: false, nR, nC, colW, rowH: Array(nR).fill(null), rows, merges: [], defaultRowH: 20 };
+  return { name, rtl: false, nR, nC, colW, rowH: Array(nR).fill(null), rows, merges: [], defaultRowH: 20, defaultColW: 70, images: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
 }
 
 /* -------------------------------------------------------------- public -- */
@@ -322,10 +381,15 @@ export async function readWorkbook(file) {
   const workbook = new window.ExcelJS.Workbook();
   await workbook.xlsx.load(await file.arrayBuffer());
   const sheets = [];
+  const pending = [];
   workbook.eachSheet((ws) => {
     if (ws.state && ws.state !== 'visible') return;
     const sheet = fromWorksheet(ws);
-    if (sheet) sheets.push(sheet);
+    if (sheet) pending.push([sheet, ws]);
   });
+  for (const [sheet, ws] of pending) {
+    await attachImages(sheet, ws, workbook);
+    sheets.push(sheet);
+  }
   return { name: baseName, sheets };
 }
