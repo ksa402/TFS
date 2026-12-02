@@ -1,5 +1,6 @@
 TFS.add({
   en: {
+    arabicDigits: "Arabic-Indic digits, as Arabic Excel shows them",
     printArea: "Only the sheet's print area",
     qualityHint: 'Higher values keep small text and numbers sharp when printed. The file gets larger.', lossless: 'Lossless (no blur, sharpest text)',
     pageTitle: 'Excel to PDF', pageDescription: 'Turn an Excel file into a PDF. Choose how it fits the page, the paper size and the direction. Nothing is uploaded.',
@@ -21,6 +22,7 @@ TFS.add({
     note: 'Pages are saved as sharp images, so text in the PDF cannot be selected. Pictures and charts in the workbook are not included.',
   },
   ar: {
+    arabicDigits: "أرقام هندية (٠١٢٣) كما يعرضها Excel العربي",
     printArea: "منطقة الطباعة المحددة فقط",
     qualityHint: 'كلما ارتفعت القيمة بقيت الأرقام والنصوص الصغيرة واضحة عند الطباعة. يكبر حجم الملف.', lossless: 'بدون فقد (بلا تشويش، أوضح نص)',
     pageTitle: 'من Excel إلى PDF', pageDescription: 'حوّل ملف Excel إلى PDF. اختر طريقة احتوائه في الصفحة وحجم الورق واتجاهه. لا يُرفع أي شيء.',
@@ -42,6 +44,7 @@ TFS.add({
     note: 'تُحفظ الصفحات كصور واضحة، لذلك لا يمكن تحديد النص داخل PDF. الصور والرسوم البيانية في الملف غير مضمّنة.',
   },
   hi: {
+    arabicDigits: "अरबी-भारतीय अंक, जैसे अरबी Excel दिखाता है",
     printArea: "सिर्फ़ शीट का प्रिंट एरिया",
     qualityHint: 'ऊँचा मान छोटे अक्षर और अंक छपाई में साफ़ रखता है। फ़ाइल बड़ी होती है।', lossless: 'बिना गुणवत्ता घटाए (धुंधलापन नहीं, सबसे साफ़ टेक्स्ट)',
     pageTitle: 'Excel से PDF', pageDescription: 'Excel फ़ाइल को PDF बनाएँ। पन्ने में बैठाने का तरीका, कागज़ का आकार और दिशा चुनें। कुछ भी अपलोड नहीं होता।',
@@ -63,6 +66,7 @@ TFS.add({
     note: 'पन्ने साफ़ तस्वीर के रूप में सहेजे जाते हैं, इसलिए PDF में लिखावट चुनी नहीं जा सकती। फ़ाइल की तस्वीरें और चार्ट शामिल नहीं होते।',
   },
   bn: {
+    arabicDigits: "আরবি-ভারতীয় সংখ্যা, আরবি Excel যেমন দেখায়",
     printArea: "শুধু শিটের প্রিন্ট এরিয়া",
     qualityHint: 'মান বাড়ালে ছাপায় ছোট লেখা ও সংখ্যা স্পষ্ট থাকে। ফাইল বড় হয়।', lossless: 'লসলেস (ঝাপসা নয়, সবচেয়ে স্পষ্ট লেখা)',
     pageTitle: 'Excel থেকে PDF', pageDescription: 'Excel ফাইলকে PDF বানান। পাতায় কীভাবে বসবে, কাগজের মাপ ও দিক বেছে নিন। কিছুই আপলোড হয় না।',
@@ -84,6 +88,7 @@ TFS.add({
     note: 'পাতাগুলো স্পষ্ট ছবি হিসেবে সংরক্ষিত হয়, তাই PDF-এর লেখা বাছাই করা যায় না। ফাইলের ছবি ও চার্ট যুক্ত হয় না।',
   },
   ur: {
+    arabicDigits: "عربی-ہندی ہندسے، جیسے عربی Excel دکھاتا ہے",
     printArea: "صرف شیٹ کا پرنٹ ایریا",
     qualityHint: 'قدر بڑھانے سے پرنٹ میں چھوٹی تحریر اور ہندسے واضح رہتے ہیں۔ فائل بڑی ہو جاتی ہے۔', lossless: 'بغیر کمی (دھندلا پن نہیں، سب سے صاف تحریر)',
     pageTitle: 'Excel سے PDF', pageDescription: 'Excel فائل کو PDF بنائیں۔ صفحے میں بیٹھانے کا طریقہ، کاغذ کا سائز اور رخ چنیں۔ کچھ بھی اپ لوڈ نہیں ہوتا۔',

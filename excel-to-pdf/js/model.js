@@ -679,6 +679,17 @@ function fillColorOf(fill) {
   return null;
 }
 
+/**
+ * Digits a number format asks for itself: a locale tag such as [$-2000401] carries the numeral system in its
+ * top byte (02 Arabic-Indic, 03 Eastern Arabic-Indic). Without one the file's digits are plain 0-9.
+ */
+function numeralOf(format) {
+  const tag = /\[\$[^\]-]*-([0-9A-Fa-f]{7,8})\]/.exec(String(format || ''));
+  if (!tag) return null;
+  const system = (parseInt(tag[1], 16) >>> 24) & 0xff;
+  return system === 2 ? 'arab' : system === 3 ? 'arabext' : null;
+}
+
 function styleOf(cell, exactSz) {
   const font = cell.font || {};
   const align = cell.alignment || {};
@@ -702,6 +713,7 @@ function styleOf(cell, exactSz) {
     rot: align.textRotation === 'vertical' ? 255 : Number(align.textRotation) || 0,
     indent: align.indent || 0,
     rtlOrder: align.readingOrder === 'rtl' || align.readingOrder === 2,
+    numeral: numeralOf(cell.numFmt),
     bd: { t: edgeOf(border.top), r: edgeOf(border.right), b: edgeOf(border.bottom), l: edgeOf(border.left) },
   };
 }
@@ -1062,51 +1074,245 @@ function chartPoints(cache) {
   return out;
 }
 
-/** The part of a chart that matters for a printout: kind, categories, series values and colours. */
+/** A line's look from <a:ln>: colour, width in px and dash, or null when the line is switched off. */
+function chartLine(ln, fallback) {
+  if (ln && childByLocal(ln, 'noFill')) return null;
+  const color = (ln && chartColor(ln)) || fallback;
+  if (!color) return null;
+  const w = ln && ln.getAttribute('w') ? (+ln.getAttribute('w') / 12700) * (4 / 3) : 1.5;
+  const dash = ln && childByLocal(ln, 'prstDash')?.getAttribute('val');
+  return { color, w, dash: dash && dash !== 'solid' ? dash : null };
+}
+
+const CHART_ACCENTS = () => [4, 5, 6, 7, 8, 9].map((i) => '#' + String(THEME[i] || '4472C4').replace('#', ''));
+
+function chartText(el) {
+  if (!el) return '';
+  return [...el.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('');
+}
+
+/** Excel's automatic axis: a little room past the data, then whole steps of 1, 2 or 5 x 10^n. */
+function niceAxis(lo, hi, fixed) {
+  if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+  if (lo === hi) { hi = lo === 0 ? 1 : hi + Math.abs(hi) * 0.1; lo = lo > 0 && fixed.min === undefined ? 0 : lo; }
+  let min = lo;
+  let max = hi;
+  if (lo >= 0 && (hi - lo) / hi >= 1 / 6) min = 0;
+  else if (hi <= 0 && (hi - lo) / -lo >= 1 / 6) max = 0;
+  const span = (max - min) || 1;
+  if (max !== 0 || hi > 0) max = max + span * 0.05;
+  if (min !== 0) min = min - span * 0.05;
+  let step = fixed.step;
+  if (!step) {
+    const raw = (max - min) / 7;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    step = [1, 2, 5, 10].map((k) => k * p).reduce((a, b) => (Math.abs(Math.log(b / raw)) < Math.abs(Math.log(a / raw)) ? b : a));
+  }
+  min = fixed.min !== undefined ? fixed.min : Math.floor(min / step + 1e-9) * step;
+  max = fixed.max !== undefined ? fixed.max : Math.ceil(max / step - 1e-9) * step;
+  if (max <= min) max = min + step;
+  return { min, max, step };
+}
+
+function readAxis(el) {
+  const scaling = childByLocal(el, 'scaling');
+  const num = (name) => {
+    const v = childByLocal(scaling, name)?.getAttribute('val');
+    return v === null || v === undefined ? undefined : +v;
+  };
+  const grid = childByLocal(el, 'majorGridlines');
+  const spPr = childByLocal(el, 'spPr');
+  const numFmt = childByLocal(el, 'numFmt');
+  return {
+    id: childByLocal(el, 'axId')?.getAttribute('val'),
+    kind: el.localName,
+    reverse: childByLocal(scaling, 'orientation')?.getAttribute('val') === 'maxMin',
+    deleted: childByLocal(el, 'delete')?.getAttribute('val') === '1',
+    noLabels: childByLocal(el, 'tickLblPos')?.getAttribute('val') === 'none',
+    fixed: { min: num('min'), max: num('max'), step: childByLocal(el, 'majorUnit') ? +childByLocal(el, 'majorUnit').getAttribute('val') : undefined },
+    grid: grid ? (chartLine(childByLocal(childByLocal(grid, 'spPr'), 'ln'), '#d9d9d9') || null) : null,
+    line: chartLine(spPr && childByLocal(spPr, 'ln'), null),
+    format: numFmt && numFmt.getAttribute('sourceLinked') !== '1' ? numFmt.getAttribute('formatCode') : null,
+    between: childByLocal(el, 'crossBetween')?.getAttribute('val') !== 'midCat',
+    cross: childByLocal(el, 'crossAx')?.getAttribute('val'),
+  };
+}
+
+/** A value as the chart shows it: fill characters (*x) become one space, and a zero section without digits (accounting "-") is shown as written. */
+function formatChartValue(v, format) {
+  let code = String(format || 'General').replace(/\*./g, ' ');
+  const sections = code.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  if (v === 0 && sections.length > 2 && !/[0#]/.test(sections[2].replace(/"[^"]*"/g, ''))) {
+    return sections[2].replace(/_./g, '').replace(/\?/g, '').replace(/"([^"]*)"/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+  return String(formatValue(v, code)).replace(/\s+/g, ' ').trim();
+}
+
+/** Everything a printout of the chart needs, already measured and formatted. */
 function parseChartXml(xml) {
   if (!xml || typeof DOMParser === 'undefined') return null;
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const area = doc.getElementsByTagNameNS('*', 'plotArea')[0];
+  const chartEl = doc.getElementsByTagNameNS('*', 'chart')[0];
+  const area = chartEl && childByLocal(chartEl, 'plotArea');
   if (!area) return null;
-  const group = [...area.children].find((el) => /^(bar|pie|doughnut|line)Chart$/.test(el.localName));
-  if (!group) return null;
-  const kind = group.localName.replace('Chart', '');
-  const dir = childByLocal(group, 'barDir')?.getAttribute('val') || 'col';
-  const series = [];
-  let cats = null;
-  for (const ser of childrenByLocal(group, 'ser')) {
-    const name = chartPoints(ser.getElementsByTagNameNS('*', 'strCache')[0]).vals[0] || '';
-    const catEl = childByLocal(ser, 'cat');
-    if (catEl && !cats) {
-      const cache = catEl.getElementsByTagNameNS('*', 'strCache')[0] || catEl.getElementsByTagNameNS('*', 'numCache')[0];
-      cats = chartPoints(cache);
+  const accents = CHART_ACCENTS();
+  const axes = new Map();
+  for (const el of area.children) if (/^(catAx|valAx|dateAx|serAx)$/.test(el.localName)) { const a = readAxis(el); axes.set(a.id, a); }
+
+  const groups = [];
+  let serialIndex = 0;
+  for (const el of area.children) {
+    const m = /^(bar|bar3D|line|line3D|pie|pie3D|ofPie|doughnut|scatter|area|area3D|radar|bubble)Chart$/.exec(el.localName);
+    if (!m) continue;
+    let type = m[1].replace('3D', '');
+    if (type === 'ofPie') type = 'pie';
+    if (type === 'bubble') type = 'scatter';
+    const scatterStyle = childByLocal(el, 'scatterStyle')?.getAttribute('val') || '';
+    const vary = childByLocal(el, 'varyColors')?.getAttribute('val') === '1';
+    const series = [];
+    for (const ser of childrenByLocal(el, 'ser')) {
+      const idx = +(childByLocal(ser, 'idx')?.getAttribute('val') ?? serialIndex);
+      serialIndex++;
+      const auto = accents[idx % 6];
+      const spPr = childByLocal(ser, 'spPr');
+      const ln = spPr && childByLocal(spPr, 'ln');
+      const name = chartPoints(childByLocal(ser, 'tx')?.getElementsByTagNameNS('*', 'strCache')[0]).vals[0] || childByLocal(ser, 'tx')?.textContent || '';
+      const catEl = childByLocal(ser, 'cat') || childByLocal(ser, 'xVal');
+      const catCache = catEl && (catEl.getElementsByTagNameNS('*', 'strCache')[0] || catEl.getElementsByTagNameNS('*', 'numCache')[0]);
+      const cats = chartPoints(catCache);
+      const valEl = childByLocal(ser, 'val') || childByLocal(ser, 'yVal');
+      const vals = chartPoints(valEl && valEl.getElementsByTagNameNS('*', 'numCache')[0]);
+      const count = Math.max(vals.count, cats.count, vals.vals.length);
+      const ys = Array.from({ length: count }, (_, i) => (vals.vals[i] === undefined || vals.vals[i] === '' ? null : +vals.vals[i]));
+      const xs = type === 'scatter' ? Array.from({ length: count }, (_, i) => (cats.vals[i] === undefined || cats.vals[i] === '' || isNaN(+cats.vals[i]) ? null : +cats.vals[i])) : null;
+      const markerEl = childByLocal(ser, 'marker');
+      let marker = null;
+      const symbol = markerEl ? childByLocal(markerEl, 'symbol')?.getAttribute('val') : null;
+      const wantsMarker = (type === 'scatter' && !/^(line|smooth)$/.test(scatterStyle)) || type === 'line' || type === 'radar';
+      if (symbol !== 'none' && (markerEl || wantsMarker) && !(type === 'line' && childByLocal(el, 'marker')?.getAttribute('val') === '0' && !markerEl)) {
+        const mSp = markerEl && childByLocal(markerEl, 'spPr');
+        marker = {
+          symbol: symbol || 'circle',
+          size: (+(markerEl && childByLocal(markerEl, 'size')?.getAttribute('val')) || 5) * (4 / 3),
+          fill: (mSp && chartColor(mSp)) || auto,
+          line: chartLine(mSp && childByLocal(mSp, 'ln'), auto),
+        };
+      }
+      const points = [];
+      for (const dPt of childrenByLocal(ser, 'dPt')) points[+childByLocal(dPt, 'idx').getAttribute('val')] = chartColor(childByLocal(dPt, 'spPr'));
+      const trendEl = childByLocal(ser, 'trendline');
+      const trendSp = trendEl && childByLocal(trendEl, 'spPr');
+      const dl = childByLocal(ser, 'dLbls') || childByLocal(el, 'dLbls');
+      const flag = (name) => !!dl && childByLocal(dl, name)?.getAttribute('val') === '1';
+      const lineOff = type === 'scatter' && scatterStyle === 'marker' && !ln;
+      series.push({
+        name: String(name).trim(),
+        fill: (spPr && chartColor(spPr)) || auto,
+        line: lineOff ? null : chartLine(ln, type === 'line' || type === 'scatter' || type === 'radar' ? auto : null),
+        lineW: type === 'line' || type === 'scatter' ? 2.25 * (4 / 3) : 1,
+        marker,
+        smooth: childByLocal(ser, 'smooth')?.getAttribute('val') === '1' || /smooth/.test(scatterStyle) && childByLocal(ser, 'smooth')?.getAttribute('val') !== '0',
+        cats: cats.vals.map((v) => (v === undefined ? '' : String(v).trim())),
+        catFormat: cats.format,
+        xs,
+        ys,
+        format: vals.format,
+        points,
+        vary,
+        trend: trendEl ? { type: childByLocal(trendEl, 'trendlineType')?.getAttribute('val') || 'linear', line: chartLine(trendSp && childByLocal(trendSp, 'ln'), auto) } : null,
+        labels: { val: flag('showVal'), pct: flag('showPercent'), cat: flag('showCatName'), pos: dl && childByLocal(dl, 'dLblPos')?.getAttribute('val') },
+      });
     }
-    const valEl = childByLocal(ser, 'val');
-    const vals = chartPoints(valEl && valEl.getElementsByTagNameNS('*', 'numCache')[0]);
-    const points = [];
-    for (const dPt of childrenByLocal(ser, 'dPt')) points[+childByLocal(dPt, 'idx').getAttribute('val')] = chartColor(childByLocal(dPt, 'spPr'));
-    series.push({ name: String(name).trim(), color: chartColor(childByLocal(ser, 'spPr')), points, vals: vals.vals.map((v) => (v === undefined || v === '' ? null : +v)), count: vals.count, format: vals.format });
+    if (!series.length) continue;
+    const axIds = childrenByLocal(el, 'axId').map((a) => a.getAttribute('val'));
+    groups.push({
+      type,
+      dir: childByLocal(el, 'barDir')?.getAttribute('val') || 'col',
+      grouping: childByLocal(el, 'grouping')?.getAttribute('val') || 'clustered',
+      gap: +(childByLocal(el, 'gapWidth')?.getAttribute('val') ?? 150) / 100,
+      overlap: +(childByLocal(el, 'overlap')?.getAttribute('val') ?? (/stacked/i.test(childByLocal(el, 'grouping')?.getAttribute('val') || '') ? 100 : 0)) / 100,
+      hole: +(childByLocal(el, 'holeSize')?.getAttribute('val') ?? 50) / 100,
+      firstAngle: +(childByLocal(el, 'firstSliceAng')?.getAttribute('val') || 0),
+      series,
+      axes: axIds.map((id) => axes.get(id)).filter(Boolean),
+    });
   }
-  if (!series.length) return null;
-  const serLabels = childrenByLocal(group, 'ser').map((s) => childByLocal(s, 'dLbls')).find(Boolean) || childByLocal(group, 'dLbls');
-  const flag = (name) => !!serLabels && childByLocal(serLabels, name)?.getAttribute('val') === '1';
-  const legend = childByLocal(doc.getElementsByTagNameNS('*', 'chart')[0], 'legend');
+  if (!groups.length) return null;
+
+  // value ranges and tick labels, per axis
+  for (const g of groups) {
+    if (g.type === 'pie' || g.type === 'doughnut') continue;
+    const [first, second] = g.axes;
+    let catAx = g.type === 'scatter' ? null : first;
+    let valAx = g.type === 'scatter' ? second : second;
+    const xAx = g.type === 'scatter' ? first : null;
+    if (catAx && catAx.kind === 'valAx' && valAx && valAx.kind !== 'valAx') [catAx, valAx] = [valAx, catAx];
+    g.catAx = catAx;
+    g.valAx = valAx;
+    g.xAx = xAx;
+    const stacked = /stacked/i.test(g.grouping) && g.type !== 'scatter';
+    const percent = /percent/i.test(g.grouping);
+    const n = Math.max(...g.series.map((s) => s.ys.length));
+    let lo = Infinity;
+    let hi = -Infinity;
+    if (stacked) {
+      for (let i = 0; i < n; i++) {
+        let pos = 0;
+        let neg = 0;
+        for (const s of g.series) { const v = s.ys[i] || 0; if (v >= 0) pos += v; else neg += v; }
+        lo = Math.min(lo, neg); hi = Math.max(hi, pos);
+      }
+      if (percent) { lo = Math.min(0, lo); hi = 1; }
+    } else for (const s of g.series) for (const v of s.ys) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (g.type === 'bar' || g.type === 'area') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (valAx) {
+      const scale = percent ? { min: Math.min(0, lo), max: 1, step: valAx.fixed.step || 0.1 } : niceAxis(lo, hi, valAx.fixed);
+      const fmt = percent ? '0%' : valAx.format || g.series[0].format;
+      valAx.scale = scale;
+      valAx.ticks = [];
+      for (let v = scale.min; v <= scale.max + scale.step * 1e-6; v += scale.step) valAx.ticks.push({ v: Math.abs(v) < scale.step * 1e-9 ? 0 : v, label: formatChartValue(Math.abs(v) < scale.step * 1e-9 ? 0 : v, fmt) });
+    }
+    if (xAx) {
+      let xl = Infinity;
+      let xh = -Infinity;
+      for (const s of g.series) {
+        // Excel numbers the points 1, 2, 3... only when the series has no x values at all
+        if (s.xs.every((x) => x === null)) s.xs = s.xs.map((_, i) => i + 1);
+        s.xs.forEach((x) => { if (x !== null) { xl = Math.min(xl, x); xh = Math.max(xh, x); } });
+      }
+      const scale = niceAxis(xl, xh, xAx.fixed);
+      const fmt = xAx.format || g.series[0].catFormat;
+      xAx.scale = scale;
+      xAx.ticks = [];
+      for (let v = scale.min; v <= scale.max + scale.step * 1e-6; v += scale.step) xAx.ticks.push({ v, label: formatChartValue(v, fmt) });
+    }
+    if (catAx) {
+      const longest = g.series.reduce((a, s) => (s.cats.length > a.length ? s.cats : a), []);
+      const fmt = catAx.format || g.series[0].catFormat;
+      catAx.count = Math.max(n, longest.length);
+      catAx.labels = Array.from({ length: catAx.count }, (_, i) => {
+        const v = longest[i];
+        return v !== undefined && v !== '' && !isNaN(+v) && fmt && fmt !== 'General' ? formatChartValue(+v, fmt) : v || '';
+      });
+    }
+    for (const s of g.series) s.texts = s.ys.map((v) => (v === null ? '' : formatChartValue(v, s.format)));
+  }
+
+  const legendEl = childByLocal(chartEl, 'legend');
+  const titleEl = childByLocal(chartEl, 'title');
+  const autoDeleted = childByLocal(chartEl, 'autoTitleDeleted')?.getAttribute('val') === '1';
+  let title = titleEl ? chartText(titleEl) : '';
+  if (titleEl && !title && !autoDeleted && groups[0].series.length === 1) title = groups[0].series[0].name;
   const space = doc.documentElement;
   const spPr = childByLocal(space, 'spPr');
+  const lnEl = spPr && childByLocal(spPr, 'ln');
   return {
-    kind,
-    dir,
-    cats: cats ? cats.vals.map((v) => String(v ?? '').trim()) : [],
-    catCount: cats ? cats.count : 0,
-    series,
-    hole: +(childByLocal(group, 'holeSize')?.getAttribute('val') || 50) / 100,
-    gap: +(childByLocal(group, 'gapWidth')?.getAttribute('val') || 150) / 100,
-    overlap: +(childByLocal(group, 'overlap')?.getAttribute('val') || 0) / 100,
-    showVal: flag('showVal'),
-    showPercent: flag('showPercent'),
-    legend: legend ? childByLocal(legend, 'legendPos')?.getAttribute('val') || 'r' : null,
-    bg: chartColor(spPr) || '#ffffff',
-    border: spPr && childByLocal(spPr, 'ln') ? chartColor(childByLocal(spPr, 'ln')) : null,
+    groups,
+    title,
+    legend: legendEl ? childByLocal(legendEl, 'legendPos')?.getAttribute('val') || 'r' : null,
+    bg: spPr && childByLocal(spPr, 'noFill') ? null : (spPr && chartColor(spPr)) || '#ffffff',
+    border: spPr ? chartLine(lnEl, null) : { color: '#d9d9d9', w: 1 },
+    rounded: childByLocal(space, 'roundedCorners')?.getAttribute('val') !== '0',
   };
 }
 

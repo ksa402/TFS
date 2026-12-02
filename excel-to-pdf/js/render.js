@@ -67,33 +67,40 @@ function finalizeLine(ctx, segs, defaultSz, scale) {
 }
 
 /**
- * Excel (on Arabic Windows) writes digits the "context" way: a digit takes the Arabic-Indic form when the
- * nearest letter before it is Arabic; with no letter before it, only when the cell's reading order is
- * right-to-left. Sheet direction and font do not matter. Checked against Excel's own PDF export.
+ * Digits follow the file: plain 0-9 unless the cell's number format asks for Arabic-Indic digits.
+ * With the "Arabic Excel digits" option on, the tool copies what Excel shows on Arabic Windows instead
+ * (the "context" rule): a digit is Arabic-Indic when the nearest letter before it is Arabic, and, with no
+ * letter before it, when the cell reads right-to-left. Checked against Excel's own PDF export.
  */
-const INDIC = '٠١٢٣٤٥٦٧٨٩';
+const NUMERALS = { arab: '٠١٢٣٤٥٦٧٨٩', arabext: '۰۱۲۳۴۵۶۷۸۹' };
 const ARABIC_LETTER = /[؀-ٟٮ-ۯۺ-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const LATIN_LETTER = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 
-function contextDigits(text, state) {
+function mapDigits(text, state, set) {
   let out = '';
   for (const ch of text) {
-    if (ch === '\n') state.native = state.start;
-    else if (ARABIC_LETTER.test(ch)) state.native = true;
-    else if (LATIN_LETTER.test(ch)) state.native = false;
-    out += state.native && ch >= '0' && ch <= '9' ? INDIC[ch.charCodeAt(0) - 48] : ch;
+    if (state) {
+      if (ch === '\n') state.native = state.start;
+      else if (ARABIC_LETTER.test(ch)) state.native = true;
+      else if (LATIN_LETTER.test(ch)) state.native = false;
+    }
+    out += (!state || state.native) && ch >= '0' && ch <= '9' ? set[ch.charCodeAt(0) - 48] : ch;
   }
   return out;
 }
 
-function shapeDigits(cell) {
+function shapeDigits(cell, opts) {
   if (!cell || !cell.t || !/[0-9]/.test(cell.t)) return cell;
-  const fresh = () => ({ start: !!cell.rtlOrder, native: !!cell.rtlOrder });
-  const runs = cell.runs && cell.runs.length ? (() => {
+  const context = !!(opts && opts.arabicDigits);
+  if (!context && !cell.numeral) return cell;
+  const set = NUMERALS[cell.numeral] || NUMERALS.arab;
+  const fresh = () => (cell.numeral ? null : { start: !!cell.rtlOrder, native: !!cell.rtlOrder });
+  let runs = cell.runs;
+  if (runs && runs.length) {
     const state = fresh();
-    return cell.runs.map((run) => ({ ...run, t: contextDigits(String(run.t || ''), state) }));
-  })() : cell.runs;
-  return { ...cell, t: contextDigits(cell.t, fresh()), runs };
+    runs = runs.map((run) => ({ ...run, t: mapDigits(String(run.t || ''), state, set) }));
+  }
+  return { ...cell, t: mapDigits(cell.t, fresh(), set), runs };
 }
 
 /** Splits cell text or rich-text runs into lines, respecting explicit newlines and optional word wrapping. */
@@ -545,7 +552,7 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
   // 3. text (both plain and rich-text cells, with wrapping, vertical alignment and multi-line support)
   const emptyAt = (r, c) => c >= c0 && c < c1 && (!sheet.rows[r][c]?.t && !sheet.slaves.has(`${r},${c}`) && !sheet.mergeMaster.has(`${r},${c}`));
   for (const q of [...plain, ...merged]) {
-    const cell = shapeDigits(q.cell);
+    const cell = shapeDigits(q.cell, opts);
     if (!cell || !cell.t) continue;
     const isMerge = !!q.m;
     if (isMerge && (q.m.r1 < rowFrom || q.m.c1 < c0)) continue;
@@ -684,7 +691,7 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
     const w = item.br ? sheet.colX[Math.min(item.br.col, sheet.nC)] + item.br.dx - x0 : item.w;
     const h = item.br ? sheet.rowY[Math.min(item.br.row, sheet.nR)] + item.br.dy - y0 : item.h;
     if (w <= 0 || h <= 0 || y0 + h < yMin || y0 > yMax) continue;
-    drawChart(ctx, item, fx(x0, w), fy(y0), w, h, sheet.rtl, (t) => shapeDigits({ t, rtlOrder: sheet.rtl }).t);
+    drawChart(ctx, item, fx(x0, w), fy(y0), w, h, sheet.rtl, (t) => shapeDigits({ t, rtlOrder: sheet.rtl }, opts).t);
   }
 
   ctx.restore();
@@ -692,155 +699,348 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
 
 /* ------------------------------------------------------------------ charts -- */
 
-const CHART_FONT = '"Segoe UI", Calibri, Arial, "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif';
-const CHART_PALETTE = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+const CHART_FONT = 'Calibri, "Segoe UI", Arial, "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif';
+const CHART_TEXT = '#595959';
+const DASHES = { dash: [4, 3], sysDash: [3, 1], sysDot: [1, 1], dot: [1, 2], dashDot: [4, 2, 1, 2], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], sysDashDot: [3, 1, 1, 1] };
 
-function chartNumber(v, format) {
-  if (v === null || v === undefined) return '';
-  return /^0+$/.test(format || '') ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+function strokeWith(ctx, line) {
+  ctx.strokeStyle = line.color;
+  ctx.lineWidth = line.w;
+  ctx.setLineDash((DASHES[line.dash] || []).map((d) => d * Math.max(1, line.w)));
 }
 
-/** Draws a bar, pie or doughnut chart into the box (x, y, w, h); `mirror` flips the plot for right-to-left sheets. */
-function drawChart(ctx, spec, x, y, w, h, mirror, shape) {
+function drawMarker(ctx, m, x, y) {
+  const r = m.size / 2;
+  ctx.beginPath();
+  if (m.symbol === 'square') ctx.rect(x - r, y - r, r * 2, r * 2);
+  else if (m.symbol === 'diamond') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+  else if (m.symbol === 'triangle') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r); ctx.lineTo(x - r, y + r); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = m.fill;
+  ctx.fill();
+  if (m.line) { strokeWith(ctx, { ...m.line, w: Math.min(m.line.w, 1.5) }); ctx.setLineDash([]); ctx.stroke(); }
+}
+
+/** A smooth curve through the points, like Excel's "smoothed line". */
+function tracePath(ctx, pts, smooth) {
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  if (!smooth || pts.length < 3) { for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); return; }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const t = 1 / 6;
+    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t, p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t, p2[0], p2[1]);
+  }
+}
+
+function fitText(ctx, text, width) {
+  let t = text;
+  while (t.length > 2 && ctx.measureText(t).width > width) t = t.slice(0, -2);
+  return t === text ? t : t + '…';
+}
+
+function drawPie(ctx, g, plot, sh) {
+  const s = g.series[0];
+  const vals = s.ys.map((v) => Math.max(0, v || 0));
+  const sum = vals.reduce((a, b) => a + b, 0) || 1;
+  const r = Math.min(plot.w, plot.h) * 0.46;
+  const cx = plot.x + plot.w / 2;
+  const cy = plot.y + plot.h / 2;
+  const hole = g.type === 'doughnut' ? g.hole : 0;
+  const accents = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+  let a0 = -Math.PI / 2 + (g.firstAngle * Math.PI) / 180;
+  vals.forEach((v, i) => {
+    const a1 = a0 + (v / sum) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a1, false);
+    if (hole) ctx.arc(cx, cy, r * hole, a1, a0, true);
+    else ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fillStyle = s.points[i] || (s.vary || g.series.length === 1 ? accents[i % 6] : s.fill);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+    ctx.stroke();
+    if ((s.labels.pct || s.labels.val || s.labels.cat) && v > 0) {
+      const mid = (a0 + a1) / 2;
+      const rr = hole ? (r * (1 + hole)) / 2 : r * 0.65;
+      const parts = [];
+      if (s.labels.cat) parts.push(s.cats[i] || '');
+      if (s.labels.val) parts.push(s.texts[i]);
+      if (s.labels.pct) parts.push(`${Math.round((v / sum) * 100)}%`);
+      ctx.fillStyle = '#262626';
+      ctx.textAlign = 'center';
+      ctx.fillText(sh(parts.join(' ')), cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr);
+    }
+    a0 = a1;
+  });
+}
+
+/** Axes, gridlines and series of one bar / line / area / scatter group. */
+function drawAxesGroup(ctx, g, box, fs, sh) {
+  const horizontalBars = g.type === 'bar' && g.dir === 'bar';
+  const valAx = g.valAx;
+  const hAx = g.type === 'scatter' ? g.xAx : horizontalBars ? valAx : g.catAx;
+  const vAx = g.type === 'scatter' ? g.valAx : horizontalBars ? g.catAx : valAx;
+  const labelsOf = (ax) => (!ax || ax.deleted || ax.noLabels ? [] : ax.ticks ? ax.ticks.map((t) => sh(t.label)) : ax.labels.map((l) => sh(l)));
+  const vLabels = labelsOf(vAx);
+  const hLabels = labelsOf(hAx);
+  const vW = vLabels.length ? Math.max(...vLabels.map((t) => ctx.measureText(t).width)) + fs * 0.6 : 0;
+  const hH = hLabels.length ? fs * 1.6 : 0;
+  // the vertical axis sits where the horizontal one starts; a reversed horizontal axis moves it to the right
+  const vOnRight = !!(hAx && hAx.reverse);
+  const hOnTop = !!(vAx && vAx.reverse);
+  const area = {
+    x: box.x + (vOnRight ? 0 : vW),
+    y: box.y + (hOnTop ? hH : fs * 0.5),
+    w: box.w - vW,
+    h: box.h - hH - fs * 0.5,
+  };
+  if (hAx && hAx.ticks && hLabels.length) {
+    // the end labels of a value axis are centred on the edge: keep them inside the chart
+    const pad = Math.max(...hLabels.map((t) => ctx.measureText(t).width)) / 2;
+    if (vOnRight) { area.x += pad; area.w -= pad; } else area.w -= pad;
+  }
+  const valuePos = (ax, v, start, length) => {
+    const t = (v - ax.scale.min) / (ax.scale.max - ax.scale.min);
+    return start + (ax.reverse ? 1 - t : t) * length;
+  };
+  const catCount = g.catAx ? Math.max(1, g.catAx.count) : 1;
+  const between = !g.catAx || g.catAx.between || g.type === 'bar';
+  const catPos = (i, start, length) => {
+    const t = between ? (i + 0.5) / catCount : catCount > 1 ? i / (catCount - 1) : 0.5;
+    return start + (g.catAx && g.catAx.reverse ? 1 - t : t) * length;
+  };
+  const X = (v, i) => (g.type === 'scatter' ? valuePos(hAx, v, area.x, area.w) : horizontalBars ? valuePos(valAx, v, area.x, area.w) : catPos(i, area.x, area.w));
+  const Y = (v, i) => (horizontalBars ? catPos(i, area.y, area.h) : area.y + area.h - (valuePos(vAx, v, area.y, area.h) - area.y));
+
+  // gridlines
+  const gridLines = (ax, horizontal) => {
+    if (!ax || !ax.grid) return;
+    strokeWith(ctx, { ...ax.grid, w: Math.max(0.75, ax.grid.w) });
+    ctx.beginPath();
+    if (ax.ticks) {
+      for (const t of ax.ticks) {
+        if (horizontal) { const y = Y(t.v); ctx.moveTo(area.x, y); ctx.lineTo(area.x + area.w, y); }
+        else { const x = X(t.v); ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); }
+      }
+    } else {
+      for (let i = 0; i <= catCount; i++) {
+        const t = i / catCount;
+        if (horizontal) { const y = area.y + t * area.h; ctx.moveTo(area.x, y); ctx.lineTo(area.x + area.w, y); }
+        else { const x = area.x + t * area.w; ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); }
+      }
+    }
+    ctx.stroke();
+  };
+  gridLines(vAx, true);
+  gridLines(hAx, false);
+  ctx.setLineDash([]);
+
+  // tick labels
+  ctx.fillStyle = CHART_TEXT;
+  ctx.textBaseline = 'middle';
+  if (vLabels.length) {
+    ctx.textAlign = vOnRight ? 'left' : 'right';
+    const lx = vOnRight ? area.x + area.w + fs * 0.4 : area.x - fs * 0.4;
+    vLabels.forEach((t, i) => ctx.fillText(t, lx, vAx.ticks ? Y(vAx.ticks[i].v) : catPos(i, area.y, area.h)));
+  }
+  if (hLabels.length) {
+    ctx.textAlign = 'center';
+    const ly = hOnTop ? area.y - fs * 0.8 : area.y + area.h + fs * 0.85;
+    const slot = hAx.ticks ? area.w / Math.max(1, hAx.ticks.length - 1) : area.w / catCount;
+    hLabels.forEach((t, i) => ctx.fillText(fitText(ctx, t, slot * 1.05), hAx.ticks ? X(hAx.ticks[i].v) : catPos(i, area.x, area.w), ly));
+  }
+
+  // series
+  const n = g.series.length;
+  const stacked = /stacked/i.test(g.grouping);
+  const percent = /percent/i.test(g.grouping);
+  const totals = [];
+  if (percent) for (let i = 0; i < catCount; i++) totals[i] = g.series.reduce((a, s) => a + Math.abs(s.ys[i] || 0), 0) || 1;
+  const base = [];
+  const baseNeg = [];
+  if (g.type === 'bar') {
+    const slot = (horizontalBars ? area.h : area.w) / catCount;
+    const lanes = stacked ? 1 : n;
+    const over = stacked ? 0 : Math.max(-1, Math.min(1, g.overlap));
+    const bw = slot / (lanes - (lanes - 1) * over + g.gap);
+    const cluster = bw * (lanes - (lanes - 1) * over);
+    const zero = (v) => (horizontalBars ? X(v) : Y(v));
+    g.series.forEach((s, si) => {
+      for (let i = 0; i < catCount; i++) {
+        let v = s.ys[i];
+        if (v === null || v === undefined) continue;
+        if (percent) v /= totals[i];
+        let from = 0;
+        if (stacked) { const b = v >= 0 ? base : baseNeg; from = b[i] || 0; b[i] = from + v; }
+        const centre = catPos(i, horizontalBars ? area.y : area.x, horizontalBars ? area.h : area.w);
+        const lane = stacked ? 0 : (g.catAx && g.catAx.reverse) !== horizontalBars ? lanes - 1 - si : si;
+        const start = centre - cluster / 2 + lane * bw * (1 - over);
+        const a = zero(from);
+        const b = zero(from + v);
+        ctx.fillStyle = s.points[i] || (s.vary && n === 1 ? ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'][i % 6] : s.fill);
+        if (horizontalBars) ctx.fillRect(Math.min(a, b), start, Math.abs(b - a), bw);
+        else ctx.fillRect(start, Math.min(a, b), bw, Math.abs(b - a));
+        if (s.line) { strokeWith(ctx, { ...s.line, w: Math.min(s.line.w, 1.5) }); if (horizontalBars) ctx.strokeRect(Math.min(a, b), start, Math.abs(b - a), bw); else ctx.strokeRect(start, Math.min(a, b), bw, Math.abs(b - a)); ctx.setLineDash([]); }
+        if (s.labels.val) {
+          ctx.fillStyle = '#404040';
+          ctx.textAlign = 'center';
+          if (horizontalBars) { ctx.textAlign = b >= a ? 'left' : 'right'; ctx.fillText(sh(s.texts[i]), b + (b >= a ? 3 : -3), start + bw / 2); }
+          else ctx.fillText(sh(s.texts[i]), start + bw / 2, Math.min(a, b) - fs * 0.7);
+        }
+      }
+    });
+  } else {
+    g.series.forEach((s) => {
+      const pts = [];
+      for (let i = 0; i < s.ys.length; i++) {
+        let v = s.ys[i];
+        if (v === null || v === undefined || (g.type === 'scatter' && s.xs[i] === null)) { if (g.type !== 'scatter') pts.push(null); continue; }
+        if (percent) v /= totals[i] || 1;
+        if (stacked) { base[i] = (base[i] || 0) + v; v = base[i]; }
+        const xv = g.type === 'scatter' ? s.xs[i] : null;
+        pts.push([X(xv, i), Y(v, i), i]);
+      }
+      const runs = [];
+      let cur = [];
+      for (const p of pts) { if (p) cur.push(p); else if (cur.length) { runs.push(cur); cur = []; } }
+      if (cur.length) runs.push(cur);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(area.x - 4, area.y - 4, area.w + 8, area.h + 8);
+      ctx.clip();
+      if (g.type === 'area') {
+        for (const run of runs) {
+          ctx.beginPath();
+          tracePath(ctx, run, false);
+          ctx.lineTo(run[run.length - 1][0], Y(0));
+          ctx.lineTo(run[0][0], Y(0));
+          ctx.closePath();
+          ctx.fillStyle = s.fill;
+          ctx.fill();
+        }
+      } else if (s.line) {
+        strokeWith(ctx, { ...s.line, w: s.line.w || s.lineW });
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const run of runs) { if (run.length < 2) continue; ctx.beginPath(); tracePath(ctx, run, s.smooth); ctx.stroke(); }
+        ctx.setLineDash([]);
+      }
+      if (s.trend && g.type === 'scatter' || s.trend && g.type === 'line') {
+        const data = pts.filter(Boolean).map((p) => [g.type === 'scatter' ? s.xs[p[2]] : p[2] + 1, s.ys[p[2]]]);
+        if (data.length > 1) {
+          const k = data.length;
+          const sx = data.reduce((a, d) => a + d[0], 0);
+          const sy = data.reduce((a, d) => a + d[1], 0);
+          const sxx = data.reduce((a, d) => a + d[0] * d[0], 0);
+          const sxy = data.reduce((a, d) => a + d[0] * d[1], 0);
+          const slope = (k * sxy - sx * sy) / (k * sxx - sx * sx || 1);
+          const icpt = (sy - slope * sx) / k;
+          const xsSorted = data.map((d) => d[0]).sort((a, b) => a - b);
+          const at = (x) => (g.type === 'scatter' ? [X(x), Y(slope * x + icpt)] : [catPos(x - 1, area.x, area.w), Y(slope * x + icpt)]);
+          const p1 = at(xsSorted[0]);
+          const p2 = at(xsSorted[xsSorted.length - 1]);
+          strokeWith(ctx, s.trend.line || { color: s.fill, w: 2, dash: 'sysDot' });
+          ctx.beginPath();
+          ctx.moveTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      if (s.marker) for (const p of pts) if (p) drawMarker(ctx, s.marker, p[0], p[1]);
+      ctx.restore();
+      if (s.labels.val) {
+        ctx.fillStyle = '#404040';
+        ctx.textAlign = 'center';
+        for (const p of pts) if (p) ctx.fillText(sh(s.texts[p[2]]), p[0], p[1] - fs * 0.9);
+      }
+    });
+  }
+
+  // axis lines, drawn last so they sit on top of the bars
+  const axisLine = (ax, horizontal) => {
+    if (!ax || ax.deleted || !ax.line) return;
+    strokeWith(ctx, ax.line);
+    ctx.beginPath();
+    if (horizontal) { const y = hOnTop ? area.y : area.y + area.h; ctx.moveTo(area.x, y); ctx.lineTo(area.x + area.w, y); }
+    else { const x = vOnRight ? area.x + area.w : area.x; ctx.moveTo(x, area.y); ctx.lineTo(x, area.y + area.h); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  axisLine(hAx, true);
+  axisLine(vAx, false);
+}
+
+/** Draws a chart into the box (x, y, w, h), in sheet pixels. */
+function drawChart(ctx, spec, x, y, w, h, _mirror, shape) {
   const chart = spec.chart || spec;
   const sh = shape || ((t) => t);
-  const palette = (i) => CHART_PALETTE[i % CHART_PALETTE.length];
+  const fs = 12; // Excel's default chart text: 9 pt
   ctx.save();
+  const radius = chart.rounded ? Math.min(10, w / 10, h / 10) : 0;
   ctx.beginPath();
-  ctx.rect(x, y, w, h);
+  if (radius && ctx.roundRect) ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, radius);
+  else ctx.rect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (chart.bg) { ctx.fillStyle = chart.bg; ctx.fill(); }
+  if (chart.border) { strokeWith(ctx, chart.border); ctx.stroke(); ctx.setLineDash([]); }
   ctx.clip();
-  ctx.fillStyle = chart.bg || '#fff';
-  ctx.fillRect(x, y, w, h);
-  const fs = Math.max(9, Math.min(h * 0.05, 14));
   ctx.font = `${fs}px ${CHART_FONT}`;
   ctx.textBaseline = 'middle';
 
-  const names = chart.cats.length ? chart.cats : chart.series[0].vals.map((_, i) => String(i + 1));
-  const items = chart.kind === 'bar' || chart.kind === 'line'
-    ? chart.series.map((s, i) => ({ text: s.name, color: s.color || palette(i) }))
-    : names.map((t, i) => ({ text: t, color: chart.series[0].points[i] || palette(i) }));
+  let top = y + fs * 0.8;
+  if (chart.title) {
+    ctx.font = `${fs * 1.55}px ${CHART_FONT}`;
+    ctx.fillStyle = CHART_TEXT;
+    ctx.textAlign = 'center';
+    ctx.fillText(fitText(ctx, sh(chart.title), w * 0.95), x + w / 2, y + fs * 1.5);
+    ctx.font = `${fs}px ${CHART_FONT}`;
+    top = y + fs * 3;
+  }
+  let plot = { x: x + fs * 0.8, y: top, w: w - fs * 1.6, h: y + h - top - fs * 0.8 };
+
+  // legend
+  const g0 = chart.groups[0];
+  const pieLike = g0.type === 'pie' || g0.type === 'doughnut';
+  const accents = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+  const items = pieLike
+    ? g0.series[0].cats.map((t, i) => ({ text: t || String(i + 1), color: g0.series[0].points[i] || accents[i % 6], line: false }))
+    : chart.groups.flatMap((g) => g.series.map((s) => ({ text: s.name, color: g.type === 'line' || g.type === 'scatter' ? (s.line ? s.line.color : s.marker ? s.marker.fill : s.fill) : s.fill, line: g.type === 'line' || g.type === 'scatter' })));
   const lp = chart.legend;
-  let plot = { x: x + w * 0.04, y: y + h * 0.05, w: w * 0.92, h: h * 0.9 };
   if (lp && items.length) {
-    const sw = fs * 0.6;
-    const widths = items.map((it) => ctx.measureText(sh(it.text)).width);
+    const key = fs * 0.65;
+    const widths = items.map((it) => ctx.measureText(sh(it.text)).width + key * (it.line ? 3 : 1.6));
+    const paint = (it, lx, ly) => {
+      if (it.line) { ctx.strokeStyle = it.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + key * 2.2, ly); ctx.stroke(); }
+      else { ctx.fillStyle = it.color; ctx.fillRect(lx, ly - key / 2, key, key); }
+      ctx.fillStyle = CHART_TEXT;
+      ctx.textAlign = 'left';
+      ctx.fillText(sh(it.text), lx + key * (it.line ? 2.8 : 1.5), ly);
+    };
     if (lp === 'r' || lp === 'l') {
-      const lw = Math.max(...widths) + sw * 2.6;
-      const lx = lp === 'r' ? x + w - lw - w * 0.03 : x + w * 0.03;
-      const rowH = fs * 1.7;
-      let ly = y + (h - rowH * items.length) / 2;
-      for (const it of items) {
-        ctx.fillStyle = it.color;
-        ctx.fillRect(lx, ly + rowH / 2 - sw / 2, sw, sw);
-        ctx.fillStyle = '#595959';
-        ctx.textAlign = 'left';
-        ctx.fillText(sh(it.text), lx + sw * 1.6, ly + rowH / 2);
-        ly += rowH;
-      }
-      plot = lp === 'r'
-        ? { x: x + w * 0.03, y: plot.y, w: w - lw - w * 0.09, h: plot.h }
-        : { x: x + lw + w * 0.06, y: plot.y, w: w - lw - w * 0.09, h: plot.h };
+      const lw = Math.min(w * 0.4, Math.max(...widths) + fs);
+      const lx = lp === 'r' ? x + w - lw : x + fs * 0.6;
+      const rowH = fs * 1.5;
+      let ly = plot.y + (plot.h - rowH * items.length) / 2 + rowH / 2;
+      for (const it of items) { paint(it, lx, ly); ly += rowH; }
+      plot = { x: lp === 'r' ? plot.x : plot.x + lw, y: plot.y, w: plot.w - lw, h: plot.h };
     } else {
-      const total = widths.reduce((a, b) => a + b + sw * 3.4, 0);
+      const gapW = fs;
+      const total = widths.reduce((a, b) => a + b + gapW, -gapW);
       let lx = x + (w - total) / 2;
-      const ly = lp === 't' ? y + fs * 1.2 : y + h - fs * 1.2;
-      const order = [...items.keys()];
-      if (mirror) order.reverse();
-      for (const i of order) {
-        ctx.fillStyle = items[i].color;
-        ctx.fillRect(lx, ly - sw / 2, sw, sw);
-        ctx.fillStyle = '#595959';
-        ctx.textAlign = 'left';
-        ctx.fillText(sh(items[i].text), lx + sw * 1.6, ly);
-        lx += widths[i] + sw * 3.4;
-      }
-      plot = lp === 't'
-        ? { x: plot.x, y: y + fs * 2.6, w: plot.w, h: h - fs * 2.6 - h * 0.03 }
-        : { x: plot.x, y: plot.y, w: plot.w, h: h - fs * 2.6 - h * 0.03 };
+      const ly = lp === 't' ? plot.y + fs * 0.5 : y + h - fs * 1.2;
+      items.forEach((it, i) => { paint(it, lx, ly); lx += widths[i] + gapW; });
+      plot = lp === 't' ? { ...plot, y: plot.y + fs * 1.6, h: plot.h - fs * 1.6 } : { ...plot, h: plot.h - fs * 1.8 };
     }
   }
 
-  if (chart.kind === 'pie' || chart.kind === 'doughnut') {
-    const s = chart.series[0];
-    const vals = s.vals.map((v) => Math.max(0, v || 0));
-    const sum = vals.reduce((a, b) => a + b, 0) || 1;
-    const r = Math.min(plot.w, plot.h) * 0.46;
-    const cx = plot.x + plot.w / 2;
-    const cy = plot.y + plot.h / 2;
-    const hole = chart.kind === 'doughnut' ? chart.hole : 0;
-    const dir = 1;
-    let a0 = -Math.PI / 2;
-    vals.forEach((v, i) => {
-      const a1 = a0 + (v / sum) * Math.PI * 2 * dir;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, a0, a1, false);
-      ctx.arc(cx, cy, r * hole, a1, a0, true);
-      ctx.closePath();
-      ctx.fillStyle = s.points[i] || palette(i);
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      if ((chart.showPercent || chart.showVal) && v > 0) {
-        const mid = (a0 + a1) / 2;
-        const rr = (r * (1 + hole)) / 2;
-        ctx.fillStyle = '#262626';
-        ctx.textAlign = 'center';
-        ctx.fillText(sh(chart.showPercent ? `${Math.round((v / sum) * 100)}%` : chartNumber(v, s.format)), cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr);
-      }
-      a0 = a1;
-    });
-  } else {
-    const cats = Math.max(1, chart.catCount, chart.cats.length, ...chart.series.map((s) => s.count));
-    const n = chart.series.length;
-    const max = Math.max(1, ...chart.series.flatMap((s) => s.vals.map((v) => v || 0))) * 1.12;
-    const area = { x: plot.x, y: plot.y + fs * 1.4, w: plot.w, h: plot.h - fs * 2.8 };
-    ctx.strokeStyle = '#d9d9d9';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i <= cats; i++) {
-      const gx = area.x + (area.w * i) / cats;
-      ctx.moveTo(gx, area.y);
-      ctx.lineTo(gx, area.y + area.h);
-    }
-    ctx.moveTo(area.x, area.y + area.h);
-    ctx.lineTo(area.x + area.w, area.y + area.h);
-    ctx.stroke();
-    const catW = area.w / cats;
-    const over = -Math.min(0, chart.overlap);
-    const bw = catW / (n + (n - 1) * over + chart.gap);
-    const clusterW = bw * (n + (n - 1) * over);
-    for (let c = 0; c < cats; c++) {
-      const col = mirror ? cats - 1 - c : c;
-      const left = area.x + catW * col + (catW - clusterW) / 2;
-      chart.series.forEach((s, si) => {
-        const v = s.vals[c];
-        if (v === null || v === undefined) return;
-        const slot = mirror ? n - 1 - si : si;
-        const bx = left + slot * bw * (1 + over);
-        const bh = (v / max) * area.h;
-        ctx.fillStyle = s.color || palette(si);
-        ctx.fillRect(bx, area.y + area.h - bh, bw, bh);
-        if (chart.showVal) {
-          ctx.fillStyle = '#404040';
-          ctx.textAlign = 'center';
-          ctx.fillText(sh(chartNumber(v, s.format)), bx + bw / 2, area.y + area.h - bh - fs * 0.7);
-        }
-      });
-      const label = chart.cats[c];
-      if (label) {
-        ctx.fillStyle = '#595959';
-        ctx.textAlign = 'center';
-        let t = sh(label);
-        while (t.length > 3 && ctx.measureText(t).width > catW * 0.96) t = t.slice(0, -2);
-        ctx.fillText(t, area.x + catW * col + catW / 2, area.y + area.h + fs * 1.2);
-      }
-    }
-  }
-  if (chart.border) {
-    ctx.strokeStyle = chart.border;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  for (const g of chart.groups) {
+    if (g.type === 'pie' || g.type === 'doughnut') drawPie(ctx, g, plot, sh);
+    else drawAxesGroup(ctx, g, plot, fs, sh);
   }
   ctx.restore();
 }

@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const MM_TO_PT = 72 / 25.4;
 
 // Every visit starts from these defaults; nothing is remembered between visits.
-const opts = { fit: 'page', orientation: 'auto', paper: 'a4', margin: 7, dpi: 800, center: true, repeat: false, gridlines: false, lossless: true, printArea: false };
+const opts = { fit: 'page', orientation: 'auto', paper: 'a4', margin: 7, dpi: 800, center: true, repeat: false, gridlines: false, lossless: true, printArea: false, arabicDigits: false };
 const FIT_MODES = ['width', 'height', 'page', 'actual'];
 
 let currentFile = null;
@@ -47,7 +47,7 @@ function syncControls() {
   for (const name of ['orientation', 'paper', 'margin']) {
     for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = String(opts[name]) === input.value;
   }
-  for (const name of ['center', 'repeat', 'gridlines', 'lossless', 'printArea']) $(name).checked = opts[name];
+  for (const name of ['center', 'repeat', 'gridlines', 'lossless', 'printArea', 'arabicDigits']) $(name).checked = opts[name];
 }
 
 $('dpi').addEventListener('input', (event) => {
