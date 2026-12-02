@@ -34,16 +34,15 @@
 .calc-total__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-weight: 600; }
 .calc-total__line b { font-size: 1.6rem; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* Two halves: the total on the physical left, always in view; everything else beside it. */
-.calc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); direction: ltr; }
-.calc-layout > * { direction: ltr; }
-[dir="rtl"] .calc-layout > * { direction: rtl; }
+/* Two halves that follow the language direction: the total column sits at the end side
+   (left in Arabic and Urdu, right in the other languages), always in view. */
+.calc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .calc-main { order: 1; }
 .page--calc { padding-bottom: 120px; }
 @media (min-width: 900px) {
   .page--calc { padding-bottom: var(--space-8); }
-  .calc-layout { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.4fr); align-items: start; }
-  .calc-main { order: 0; }
+  .calc-layout { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); align-items: start; }
+  .calc-main { order: -1; }
   .calc-total__line b { font-size: 2.4rem; }
 }
 
