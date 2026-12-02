@@ -928,7 +928,9 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
   const setup = ws.pageSetup || {};
   const areaText = String(setup.printArea || '').replace(/^[^!]*!/, '');
   const area = areaText && !areaText.includes(',') ? parseRange(areaText.replace(/\$/g, '')) : null;
-  if (area) cropSheet(sheet, area);
+  sheet.hasPrintArea = !!area;
+  if (area && READ_OPTIONS.printArea) cropSheet(sheet, area);
+  else trimEmptyEdges(sheet);
 
   // rows repeated at the top of every page (print titles) and manual page breaks
   const titles = /^\$?(\d+):\$?(\d+)$/.exec(String(setup.printTitlesRow || ''));
@@ -945,6 +947,19 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
 }
 
 /** Keeps only the print area of a sheet; positions are shifted so the area starts at 0,0. */
+/** Drops the empty, only-formatted rows and columns after the last cell that holds something. */
+function trimEmptyEdges(sheet) {
+  let lastR = -1;
+  let lastC = -1;
+  sheet.rows.forEach((row, r) => row.forEach((cell, c) => {
+    if (cell && cell.t !== '' && cell.t != null) { lastR = Math.max(lastR, r); lastC = Math.max(lastC, c); }
+  }));
+  if (lastR < 0) return; // nothing written: keep it as it is (drawings, empty forms)
+  for (const m of sheet.merges) if (m.r1 <= lastR && m.c1 <= lastC) { lastR = Math.max(lastR, m.r2); lastC = Math.max(lastC, m.c2); }
+  if (lastR + 1 >= sheet.nR && lastC + 1 >= sheet.nC) return;
+  cropSheet(sheet, { r1: 0, c1: 0, r2: Math.min(lastR, sheet.nR - 1), c2: Math.min(lastC, sheet.nC - 1) });
+}
+
 function cropSheet(sheet, a) {
   const rows = [];
   for (let r = a.r1; r <= a.r2; r++) {
@@ -1100,7 +1115,11 @@ function fromCsv(text, name) {
 
 /* -------------------------------------------------------------- public -- */
 
-export async function readWorkbook(file) {
+/** `printArea: true` keeps only the print area a sheet defines; by default the whole sheet is read. */
+let READ_OPTIONS = { printArea: false };
+
+export async function readWorkbook(file, options = {}) {
+  READ_OPTIONS = { printArea: !!options.printArea };
   const lower = file.name.toLowerCase();
   const baseName = file.name.replace(/\.[^.]+$/, '');
   if (lower.endsWith('.csv')) {

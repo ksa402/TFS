@@ -6,9 +6,10 @@ const $ = (id) => document.getElementById(id);
 const MM_TO_PT = 72 / 25.4;
 
 // Every visit starts from these defaults; nothing is remembered between visits.
-const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 450, center: true, repeat: false, gridlines: false, lossless: true };
+const opts = { fit: 'page', orientation: 'portrait', paper: 'a4', margin: 7, dpi: 450, center: true, repeat: false, gridlines: false, lossless: true, printArea: false };
 const FIT_MODES = ['width', 'height', 'page', 'actual'];
 
+let currentFile = null;
 let workbook = null;
 let selected = new Set();
 let pageList = [];
@@ -46,7 +47,7 @@ function syncControls() {
   for (const name of ['orientation', 'paper', 'margin']) {
     for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = String(opts[name]) === input.value;
   }
-  for (const name of ['center', 'repeat', 'gridlines', 'lossless']) $(name).checked = opts[name];
+  for (const name of ['center', 'repeat', 'gridlines', 'lossless', 'printArea']) $(name).checked = opts[name];
 }
 
 $('dpi').addEventListener('input', (event) => {
@@ -60,6 +61,9 @@ document.addEventListener('change', (event) => {
   if (el.type === 'radio' && el.name in opts) {
     opts[el.name] = el.name === 'margin' ? Number(el.value) : el.value;
     refresh();
+  } else if (el.type === 'checkbox' && el.id === 'printArea') {
+    opts.printArea = el.checked;
+    load(currentFile); // the sheet has to be read again, with or without its print area
   } else if (el.type === 'checkbox' && el.id in opts) {
     opts[el.id] = el.checked;
     refresh();
@@ -149,7 +153,8 @@ async function load(file) {
   $('workspace').hidden = true;
   $('status').textContent = '';
   try {
-    const result = await readWorkbook(file);
+    currentFile = file;
+    const result = await readWorkbook(file, { printArea: opts.printArea });
     if (!result.sheets.length) return showError('emptyFile');
     workbook = result;
     selected = new Set(result.sheets.map((_, i) => i));
@@ -157,6 +162,7 @@ async function load(file) {
     fileName = file.name;
     $('drop-title').textContent = fileName;
     $('workspace').hidden = false;
+    $('print-area-row').hidden = !result.sheets.some((sheet) => sheet.hasPrintArea);
     renderSheets();
     refresh();
   } catch (error) {
