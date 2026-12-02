@@ -397,7 +397,8 @@
   }
 
   async function addFiles(list) {
-    for (const file of list) {
+    // Copy first: the browser empties the live FileList once the event handler returns.
+    for (const file of Array.from(list)) {
       try {
         const pages = await countPages(file);
         if (pages !== null) addItem(pages, file.name);
