@@ -1,4 +1,5 @@
 import { readWorkbook } from './model.js';
+import { usedSymbols, SYMBOL_FONT } from './symbol-fonts.js';
 import { planSheet, drawPage, measureSheet } from './render.js';
 import { PdfBuilder } from '../../assets/js/pdf-writer.js';
 
@@ -155,6 +156,10 @@ async function load(file) {
   try {
     currentFile = file;
     const result = await readWorkbook(file, { printArea: opts.printArea });
+    // pictures from symbol fonts are drawn with a web font: fetch the glyphs this file uses before drawing
+    if (usedSymbols.size && document.fonts) {
+      try { await document.fonts.load(`20px "${SYMBOL_FONT}"`, [...usedSymbols].join('')); } catch { /* drawn with a system font instead */ }
+    }
     if (!result.sheets.length) return showError('emptyFile');
     workbook = result;
     selected = new Set(result.sheets.map((_, i) => i));

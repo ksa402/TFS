@@ -1,3 +1,4 @@
+import { symbolText, isSymbolFont, SYMBOL_FONT } from './symbol-fonts.js';
 /**
  * Reads a workbook (.xlsx or .csv) into a plain "sheet model" that the renderer can draw:
  * column widths, row heights, merged ranges, shapes/pictures and, per cell, the text as Excel would show it plus its style.
@@ -296,6 +297,12 @@ function drawingColor(solidFillEl) {
   return resolved;
 }
 
+/** A run written in a symbol font (Wingdings and the like), turned into Unicode pictures. */
+function symbolRun(run) {
+  if (!run.f || !isSymbolFont(run.f.name)) return run;
+  return { ...run, t: symbolText(run.t, run.f.name), f: { ...run.f, name: SYMBOL_FONT } };
+}
+
 function parseDrawingText(txBody) {
   if (!txBody) return null;
   const EMU = 9525;
@@ -333,11 +340,12 @@ function parseDrawingText(txBody) {
           s: !!rPr?.getAttribute('strike') && rPr.getAttribute('strike') !== 'noStrike',
           color: drawingColor(childByLocal(rPr, 'solidFill')) || '#000000',
         };
+        const run = symbolRun({ t: text, f });
         const prev = rawRuns[rawRuns.length - 1];
-        if (prev && prev.f.name === f.name && prev.f.sz === f.sz && prev.f.b === f.b && prev.f.i === f.i && prev.f.color === f.color) {
-          prev.t += text;
+        if (prev && prev.f.name === run.f.name && prev.f.sz === run.f.sz && prev.f.b === run.f.b && prev.f.i === run.f.i && prev.f.color === run.f.color) {
+          prev.t += run.t;
         } else {
-          rawRuns.push({ t: text, f });
+          rawRuns.push(run);
         }
       } else if (ch.localName === 'br') {
         paras.push({ h, runs: rawRuns.splice(0) });
@@ -500,14 +508,48 @@ function parseSheetShapes(drawingXml, sheet) {
 
 const generalNumber = (v) => String(Number(v.toPrecision(11)));
 
-function monthDayNames(kind, style, index) {
-  const locale = `${window.TFS?.lang || 'en'}-u-ca-gregory-nu-latn`;
-  const date = new Date(Date.UTC(2021, kind === 'month' ? index : 0, kind === 'month' ? 1 : 3 + index));
-  return new Intl.DateTimeFormat(locale, { [kind === 'month' ? 'month' : 'weekday']: style, timeZone: 'UTC' }).format(date);
+/* Languages of Windows locale ids (the low 10 bits), for month and day names. */
+const LCID_LANG = { 0x01: 'ar', 0x04: 'zh', 0x05: 'cs', 0x06: 'da', 0x07: 'de', 0x08: 'el', 0x09: 'en', 0x0a: 'es', 0x0b: 'fi', 0x0c: 'fr', 0x0d: 'he', 0x0e: 'hu', 0x10: 'it', 0x11: 'ja', 0x12: 'ko', 0x13: 'nl', 0x14: 'nb', 0x15: 'pl', 0x16: 'pt', 0x19: 'ru', 0x1d: 'sv', 0x1e: 'th', 0x1f: 'tr', 0x20: 'ur', 0x21: 'id', 0x22: 'uk', 0x29: 'fa', 0x2a: 'vi', 0x39: 'hi', 0x3e: 'ms', 0x45: 'bn', 0x64: 'fil' };
+
+/**
+ * What a format's locale tag asks for: [$-409] (Windows locale id, with the calendar in the second byte and
+ * the digits in the top byte) or [$-en-US]. Without a tag, names are English, as the file itself stores no
+ * language; the computer the file was made on does not matter.
+ */
+function formatLocale(code) {
+  const loc = { lang: 'en', calendar: 'gregory' };
+  const hex = /\[\$[^\]-]*-([0-9A-Fa-f]{3,8})\]/.exec(code);
+  const named = /\[\$[^\]-]*-([a-zA-Z]{2,3})(?:-[A-Za-z]{2,4})?\]/.exec(code);
+  if (hex) {
+    const value = parseInt(hex[1], 16);
+    loc.lang = LCID_LANG[value & 0x3ff] || 'en';
+    const calendar = (value >>> 16) & 0xff;
+    if (calendar === 6 || calendar === 0x17) loc.calendar = 'islamic-umalqura';
+  } else if (named) loc.lang = named[1].toLowerCase();
+  if (/^\s*B2/i.test(code.replace(/\[[^\]]*\]/g, ''))) loc.calendar = 'islamic-umalqura';
+  return loc;
 }
 
-function formatDate(date, format) {
-  const tokens = format.match(/"[^"]*"|\\.|\[[^\]]*\]|yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|AM\/PM|am\/pm|A\/P|./gi) || [];
+function monthDayNames(kind, style, date, loc) {
+  const locale = `${loc.lang}-u-ca-${loc.calendar}-nu-latn`;
+  try {
+    return new Intl.DateTimeFormat(locale, { [kind === 'month' ? 'month' : 'weekday']: style, timeZone: 'UTC' }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat('en', { [kind === 'month' ? 'month' : 'weekday']: style, timeZone: 'UTC' }).format(date);
+  }
+}
+
+/** Year, month and day in the format's calendar (Gregorian, or Hijri for B2 / calendar 6 formats). */
+function calendarParts(date, loc) {
+  if (loc.calendar === 'gregory') return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() };
+  const parts = new Intl.DateTimeFormat(`en-u-ca-${loc.calendar}-nu-latn`, { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).formatToParts(date);
+  const get = (type) => parseInt(parts.find((p) => p.type === type)?.value || '0', 10);
+  return { y: get('year'), m: get('month'), d: get('day') };
+}
+
+function formatDate(date, format, loc = formatLocale(format)) {
+  const cal = calendarParts(date, loc);
+  const tokens = format.replace(/^\s*B[12]/i, '').match(/"[^"]*"|\\.|\[[^\]]*\]|yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|AM\/PM|am\/pm|A\/P|./gi) || [];
   const twelve = tokens.some((t) => /^(am\/pm|a\/p)$/i.test(t));
   const isTime = (t) => /^(h|hh|s|ss)$/i.test(t);
   const pad = (n, l = 2) => String(n).padStart(l, '0');
@@ -517,23 +559,24 @@ function formatDate(date, format) {
       if (token[0] === '"') return token.slice(1, -1);
       if (token[0] === '\\') return token.slice(1);
       if (token[0] === '[') return '';
-      if (t === 'yyyy') return pad(date.getUTCFullYear(), 4);
-      if (t === 'yy') return pad(date.getUTCFullYear() % 100);
+      if (t === 'yyyy' || t === 'yyy') return pad(cal.y, 4);
+      if (t === 'yy' || t === 'y') return pad(cal.y % 100);
+      if (t === 'e') return String(cal.y);
       if (t === 'm' || t === 'mm') {
         const before = tokens.slice(0, i).reverse().find((x) => x !== ':' && x !== ' ');
         const after = tokens.slice(i + 1).find((x) => x !== ':' && x !== ' ');
         if ((before && /^(h|hh)$/i.test(before)) || (after && /^(s|ss)$/i.test(after) && tokens[i + 1] === ':')) {
           return t === 'mm' ? pad(date.getUTCMinutes()) : String(date.getUTCMinutes());
         }
-        return t === 'mm' ? pad(date.getUTCMonth() + 1) : String(date.getUTCMonth() + 1);
+        return t === 'mm' ? pad(cal.m) : String(cal.m);
       }
-      if (t === 'mmm') return monthDayNames('month', 'short', date.getUTCMonth());
-      if (t === 'mmmm') return monthDayNames('month', 'long', date.getUTCMonth());
-      if (t === 'mmmmm') return monthDayNames('month', 'narrow', date.getUTCMonth());
-      if (t === 'd') return String(date.getUTCDate());
-      if (t === 'dd') return pad(date.getUTCDate());
-      if (t === 'ddd') return monthDayNames('weekday', 'short', date.getUTCDay());
-      if (t === 'dddd') return monthDayNames('weekday', 'long', date.getUTCDay());
+      if (t === 'mmm') return monthDayNames('month', 'short', date, loc);
+      if (t === 'mmmm') return monthDayNames('month', 'long', date, loc);
+      if (t === 'mmmmm') return monthDayNames('month', 'narrow', date, loc);
+      if (t === 'd') return String(cal.d);
+      if (t === 'dd') return pad(cal.d);
+      if (t === 'ddd') return monthDayNames('weekday', 'short', date, loc);
+      if (t === 'dddd') return monthDayNames('weekday', 'long', date, loc);
       if (t === 'h' || t === 'hh') {
         const h = twelve ? date.getUTCHours() % 12 || 12 : date.getUTCHours();
         return t === 'hh' ? pad(h) : String(h);
@@ -618,8 +661,13 @@ function formatNumberPattern(value, section, negativeWithoutSection) {
 }
 
 function formatValue(value, format) {
-  const code = format && format !== 'General' ? format : '';
-  if (value instanceof Date) return formatDate(value, code || 'yyyy-mm-dd');
+  let code = format && format !== 'General' ? format : '';
+  // the library names Excel's built-in short date (format 14) "mm-dd-yy"; Excel shows it as m/d/yyyy
+  if (code === 'mm-dd-yy') code = 'm/d/yyyy';
+  if (value instanceof Date) {
+    if (!code) return formatDate(value, 'm/d/yyyy');
+    value = value.getTime() / 86400000 + 25569; // a date is a number to Excel: go through the format's sections
+  }
   if (!code || code === '@') return generalNumber(value);
   const sections = code.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/);
   let section = sections[0];
@@ -635,7 +683,7 @@ function formatValue(value, format) {
   section = section
     .replace(/\[\$([^\]-]*)(?:-[^\]]*)?\]/g, (_, symbol) => (symbol ? `"${symbol}"` : ''))
     .replace(/\[[^\]]*\]/g, '');
-  if (isDateFormat(section)) return formatDate(serialToDate(value), section);
+  if (isDateFormat(section)) return formatDate(serialToDate(value), section, formatLocale(sections[0]));
   return formatNumberPattern(number, section, implicitMinus);
 }
 
@@ -747,50 +795,327 @@ function parseCellOrRange(ref) {
   return { c1: col, r1: row, c2: col, r2: row };
 }
 
-function unquoteFormula(expr) {
-  if (expr === undefined || expr === null) return null;
-  const s = String(expr).trim();
-  if (/^".*"$/.test(s)) return s.slice(1, -1).replace(/""/g, '"');
-  const num = Number(s);
-  return Number.isNaN(num) ? s : num;
+const colIndex = (letters) => [...letters.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+
+/**
+ * A small Excel formula evaluator for conditional-formatting rules: numbers, text, TRUE/FALSE, cell and range
+ * references (relative ones move with the cell, as in Excel), arithmetic, comparison, & and the functions rules
+ * use most. Anything it cannot work out makes the rule not apply, so a rule never colours a cell by mistake.
+ */
+function tokenizeFormula(src) {
+  const tokens = [];
+  const re = /\s*(?:("(?:[^"]|"")*")|((?:'[^']+'|[A-Za-z_][\w.]*)!)?(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)(?![\w(])|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?%?)|([A-Za-z_][\w.]*)\s*\(|(TRUE|FALSE)\b|(<>|<=|>=|[-+*/^&=<>(),:%]))/iy;
+  let m;
+  let pos = 0;
+  while (pos < src.length) {
+    re.lastIndex = pos;
+    m = re.exec(src);
+    if (!m || m[0].length === 0) {
+      if (/^\s*$/.test(src.slice(pos))) break;
+      throw new Error('formula');
+    }
+    pos = re.lastIndex;
+    if (m[1] !== undefined) tokens.push({ k: 'str', v: m[1].slice(1, -1).replace(/""/g, '"') });
+    else if (m[3] !== undefined) tokens.push({ k: 'ref', v: m[3], sheet: m[2] || null });
+    else if (m[4] !== undefined) tokens.push({ k: 'num', v: m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]) });
+    else if (m[5] !== undefined) tokens.push({ k: 'fn', v: m[5].toUpperCase().replace(/^_XLFN\./, '') });
+    else if (m[6] !== undefined) tokens.push({ k: 'bool', v: m[6].toUpperCase() === 'TRUE' });
+    else tokens.push({ k: 'op', v: m[7] });
+  }
+  return tokens;
 }
 
-function extractRuleText(rule) {
-  if (rule.text !== undefined) return String(rule.text);
-  const f = String(rule.formulae?.[0] || '');
-  const m = /(?:SEARCH|FIND|LEFT|RIGHT)\(\s*"([^"]*)"/i.exec(f) || /"([^"]*)"/.exec(f);
-  return m ? m[1] : '';
+function parseRef(text, shiftR, shiftC) {
+  const one = (part) => {
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(part);
+    return { c: colIndex(m[2]) + (m[1] ? 0 : shiftC), r: +m[4] - 1 + (m[3] ? 0 : shiftR) };
+  };
+  const [a, b] = text.split(':');
+  const p = one(a);
+  const q = b ? one(b) : p;
+  return { range: true, r1: Math.min(p.r, q.r), c1: Math.min(p.c, q.c), r2: Math.max(p.r, q.r), c2: Math.max(p.c, q.c) };
 }
 
-function matchesCfRule(rule, cell, dupSet) {
+function evaluateFormula(src, ctx) {
+  const tokens = tokenizeFormula(String(src).replace(/^=/, ''));
+  let i = 0;
+  const peek = () => tokens[i];
+  const take = () => tokens[i++];
+  const isOp = (v) => peek() && peek().k === 'op' && peek().v === v;
+
+  const scalar = (v) => {
+    if (v && v.range) return ctx.value(v.r1, v.c1);
+    return v;
+  };
+  const num = (v) => {
+    v = scalar(v);
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (typeof v === 'number') return v;
+    const n = Number(v);
+    if (Number.isNaN(n)) throw new Error('value');
+    return n;
+  };
+  const text = (v) => {
+    v = scalar(v);
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+    return String(v);
+  };
+  const values = (args) => {
+    const out = [];
+    for (const a of args) {
+      if (a && a.range) {
+        for (let r = a.r1; r <= a.r2; r++) for (let c = a.c1; c <= a.c2; c++) out.push(ctx.value(r, c));
+      } else out.push(a);
+    }
+    return out;
+  };
+  const numbers = (args) => values(args).filter((v) => typeof v === 'number');
+  const compare = (a, b) => {
+    a = scalar(a);
+    b = scalar(b);
+    if (a === null || a === undefined || a === '') a = typeof b === 'string' ? '' : 0;
+    if (b === null || b === undefined || b === '') b = typeof a === 'string' ? '' : 0;
+    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) ? 0 : a < b ? -1 : 1;
+    if (typeof a === 'boolean' || typeof b === 'boolean') {
+      const x = typeof a === 'boolean' ? 2 : typeof a === 'string' ? 1 : 0;
+      const y = typeof b === 'boolean' ? 2 : typeof b === 'string' ? 1 : 0;
+      if (x !== y) return x < y ? -1 : 1;
+      return a === b ? 0 : a ? 1 : -1;
+    }
+    if (typeof a === 'number') return -1; // numbers sort before text
+    if (typeof b === 'number') return 1;
+    const s = String(a).toLowerCase();
+    const t = String(b).toLowerCase();
+    return s === t ? 0 : s < t ? -1 : 1;
+  };
+  const criteria = (crit) => {
+    crit = scalar(crit);
+    if (typeof crit === 'number' || typeof crit === 'boolean') return (v) => compare(v, crit) === 0;
+    const m = /^(<>|<=|>=|=|<|>)?(.*)$/.exec(String(crit));
+    const op = m[1] || '=';
+    const target = m[2] !== '' && !Number.isNaN(Number(m[2])) ? Number(m[2]) : m[2];
+    if (typeof target === 'string' && /[*?]/.test(target) && (op === '=' || op === '<>')) {
+      const re = new RegExp('^' + target.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', 'i');
+      return (v) => (op === '=') === re.test(text(v));
+    }
+    return (v) => {
+      if (typeof target === 'number' && typeof v !== 'number') return op === '<>';
+      const c = compare(v, target);
+      return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[op];
+    };
+  };
+
+  const FUNCS = {
+    SUM: (a) => numbers(a).reduce((s, v) => s + v, 0),
+    AVERAGE: (a) => { const n = numbers(a); if (!n.length) throw new Error('div'); return n.reduce((s, v) => s + v, 0) / n.length; },
+    MIN: (a) => { const n = numbers(a); return n.length ? Math.min(...n) : 0; },
+    MAX: (a) => { const n = numbers(a); return n.length ? Math.max(...n) : 0; },
+    COUNT: (a) => numbers(a).length,
+    COUNTA: (a) => values(a).filter((v) => v !== null && v !== undefined && v !== '').length,
+    COUNTBLANK: (a) => values(a).filter((v) => v === null || v === undefined || v === '').length,
+    COUNTIF: (a) => { const ok = criteria(a[1]); return values([a[0]]).filter(ok).length; },
+    SUMIF: (a) => { const ok = criteria(a[1]); const src = values([a[0]]); const add = values([a[2] || a[0]]); return src.reduce((s, v, k) => s + (ok(v) && typeof add[k] === 'number' ? add[k] : 0), 0); },
+    ABS: (a) => Math.abs(num(a[0])),
+    ROUND: (a) => { const p = Math.pow(10, num(a[1] ?? 0)); return Math.round(num(a[0]) * p) / p; },
+    INT: (a) => Math.floor(num(a[0])),
+    MOD: (a) => { const d = num(a[1]); const n = num(a[0]); return n - d * Math.floor(n / d); },
+    AND: (a) => values(a).every((v) => num(v) !== 0),
+    OR: (a) => values(a).some((v) => num(v) !== 0),
+    NOT: (a) => !num(a[0]),
+    IF: (a) => (num(a[0]) !== 0 ? (a.length > 1 ? scalar(a[1]) : true) : a.length > 2 ? scalar(a[2]) : false),
+    IFERROR: (a) => scalar(a[0]),
+    LEN: (a) => text(a[0]).length,
+    TRIM: (a) => text(a[0]).trim().replace(/\s+/g, ' '),
+    UPPER: (a) => text(a[0]).toUpperCase(),
+    LOWER: (a) => text(a[0]).toLowerCase(),
+    LEFT: (a) => text(a[0]).slice(0, a.length > 1 ? num(a[1]) : 1),
+    RIGHT: (a) => { const s = text(a[0]); const n = a.length > 1 ? num(a[1]) : 1; return n ? s.slice(-n) : ''; },
+    MID: (a) => text(a[0]).substr(num(a[1]) - 1, num(a[2])),
+    SEARCH: (a) => { const k = text(a[1]).toLowerCase().indexOf(text(a[0]).toLowerCase()); if (k < 0) throw new Error('value'); return k + 1; },
+    FIND: (a) => { const k = text(a[1]).indexOf(text(a[0])); if (k < 0) throw new Error('value'); return k + 1; },
+    EXACT: (a) => text(a[0]) === text(a[1]),
+    VALUE: (a) => num(a[0]),
+    ISBLANK: (a) => { const v = scalar(a[0]); return v === null || v === undefined || v === ''; },
+    ISNUMBER: (a) => typeof scalar(a[0]) === 'number',
+    ISTEXT: (a) => typeof scalar(a[0]) === 'string' && scalar(a[0]) !== '',
+    ISERROR: (a) => /^#/.test(text(a[0])),
+    ISEVEN: (a) => Math.floor(num(a[0])) % 2 === 0,
+    ISODD: (a) => Math.abs(Math.floor(num(a[0])) % 2) === 1,
+    ROW: (a) => (a.length ? a[0].r1 : ctx.row) + 1,
+    COLUMN: (a) => (a.length ? a[0].c1 : ctx.col) + 1,
+    TODAY: () => Math.floor(Date.now() / 86400000) + 25569,
+    NOW: () => Date.now() / 86400000 + 25569,
+    WEEKDAY: (a) => { const d = new Date(Math.round((num(a[0]) - 25569) * 86400000)).getUTCDay(); const t = a.length > 1 ? num(a[1]) : 1; return t === 2 ? ((d + 6) % 7) + 1 : t === 3 ? (d + 6) % 7 : d + 1; },
+    TRUE: () => true,
+    FALSE: () => false,
+  };
+
+  function primary() {
+    const t = take();
+    if (!t) throw new Error('formula');
+    if (t.k === 'num') return t.v;
+    if (t.k === 'str') return t.v;
+    if (t.k === 'bool') return t.v;
+    if (t.k === 'ref') {
+      if (t.sheet) throw new Error('sheet'); // other sheets are not loaded here
+      return parseRef(t.v, ctx.shiftR, ctx.shiftC);
+    }
+    if (t.k === 'fn') {
+      const args = [];
+      if (!isOp(')')) {
+        do {
+          if (isOp(',')) { args.push(null); continue; }
+          args.push(comparison());
+        } while (isOp(',') && take());
+      }
+      if (!isOp(')')) throw new Error('formula');
+      take();
+      const f = FUNCS[t.v];
+      if (!f) throw new Error('function');
+      return f(args);
+    }
+    if (t.k === 'op' && t.v === '(') {
+      const v = comparison();
+      if (!isOp(')')) throw new Error('formula');
+      take();
+      return v;
+    }
+    if (t.k === 'op' && t.v === '-') return -num(unary());
+    if (t.k === 'op' && t.v === '+') return num(unary());
+    throw new Error('formula');
+  }
+  function unary() {
+    let v = primary();
+    while (isOp('%')) { take(); v = num(v) / 100; }
+    return v;
+  }
+  function power() {
+    let v = unary();
+    while (isOp('^')) { take(); v = Math.pow(num(v), num(unary())); }
+    return v;
+  }
+  function product() {
+    let v = power();
+    while (isOp('*') || isOp('/')) {
+      const op = take().v;
+      const r = num(power());
+      if (op === '/' && r === 0) throw new Error('div');
+      v = op === '*' ? num(v) * r : num(v) / r;
+    }
+    return v;
+  }
+  function sum() {
+    let v = product();
+    while (isOp('+') || isOp('-')) { const op = take().v; const r = num(product()); v = op === '+' ? num(v) + r : num(v) - r; }
+    return v;
+  }
+  function concat() {
+    let v = sum();
+    while (isOp('&')) { take(); v = text(v) + text(sum()); }
+    return v;
+  }
+  function comparison() {
+    let v = concat();
+    while (peek() && peek().k === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(peek().v)) {
+      const op = take().v;
+      const c = compare(v, concat());
+      v = { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[op];
+    }
+    return v;
+  }
+  const result = comparison();
+  if (i < tokens.length) throw new Error('formula');
+  return scalar(result);
+}
+
+/** The value Excel compares for a cell: its number, or its text; blank cells are null. */
+function cfValue(cell) {
+  if (!cell) return null;
+  if (typeof cell.raw === 'number') return cell.raw;
+  if (typeof cell.raw === 'boolean') return cell.raw;
+  if (cell.t === '' || cell.t === undefined) return null;
+  return cell.t;
+}
+
+function cfEvaluate(formula, ctx, fallback = null) {
+  if (formula === undefined || formula === null) return fallback;
+  try {
+    return evaluateFormula(formula, ctx);
+  } catch {
+    return undefined;
+  }
+}
+
+function cfTruthy(v) {
+  if (v === undefined || v === null || v === '') return false;
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  return false;
+}
+
+function matchesCfRule(rule, cell, ctx, stats) {
+  const value = cfValue(cell);
   const text = cell?.t || '';
   const low = text.toLowerCase();
-  const numVal = typeof cell?.raw === 'number' ? cell.raw : cell?.num ? Number(text) : NaN;
+  const ruleText = () => String(rule.text ?? (/"([^"]*)"/.exec(String(rule.formulae?.[0] || ''))?.[1] || '')).toLowerCase();
   switch (rule.type) {
+    case 'expression': return cfTruthy(cfEvaluate(rule.formulae?.[0], ctx));
     case 'containsBlanks': return text.trim() === '';
     case 'notContainsBlanks': return text.trim() !== '';
-    case 'containsText': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.includes(q); }
-    case 'notContainsText': { const q = extractRuleText(rule).toLowerCase(); return !q || !low.includes(q); }
-    case 'beginsWith': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.startsWith(q); }
-    case 'endsWith': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.endsWith(q); }
-    case 'duplicateValues': return dupSet ? dupSet.has(low) : false;
-    case 'uniqueValues': return dupSet ? !dupSet.has(low) && text !== '' : false;
+    case 'containsErrors': return /^#/.test(text);
+    case 'notContainsErrors': return !/^#/.test(text);
+    case 'containsText': { const q = ruleText(); return !!q && low.includes(q); }
+    case 'notContainsText': { const q = ruleText(); return !q || !low.includes(q); }
+    case 'beginsWith': { const q = ruleText(); return !!q && low.startsWith(q); }
+    case 'endsWith': { const q = ruleText(); return !!q && low.endsWith(q); }
+    case 'duplicateValues': return !!stats.dups && stats.dups.has(low);
+    case 'uniqueValues': return !!stats.dups && !stats.dups.has(low) && text !== '';
+    case 'top10': {
+      if (typeof value !== 'number' || !stats.sorted.length) return false;
+      const k = Math.max(1, rule.percent ? Math.floor((stats.sorted.length * (rule.rank || 10)) / 100) : rule.rank || 10);
+      const list = rule.bottom ? stats.sorted : [...stats.sorted].reverse();
+      const edge = list[Math.min(k, list.length) - 1];
+      return rule.bottom ? value <= edge : value >= edge;
+    }
+    case 'aboveAverage': {
+      if (typeof value !== 'number' || !stats.sorted.length) return false;
+      const above = rule.aboveAverage !== false;
+      let edge = stats.mean;
+      if (rule.stdDev) edge += (above ? 1 : -1) * rule.stdDev * stats.sd;
+      if (rule.equalAverage) return above ? value >= edge : value <= edge;
+      return above ? value > edge : value < edge;
+    }
     case 'cellIs': {
-      const a = unquoteFormula(rule.formulae?.[0]);
-      const b = unquoteFormula(rule.formulae?.[1]);
-      const useNum = typeof a === 'number' && !Number.isNaN(numVal);
-      const lhs = useNum ? numVal : low;
-      const rhs1 = useNum ? a : String(a ?? '').toLowerCase();
-      const rhs2 = typeof b === 'number' && useNum ? b : String(b ?? '').toLowerCase();
+      const a = cfEvaluate(rule.formulae?.[0], ctx);
+      if (a === undefined) return false;
+      const lhs = value === null ? (typeof a === 'string' ? '' : 0) : value;
+      const cmp = (x, y) => {
+        if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) < 1e-9 * Math.max(1, Math.abs(x), Math.abs(y)) ? 0 : x < y ? -1 : 1;
+        if (typeof x === 'number') return -1;
+        if (typeof y === 'number') return 1;
+        const s = String(x).toLowerCase();
+        const t = String(y ?? '').toLowerCase();
+        return s === t ? 0 : s < t ? -1 : 1;
+      };
+      const c1 = cmp(lhs, a);
       switch (rule.operator) {
-        case 'equal': return lhs === rhs1;
-        case 'notEqual': return lhs !== rhs1;
-        case 'greaterThan': return lhs > rhs1;
-        case 'lessThan': return lhs < rhs1;
-        case 'greaterThanOrEqual': return lhs >= rhs1;
-        case 'lessThanOrEqual': return lhs <= rhs1;
-        case 'between': return lhs >= Math.min(rhs1, rhs2) && lhs <= Math.max(rhs1, rhs2);
-        case 'notBetween': return lhs < Math.min(rhs1, rhs2) || lhs > Math.max(rhs1, rhs2);
+        case 'equal': return c1 === 0;
+        case 'notEqual': return c1 !== 0;
+        case 'greaterThan': return c1 > 0;
+        case 'lessThan': return c1 < 0;
+        case 'greaterThanOrEqual': return c1 >= 0;
+        case 'lessThanOrEqual': return c1 <= 0;
+        case 'between':
+        case 'notBetween': {
+          const b = cfEvaluate(rule.formulae?.[1], ctx);
+          if (b === undefined) return false;
+          const lo = cmp(a, b) <= 0 ? a : b;
+          const hi = lo === a ? b : a;
+          const inside = cmp(lhs, lo) >= 0 && cmp(lhs, hi) <= 0;
+          return rule.operator === 'between' ? inside : !inside;
+        }
         default: return false;
       }
     }
@@ -798,28 +1123,66 @@ function matchesCfRule(rule, cell, dupSet) {
   }
 }
 
-function applyDxfStyle(cell, dxf) {
+/** Applies a rule's look; parts already set by a rule of higher priority are kept, as in Excel. */
+function applyDxfStyle(cell, dxf, taken) {
   if (!dxf) return;
   const fill = fillColorOf(dxf.fill);
-  if (fill) cell.fill = fill;
+  if (fill && !taken.has('fill')) { cell.fill = fill; taken.add('fill'); }
   if (dxf.font) {
+    const font = dxf.font;
+    const claim = (key, has) => has && !taken.has(key) && taken.add(key);
+    const set = {
+      b: claim('b', font.bold !== undefined),
+      i: claim('i', font.italic !== undefined),
+      u: claim('u', font.underline !== undefined),
+      s: claim('s', font.strike !== undefined),
+      color: claim('color', !!colorOf(font.color)),
+    };
     const patchFont = (f) => ({
       ...f,
-      b: dxf.font.bold ?? f.b,
-      i: dxf.font.italic ?? f.i,
-      u: dxf.font.underline !== undefined ? !!dxf.font.underline : f.u,
-      s: dxf.font.strike ?? f.s,
-      color: colorOf(dxf.font.color) || f.color,
+      b: set.b ? !!font.bold : f.b,
+      i: set.i ? !!font.italic : f.i,
+      u: set.u ? !!font.underline : f.u,
+      s: set.s ? !!font.strike : f.s,
+      color: set.color ? colorOf(font.color) : f.color,
     });
     cell.f = patchFont(cell.f);
     if (cell.runs) cell.runs = cell.runs.map((r) => ({ ...r, f: patchFont(r.f) }));
   }
   if (dxf.border) {
+    cell.bd = { ...cell.bd };
     for (const [k, side] of [['t', 'top'], ['r', 'right'], ['b', 'bottom'], ['l', 'left']]) {
       const e = edgeOf(dxf.border[side]);
-      if (e) cell.bd[k] = e;
+      if (e && !taken.has(`bd${k}`)) { cell.bd[k] = e; taken.add(`bd${k}`); }
     }
   }
+}
+
+/** Colour of a two- or three-colour scale at a value. */
+function colorScaleFill(rule, value, stats) {
+  const stops = (rule.cfvo || []).map((v, k) => {
+    const type = v.type;
+    let at;
+    if (type === 'min') at = stats.sorted[0];
+    else if (type === 'max') at = stats.sorted[stats.sorted.length - 1];
+    else if (type === 'percent') at = stats.sorted[0] + ((stats.sorted[stats.sorted.length - 1] - stats.sorted[0]) * Number(v.value)) / 100;
+    else if (type === 'percentile') {
+      const p = (Number(v.value) / 100) * (stats.sorted.length - 1);
+      const lo = Math.floor(p);
+      at = stats.sorted[lo] + (stats.sorted[Math.min(lo + 1, stats.sorted.length - 1)] - stats.sorted[lo]) * (p - lo);
+    } else at = Number(v.value);
+    return { at, color: colorOf(rule.color?.[k]) || '#ffffff' };
+  });
+  if (stops.length < 2 || stops.some((s) => !isFinite(s.at))) return null;
+  const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  if (value <= stops[0].at) return stops[0].color;
+  for (let k = 1; k < stops.length; k++) {
+    if (value <= stops[k].at) {
+      const span = stops[k].at - stops[k - 1].at;
+      return mix(stops[k - 1].color, stops[k].color, span ? (value - stops[k - 1].at) / span : 1);
+    }
+  }
+  return stops[stops.length - 1].color;
 }
 
 function applyConditionalFormatting(ws, rowsData, maxR, maxC) {
@@ -829,27 +1192,39 @@ function applyConditionalFormatting(ws, rowsData, maxR, maxC) {
   for (const cf of cfs) {
     const ranges = String(cf.ref || '').split(/\s+/).map(parseCellOrRange).filter(Boolean);
     for (const rule of cf.rules || []) {
-      if (rule.style) entries.push({ ranges, rule, priority: rule.priority ?? 9999 });
+      if (rule.style || rule.type === 'colorScale') entries.push({ ranges, rule, priority: rule.priority ?? 9999 });
     }
   }
   entries.sort((a, b) => a.priority - b.priority);
   if (!entries.length) return { maxR, maxC };
 
+  const valueAt = (r, c) => cfValue(rowsData[r]?.[c]);
   const stopped = new Set();
+  const taken = new Map();
   for (const { ranges, rule } of entries) {
-    let dupSet = null;
-    if (rule.type === 'duplicateValues' || rule.type === 'uniqueValues') {
+    // whole-range facts some rules need: duplicates, sorted numbers, mean and spread
+    const stats = { dups: null, sorted: [], mean: 0, sd: 0 };
+    if (/^(duplicateValues|uniqueValues|top10|aboveAverage|colorScale)$/.test(rule.type)) {
       const counts = new Map();
       for (const rg of ranges) {
         for (let r = rg.r1; r <= Math.min(rg.r2, maxR); r++) {
           for (let c = rg.c1; c <= Math.min(rg.c2, maxC); c++) {
-            const val = (rowsData[r]?.[c]?.t || '').toLowerCase();
-            if (val) counts.set(val, (counts.get(val) || 0) + 1);
+            const cell = rowsData[r]?.[c];
+            const t = (cell?.t || '').toLowerCase();
+            if (t) counts.set(t, (counts.get(t) || 0) + 1);
+            const v = cfValue(cell);
+            if (typeof v === 'number') stats.sorted.push(v);
           }
         }
       }
-      dupSet = new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+      stats.dups = new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+      stats.sorted.sort((a, b) => a - b);
+      if (stats.sorted.length) {
+        stats.mean = stats.sorted.reduce((s, v) => s + v, 0) / stats.sorted.length;
+        stats.sd = Math.sqrt(stats.sorted.reduce((s, v) => s + (v - stats.mean) ** 2, 0) / Math.max(1, stats.sorted.length - 1));
+      }
     }
+    const top = ranges[0] || { r1: 0, c1: 0 };
     for (const rg of ranges) {
       const rEnd = Math.min(rg.r2, Math.max(maxR, 0));
       const cEnd = Math.min(rg.c2, Math.max(maxC, 0));
@@ -859,8 +1234,17 @@ function applyConditionalFormatting(ws, rowsData, maxR, maxC) {
           if (stopped.has(key)) continue;
           const cell = rowsData[r]?.[c];
           if (!cell) continue;
-          if (matchesCfRule(rule, cell, dupSet)) {
-            applyDxfStyle(cell, rule.style);
+          if (!taken.has(key)) taken.set(key, new Set());
+          if (rule.type === 'colorScale') {
+            const v = cfValue(cell);
+            if (typeof v !== 'number' || taken.get(key).has('fill')) continue;
+            const fill = colorScaleFill(rule, v, stats);
+            if (fill) { cell.fill = fill; taken.get(key).add('fill'); }
+            continue;
+          }
+          const ctx = { value: valueAt, row: r, col: c, shiftR: r - top.r1, shiftC: c - top.c1 };
+          if (matchesCfRule(rule, cell, ctx, stats)) {
+            applyDxfStyle(cell, rule.style, taken.get(key));
             if (rule.stopIfTrue) stopped.add(key);
           }
         }
@@ -900,12 +1284,18 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
       const szOverride = cellSizes.get(cell.address);
       const style = styleOf(cell, szOverride?.xfSz);
       if (runs && runs.length >= 1) {
-        const mapped = runs.map((run, idx) => ({ t: run.text, f: runFont(style.f, run.font, szOverride?.runSz?.[idx]) }));
+        const mapped = runs.map((run, idx) => symbolRun({ t: run.text, f: runFont(style.f, run.font, szOverride?.runSz?.[idx]) }));
         style.f = mapped[0].f;
         if (mapped.length > 1 || mapped[0].f.vert) style.runs = mapped;
       }
-      if (!text && !style.fill && !hasBorder(style)) return;
-      cells[c] = { t: text, num, raw, ...style };
+      let shown = text;
+      if (style.runs) shown = style.runs.map((run) => run.t).join('');
+      else if (isSymbolFont(style.f.name)) {
+        shown = symbolText(text, style.f.name);
+        style.f = { ...style.f, name: SYMBOL_FONT };
+      }
+      if (!shown && !style.fill && !hasBorder(style)) return;
+      cells[c] = { t: shown, num, raw, ...style };
       if (r > maxR) maxR = r;
       if (c > maxC) maxC = c;
     });
@@ -923,11 +1313,11 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
   if ((maxR < 0 || maxC < 0) && sheetXml && /<drawing[ >]/.test(sheetXml)) { maxR = 0; maxC = 0; }
   if (maxR < 0 || maxC < 0) return null;
 
-  const defaultColWidth = ws.properties?.defaultColWidth || 8.43;
+  const defaultColPx = ws.properties?.defaultColWidth ? ws.properties.defaultColWidth * COLUMN.unit : COLUMN.basePx;
   const colW = [];
   for (let c = 0; c <= maxC; c++) {
     const col = ws.getColumn(c + 1);
-    colW[c] = col.hidden ? 0 : Math.round((col.width || defaultColWidth) * 7 + 5);
+    colW[c] = col.hidden ? 0 : col.width ? col.width * COLUMN.unit : defaultColPx;
   }
   const rows = [];
   const rowH = [];
@@ -935,7 +1325,7 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
     rows[r] = rowsData[r] || [];
     rowH[r] = hiddenRows.has(r) ? 0 : rowHeights[r] || null;
   }
-  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], charts: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
+  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: defaultColPx, images: [], charts: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
 
   // print area: only that part of the sheet is printed, as in Excel
   const setup = ws.pageSetup || {};
@@ -1478,6 +1868,36 @@ function fromCsv(text, name) {
 
 /* -------------------------------------------------------------- public -- */
 
+/* Column widths are stored in "characters": widths of the digit 0 in the workbook's Normal font. Excel
+ * turns them into page width with the digit width it measures at 120 dpi (a 0.8 factor to CSS pixels);
+ * measured in Excel for these fonts and sizes. */
+const DIGIT_WIDTH = { calibri: 0.513, arial: 0.556, 'times new roman': 0.5, tahoma: 0.546, 'aptos narrow': 0.49, aptos: 0.545, 'simplified arabic': 0.55, cambria: 0.555, 'segoe ui': 0.55, verdana: 0.636, 'traditional arabic': 0.5, 'sakkal majalla': 0.45, 'arial narrow': 0.456, 'courier new': 0.6, georgia: 0.62, 'trebuchet ms': 0.524 };
+let COLUMN = { unit: 7.2, basePx: 64 };
+
+/**
+ * The Normal font decides column widths. A theme font ("minor"/"major" scheme) is the theme's font for Arabic
+ * script when the theme names one, as Excel does on Arabic Windows; otherwise the font named in the file.
+ */
+function columnMetrics(zipXml) {
+  const styles = zipXml.get('xl/styles.xml') || '';
+  const theme = zipXml.get('xl/theme/theme1.xml') || '';
+  const fonts = /<fonts\b[^>]*>([\s\S]*?)<\/fonts>/.exec(styles)?.[1].match(/<font\b[\s\S]*?<\/font>|<font\b[^>]*\/>/g) || [];
+  const styleXf = /<cellStyleXfs\b[^>]*>\s*<xf\b[^>]*?fontId="(\d+)"/.exec(styles);
+  const font = fonts[styleXf ? +styleXf[1] : 0] || '';
+  let name = /<name\s+val="([^"]+)"/.exec(font)?.[1] || 'Calibri';
+  const size = +(/<sz\s+val="([^"]+)"/.exec(font)?.[1] || 11);
+  const scheme = /<scheme\s+val="(minor|major)"/.exec(font)?.[1];
+  if (scheme) {
+    const block = new RegExp(`<a:${scheme}Font>([\\s\\S]*?)</a:${scheme}Font>`).exec(theme)?.[1] || '';
+    const arabic = /<a:font\s+script="Arab"\s+typeface="([^"]+)"/.exec(block)?.[1];
+    if (arabic) name = arabic;
+  }
+  const ratio = DIGIT_WIDTH[name.toLowerCase()] || 0.55;
+  const digit = Math.max(5, Math.round(((size * 120) / 72) * ratio));
+  // the default width: 8 digits plus padding, rounded up to whole 8-pixel steps
+  return { unit: digit * 0.8, basePx: Math.ceil((8 * digit + 5) / 8) * 8 * 0.8 };
+}
+
 /** `printArea: true` keeps only the print area a sheet defines; by default the whole sheet is read. */
 let READ_OPTIONS = { printArea: false };
 
@@ -1496,6 +1916,7 @@ export async function readWorkbook(file, options = {}) {
   const workbook = new window.ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   loadTheme(workbook, zipXml);
+  COLUMN = columnMetrics(zipXml);
   const sheets = [];
   const pending = [];
   workbook.eachSheet((ws) => {
