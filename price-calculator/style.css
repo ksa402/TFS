@@ -12,7 +12,7 @@
 .calc-grid .input { direction: ltr; text-align: start; }
 [dir="rtl"] .calc-grid .input { text-align: right; }
 
-.calc-checks { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: calc(var(--space-2) * -1); }
+.calc-checks { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
 .calc-checks .check { display: flex; width: 100%; min-height: 46px; padding: var(--space-2) var(--space-4); font-size: 1rem; font-weight: 500; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
 .calc-checks .check:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
 .calc-checks .check input { width: 20px; height: 20px; }
