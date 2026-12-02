@@ -98,13 +98,23 @@ async function readZipXml(buffer) {
       const localOff = view.getUint32(cd + 42, true);
       const name = decoder.decode(bytes.subarray(cd + 46, cd + 46 + nameLen));
       cd += 46 + nameLen + extraLen + commentLen;
-      if (!/\.(xml|rels)$/i.test(name)) continue;
+      const isMedia = /^xl\/media\/.+\.(png|jpe?g|gif|bmp)$/i.test(name);
+      if (!isMedia && !/\.(xml|rels)$/i.test(name)) continue;
       if (localOff + 30 > bytes.length || view.getUint32(localOff, true) !== 0x04034b50) continue;
       const lName = view.getUint16(localOff + 26, true);
       const lExtra = view.getUint16(localOff + 28, true);
       const dataStart = localOff + 30 + lName + lExtra;
       const slice = bytes.subarray(dataStart, dataStart + compSize);
-      if (method === 0) {
+      if (isMedia) {
+        if (method === 0) map.set(name, slice.slice());
+        else if (method === 8) {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(slice);
+          writer.close();
+          map.set(name, new Uint8Array(await new Response(ds.readable).arrayBuffer()));
+        }
+      } else if (method === 0) {
         map.set(name, decoder.decode(slice));
       } else if (method === 8) {
         const ds = new DecompressionStream('deflate-raw');
@@ -896,6 +906,8 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
     maxR = Math.max(maxR, m.r2);
     maxC = Math.max(maxC, m.c2);
   }
+  // a sheet that holds only drawings (pen notes, pictures) is still worth printing
+  if ((maxR < 0 || maxC < 0) && sheetXml && /<drawing[ >]/.test(sheetXml)) { maxR = 0; maxC = 0; }
   if (maxR < 0 || maxC < 0) return null;
 
   const defaultColWidth = ws.properties?.defaultColWidth || 8.43;
@@ -953,6 +965,63 @@ function cropSheet(sheet, a) {
   sheet.offC = a.c1;
 }
 
+/**
+ * Pen/ink drawings and other items that Excel stores as "content part with a picture fallback":
+ * the library skips them, so the fallback pictures are read here, straight from the file.
+ */
+async function attachFallbackPictures(sheet, drawingXml, drawingPath, zipXml) {
+  if (!drawingXml || typeof DOMParser === 'undefined') return;
+  const EMU = 9525;
+  const slash = drawingPath.lastIndexOf('/');
+  const dir = drawingPath.slice(0, slash);
+  const rels = parseRels(zipXml.get(`${dir}/_rels/${drawingPath.slice(slash + 1)}.rels`));
+  const doc = new DOMParser().parseFromString(drawingXml, 'application/xml');
+  const point = (el) => ({
+    col: +(childByLocal(el, 'col')?.textContent || 0) - sheet.offC,
+    dx: +(childByLocal(el, 'colOff')?.textContent || 0) / EMU,
+    row: +(childByLocal(el, 'row')?.textContent || 0) - sheet.offR,
+    dy: +(childByLocal(el, 'rowOff')?.textContent || 0) / EMU,
+  });
+  for (const anchor of doc.documentElement.children) {
+    if (anchor.localName !== 'twoCellAnchor' && anchor.localName !== 'oneCellAnchor') continue;
+    const alt = [...anchor.children].find((el) => el.localName === 'AlternateContent');
+    const fallback = alt && [...alt.children].find((el) => el.localName === 'Fallback');
+    const blip = fallback && fallback.getElementsByTagNameNS('*', 'blip')[0];
+    if (!blip) continue;
+    const rId = [...blip.attributes].find((a) => a.localName === 'embed')?.value;
+    const target = rId && rels.get(rId);
+    const bytes = target && zipXml.get(normalizeZipPath(dir, target));
+    const from = childByLocal(anchor, 'from');
+    if (!(bytes instanceof Uint8Array) || !from) continue;
+    try {
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const to = anchor.localName === 'twoCellAnchor' ? childByLocal(anchor, 'to') : null;
+      const ext = childByLocal(anchor, 'ext');
+      sheet.images.push({
+        bitmap,
+        tl: point(from),
+        br: to ? point(to) : null,
+        w: ext ? (+ext.getAttribute('cx') || 0) / EMU : bitmap.width,
+        h: ext ? (+ext.getAttribute('cy') || 0) / EMU : bitmap.height,
+      });
+    } catch {
+      // an unreadable picture is skipped
+    }
+  }
+}
+
+/** Makes the grid at least as big as the pictures placed on it, so nothing falls outside the page. */
+function growToFit(sheet) {
+  let needR = sheet.nR;
+  let needC = sheet.nC;
+  for (const img of sheet.images) {
+    needR = Math.max(needR, (img.br ? img.br.row : img.tl.row + Math.ceil(img.h / sheet.defaultRowH)) + 1);
+    needC = Math.max(needC, (img.br ? img.br.col : img.tl.col + Math.ceil(img.w / sheet.defaultColW)) + 1);
+  }
+  while (sheet.nR < needR) { sheet.rows.push([]); sheet.rowH.push(null); sheet.nR++; }
+  while (sheet.nC < needC) { sheet.colW.push(sheet.defaultColW); sheet.nC++; }
+}
+
 /** Pictures and vector shapes placed on the sheet. */
 async function attachDrawings(sheet, ws, workbook, sheetPath, zipXml) {
   const EMU = 9525;
@@ -981,6 +1050,8 @@ async function attachDrawings(sheet, ws, workbook, sheetPath, zipXml) {
       if (target) {
         const drawingXml = zipXml.get(normalizeZipPath(dir, target));
         sheet.shapes = parseSheetShapes(drawingXml, sheet);
+        const drawingPath = normalizeZipPath(dir, target);
+        await attachFallbackPictures(sheet, drawingXml, drawingPath, zipXml);
       }
     }
   }
@@ -1053,6 +1124,7 @@ export async function readWorkbook(file) {
   });
   for (const [sheet, ws, sheetPath] of pending) {
     await attachDrawings(sheet, ws, workbook, sheetPath, zipXml);
+    growToFit(sheet);
     sheets.push(sheet);
   }
   return { name: baseName, sheets };
