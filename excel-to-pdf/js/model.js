@@ -99,7 +99,7 @@ async function readZipXml(buffer) {
       const name = decoder.decode(bytes.subarray(cd + 46, cd + 46 + nameLen));
       cd += 46 + nameLen + extraLen + commentLen;
       const isMedia = /^xl\/media\/.+\.(png|jpe?g|gif|bmp)$/i.test(name);
-      if (!isMedia && !/\.(xml|rels)$/i.test(name)) continue;
+      if (!isMedia && !/\.(xml|rels|vml)$/i.test(name)) continue;
       if (localOff + 30 > bytes.length || view.getUint32(localOff, true) !== 0x04034b50) continue;
       const lName = view.getUint16(localOff + 26, true);
       const lExtra = view.getUint16(localOff + 28, true);
@@ -922,7 +922,7 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
     rows[r] = rowsData[r] || [];
     rowH[r] = hiddenRows.has(r) ? 0 : rowHeights[r] || null;
   }
-  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
+  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], charts: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
 
   // print area: only that part of the sheet is printed, as in Excel
   const setup = ws.pageSetup || {};
@@ -1025,11 +1025,166 @@ async function attachFallbackPictures(sheet, drawingXml, drawingPath, zipXml) {
   }
 }
 
+/* ------------------------------------------------------- charts & header -- */
+
+/** Colour of a DrawingML fill (srgbClr / schemeClr with lumMod, lumOff, tint), or null. */
+function chartColor(el) {
+  if (!el) return null;
+  const fill = childByLocal(el, 'solidFill');
+  const c = fill && fill.children[0];
+  if (!c) return null;
+  let hex = null;
+  if (c.localName === 'srgbClr') hex = c.getAttribute('val');
+  else if (c.localName === 'schemeClr') {
+    const idx = THEME_INDEX[c.getAttribute('val')];
+    hex = idx === undefined ? null : String(THEME[idx] || '000000').replace('#', '');
+  } else if (c.localName === 'sysClr') hex = c.getAttribute('lastClr') || '000000';
+  if (!hex) return null;
+  const val = (name) => {
+    const m = childByLocal(c, name);
+    return m ? (+m.getAttribute('val') || 0) / 100000 : null;
+  };
+  const mod = val('lumMod');
+  const off = val('lumOff');
+  const tint = val('tint');
+  if (mod !== null || off !== null) return applyTint(hex, 0, mod === null ? 1 : mod, off || 0);
+  if (tint !== null) return applyTint(hex, tint - 1);
+  return '#' + hex;
+}
+
+function chartPoints(cache) {
+  const out = { count: 0, vals: [] };
+  if (!cache) return out;
+  out.count = +(childByLocal(cache, 'ptCount')?.getAttribute('val') || 0);
+  out.format = childByLocal(cache, 'formatCode')?.textContent || 'General';
+  for (const pt of childrenByLocal(cache, 'pt')) out.vals[+pt.getAttribute('idx')] = childByLocal(pt, 'v')?.textContent ?? '';
+  return out;
+}
+
+/** The part of a chart that matters for a printout: kind, categories, series values and colours. */
+function parseChartXml(xml) {
+  if (!xml || typeof DOMParser === 'undefined') return null;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const area = doc.getElementsByTagNameNS('*', 'plotArea')[0];
+  if (!area) return null;
+  const group = [...area.children].find((el) => /^(bar|pie|doughnut|line)Chart$/.test(el.localName));
+  if (!group) return null;
+  const kind = group.localName.replace('Chart', '');
+  const dir = childByLocal(group, 'barDir')?.getAttribute('val') || 'col';
+  const series = [];
+  let cats = null;
+  for (const ser of childrenByLocal(group, 'ser')) {
+    const name = chartPoints(ser.getElementsByTagNameNS('*', 'strCache')[0]).vals[0] || '';
+    const catEl = childByLocal(ser, 'cat');
+    if (catEl && !cats) {
+      const cache = catEl.getElementsByTagNameNS('*', 'strCache')[0] || catEl.getElementsByTagNameNS('*', 'numCache')[0];
+      cats = chartPoints(cache);
+    }
+    const valEl = childByLocal(ser, 'val');
+    const vals = chartPoints(valEl && valEl.getElementsByTagNameNS('*', 'numCache')[0]);
+    const points = [];
+    for (const dPt of childrenByLocal(ser, 'dPt')) points[+childByLocal(dPt, 'idx').getAttribute('val')] = chartColor(childByLocal(dPt, 'spPr'));
+    series.push({ name: String(name).trim(), color: chartColor(childByLocal(ser, 'spPr')), points, vals: vals.vals.map((v) => (v === undefined || v === '' ? null : +v)), count: vals.count, format: vals.format });
+  }
+  if (!series.length) return null;
+  const serLabels = childrenByLocal(group, 'ser').map((s) => childByLocal(s, 'dLbls')).find(Boolean) || childByLocal(group, 'dLbls');
+  const flag = (name) => !!serLabels && childByLocal(serLabels, name)?.getAttribute('val') === '1';
+  const legend = childByLocal(doc.getElementsByTagNameNS('*', 'chart')[0], 'legend');
+  const space = doc.documentElement;
+  const spPr = childByLocal(space, 'spPr');
+  return {
+    kind,
+    dir,
+    cats: cats ? cats.vals.map((v) => String(v ?? '').trim()) : [],
+    catCount: cats ? cats.count : 0,
+    series,
+    hole: +(childByLocal(group, 'holeSize')?.getAttribute('val') || 50) / 100,
+    gap: +(childByLocal(group, 'gapWidth')?.getAttribute('val') || 150) / 100,
+    overlap: +(childByLocal(group, 'overlap')?.getAttribute('val') || 0) / 100,
+    showVal: flag('showVal'),
+    showPercent: flag('showPercent'),
+    legend: legend ? childByLocal(legend, 'legendPos')?.getAttribute('val') || 'r' : null,
+    bg: chartColor(spPr) || '#ffffff',
+    border: spPr && childByLocal(spPr, 'ln') ? chartColor(childByLocal(spPr, 'ln')) : null,
+  };
+}
+
+/** Charts of a drawing part, placed like pictures. */
+function attachCharts(sheet, drawingXml, drawingPath, zipXml) {
+  if (!drawingXml || typeof DOMParser === 'undefined') return;
+  const EMU = 9525;
+  const slash = drawingPath.lastIndexOf('/');
+  const dir = drawingPath.slice(0, slash);
+  const rels = parseRels(zipXml.get(`${dir}/_rels/${drawingPath.slice(slash + 1)}.rels`));
+  const doc = new DOMParser().parseFromString(drawingXml, 'application/xml');
+  const point = (el) => ({
+    col: +(childByLocal(el, 'col')?.textContent || 0) - sheet.offC,
+    dx: +(childByLocal(el, 'colOff')?.textContent || 0) / EMU,
+    row: +(childByLocal(el, 'row')?.textContent || 0) - sheet.offR,
+    dy: +(childByLocal(el, 'rowOff')?.textContent || 0) / EMU,
+  });
+  for (const anchor of doc.documentElement.children) {
+    if (anchor.localName !== 'twoCellAnchor' && anchor.localName !== 'oneCellAnchor') continue;
+    const chartEl = anchor.getElementsByTagNameNS('*', 'chart')[0];
+    const rId = chartEl && [...chartEl.attributes].find((a) => a.localName === 'id')?.value;
+    const target = rId && rels.get(rId);
+    const from = childByLocal(anchor, 'from');
+    if (!target || !from) continue;
+    const chart = parseChartXml(zipXml.get(normalizeZipPath(dir, target)));
+    if (!chart) continue;
+    const to = anchor.localName === 'twoCellAnchor' ? childByLocal(anchor, 'to') : null;
+    const ext = childByLocal(anchor, 'ext');
+    sheet.charts.push({
+      chart,
+      tl: point(from),
+      br: to ? point(to) : null,
+      w: ext ? (+ext.getAttribute('cx') || 0) / EMU : 400,
+      h: ext ? (+ext.getAttribute('cy') || 0) / EMU : 250,
+    });
+  }
+}
+
+/** The picture Excel prints in the page header (usually a logo), read from the sheet's header drawing. */
+async function attachHeaderImage(sheet, sheetPath, zipXml, ws) {
+  const xml = zipXml.get(sheetPath) || '';
+  const hf = /<legacyDrawingHF[^>]*?r:id="([^"]+)"/.exec(xml);
+  if (!hf || !/&amp;G|&G/.test(xml)) return;
+  const slash = sheetPath.lastIndexOf('/');
+  const dir = sheetPath.slice(0, slash);
+  const rels = parseRels(zipXml.get(`${dir}/_rels/${sheetPath.slice(slash + 1)}.rels`));
+  const vmlPath = normalizeZipPath(dir, rels.get(hf[1]));
+  const vml = zipXml.get(vmlPath);
+  if (!vml) return;
+  const vslash = vmlPath.lastIndexOf('/');
+  const vrels = parseRels(zipXml.get(`${vmlPath.slice(0, vslash)}/_rels/${vmlPath.slice(vslash + 1)}.rels`));
+  // which part of the header holds the picture: &L, &C or &R
+  const header = /<oddHeader>([^<]*)<\/oddHeader>/.exec(xml)?.[1].replace(/&amp;/g, '&') || '';
+  const sections = header.split(/&(?=[LCR])/);
+  const align = (sections.find((s) => s.includes('&G')) || 'C')[0];
+  const shapes = [...vml.matchAll(/<v:shape\b[^>]*?id="([A-Z]{2})"[^>]*?style='([^']*)'[^>]*>\s*<v:imagedata[^>]*?o:relid="([^"]+)"/g)];
+  const pick = shapes.find((m) => m[1][0] === align) || shapes[0];
+  if (!pick) return;
+  const size = (name) => {
+    const m = new RegExp(`${name}:([0-9.]+)pt`).exec(pick[2]);
+    return m ? (+m[1] * 4) / 3 : 0;
+  };
+  const bytes = zipXml.get(normalizeZipPath(vmlPath.slice(0, vslash), vrels.get(pick[3])));
+  if (!(bytes instanceof Uint8Array)) return;
+  try {
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const setup = ws.pageSetup || {};
+    const zoom = setup.fitToPage ? 1 : (setup.scale || 100) / 100;
+    sheet.headerImage = { bitmap, w: (size('width') || bitmap.width) * zoom, h: (size('height') || bitmap.height) * zoom, align };
+  } catch {
+    // an unreadable picture is skipped
+  }
+}
+
 /** Makes the grid at least as big as the pictures placed on it, so nothing falls outside the page. */
 function growToFit(sheet) {
   let needR = sheet.nR;
   let needC = sheet.nC;
-  for (const img of sheet.images) {
+  for (const img of [...sheet.images, ...(sheet.charts || [])]) {
     needR = Math.max(needR, (img.br ? img.br.row : img.tl.row + Math.ceil(img.h / sheet.defaultRowH)) + 1);
     needC = Math.max(needC, (img.br ? img.br.col : img.tl.col + Math.ceil(img.w / sheet.defaultColW)) + 1);
   }
@@ -1067,6 +1222,7 @@ async function attachDrawings(sheet, ws, workbook, sheetPath, zipXml) {
         sheet.shapes = parseSheetShapes(drawingXml, sheet);
         const drawingPath = normalizeZipPath(dir, target);
         await attachFallbackPictures(sheet, drawingXml, drawingPath, zipXml);
+        attachCharts(sheet, drawingXml, drawingPath, zipXml);
       }
     }
   }
@@ -1143,6 +1299,7 @@ export async function readWorkbook(file, options = {}) {
   });
   for (const [sheet, ws, sheetPath] of pending) {
     await attachDrawings(sheet, ws, workbook, sheetPath, zipXml);
+    if (sheetPath) await attachHeaderImage(sheet, sheetPath, zipXml, ws);
     growToFit(sheet);
     sheets.push(sheet);
   }

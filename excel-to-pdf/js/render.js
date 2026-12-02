@@ -224,13 +224,21 @@ function breaks(pos, from, to, firstLimit, restLimit, forced) {
   return out;
 }
 
+/** The header picture, shrunk if it would be wider than a bit over half the page. */
+function headerBox(img, areaW) {
+  const k = Math.min(1, (areaW * 0.55) / img.w);
+  return { img, w: img.w * k, h: img.h * k };
+}
+
 function planFor(sheet, orientation, opts) {
   const [pw, ph] = PAPER[opts.paper];
   let [W, H] = [mm(pw), mm(ph)];
   if (orientation === 'landscape') [W, H] = [H, W];
   const margin = mm(opts.margin);
+  const logo = sheet.headerImage ? headerBox(sheet.headerImage, W - 2 * margin) : null;
+  const top = margin + (logo ? logo.h + mm(1.5) : 0);
   const areaW = W - 2 * margin;
-  const areaH = H - 2 * margin;
+  const areaH = H - top - margin;
   const fitX = Math.min(1, areaW / sheet.totalW);
   const fitY = Math.min(1, areaH / sheet.totalH);
   const scale = { width: fitX, height: fitY, page: Math.min(fitX, fitY), actual: 1 }[opts.fit];
@@ -254,9 +262,9 @@ function planFor(sheet, orientation, opts) {
       const contentW = (sheet.colX[c1] - sheet.colX[c0]) * scale;
       const contentH = bodyH * scale;
       pages.push({
-        sheet, r0, r1, c0, c1, withHeader, header, scale, W, H,
+        sheet, r0, r1, c0, c1, withHeader, header, scale, W, H, logo, margin,
         ox: margin + (opts.center ? Math.max(0, (areaW - contentW) / 2) : 0),
-        oy: margin + (opts.center && total === 1 ? Math.max(0, (areaH - contentH) / 2) : 0),
+        oy: top + (opts.center && total === 1 ? Math.max(0, (areaH - contentH) / 2) : 0),
         spanW: sheet.colX[c1] - sheet.colX[c0], spanH: bodyH,
       });
     }
@@ -648,7 +656,170 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
     if (w <= 0 || h <= 0 || y0 + h < yMin || y0 > yMax) continue;
     ctx.drawImage(img.bitmap, fx(x0, w), fy(y0), w, h);
   }
+  for (const item of sheet.charts || []) {
+    const x0 = sheet.colX[Math.min(item.tl.col, sheet.nC)] + item.tl.dx;
+    const y0 = sheet.rowY[Math.min(item.tl.row, sheet.nR)] + item.tl.dy;
+    const w = item.br ? sheet.colX[Math.min(item.br.col, sheet.nC)] + item.br.dx - x0 : item.w;
+    const h = item.br ? sheet.rowY[Math.min(item.br.row, sheet.nR)] + item.br.dy - y0 : item.h;
+    if (w <= 0 || h <= 0 || y0 + h < yMin || y0 > yMax) continue;
+    drawChart(ctx, item, fx(x0, w), fy(y0), w, h, sheet.rtl, (t) => shapeDigits({ t, num: true }, sheet).t);
+  }
 
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ charts -- */
+
+const CHART_FONT = '"Segoe UI", Calibri, Arial, "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif';
+const CHART_PALETTE = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+
+function chartNumber(v, format) {
+  if (v === null || v === undefined) return '';
+  return /^0+$/.test(format || '') ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+}
+
+/** Draws a bar, pie or doughnut chart into the box (x, y, w, h); `mirror` flips the plot for right-to-left sheets. */
+function drawChart(ctx, spec, x, y, w, h, mirror, shape) {
+  const chart = spec.chart || spec;
+  const sh = shape || ((t) => t);
+  const palette = (i) => CHART_PALETTE[i % CHART_PALETTE.length];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = chart.bg || '#fff';
+  ctx.fillRect(x, y, w, h);
+  const fs = Math.max(9, Math.min(h * 0.05, 14));
+  ctx.font = `${fs}px ${CHART_FONT}`;
+  ctx.textBaseline = 'middle';
+
+  const names = chart.cats.length ? chart.cats : chart.series[0].vals.map((_, i) => String(i + 1));
+  const items = chart.kind === 'bar' || chart.kind === 'line'
+    ? chart.series.map((s, i) => ({ text: s.name, color: s.color || palette(i) }))
+    : names.map((t, i) => ({ text: t, color: chart.series[0].points[i] || palette(i) }));
+  const lp = chart.legend;
+  let plot = { x: x + w * 0.04, y: y + h * 0.05, w: w * 0.92, h: h * 0.9 };
+  if (lp && items.length) {
+    const sw = fs * 0.6;
+    const widths = items.map((it) => ctx.measureText(sh(it.text)).width);
+    if (lp === 'r' || lp === 'l') {
+      const lw = Math.max(...widths) + sw * 2.6;
+      const lx = lp === 'r' ? x + w - lw - w * 0.03 : x + w * 0.03;
+      const rowH = fs * 1.7;
+      let ly = y + (h - rowH * items.length) / 2;
+      for (const it of items) {
+        ctx.fillStyle = it.color;
+        ctx.fillRect(lx, ly + rowH / 2 - sw / 2, sw, sw);
+        ctx.fillStyle = '#595959';
+        ctx.textAlign = 'left';
+        ctx.fillText(sh(it.text), lx + sw * 1.6, ly + rowH / 2);
+        ly += rowH;
+      }
+      plot = lp === 'r'
+        ? { x: x + w * 0.03, y: plot.y, w: w - lw - w * 0.09, h: plot.h }
+        : { x: x + lw + w * 0.06, y: plot.y, w: w - lw - w * 0.09, h: plot.h };
+    } else {
+      const total = widths.reduce((a, b) => a + b + sw * 3.4, 0);
+      let lx = x + (w - total) / 2;
+      const ly = lp === 't' ? y + fs * 1.2 : y + h - fs * 1.2;
+      const order = [...items.keys()];
+      if (mirror) order.reverse();
+      for (const i of order) {
+        ctx.fillStyle = items[i].color;
+        ctx.fillRect(lx, ly - sw / 2, sw, sw);
+        ctx.fillStyle = '#595959';
+        ctx.textAlign = 'left';
+        ctx.fillText(sh(items[i].text), lx + sw * 1.6, ly);
+        lx += widths[i] + sw * 3.4;
+      }
+      plot = lp === 't'
+        ? { x: plot.x, y: y + fs * 2.6, w: plot.w, h: h - fs * 2.6 - h * 0.03 }
+        : { x: plot.x, y: plot.y, w: plot.w, h: h - fs * 2.6 - h * 0.03 };
+    }
+  }
+
+  if (chart.kind === 'pie' || chart.kind === 'doughnut') {
+    const s = chart.series[0];
+    const vals = s.vals.map((v) => Math.max(0, v || 0));
+    const sum = vals.reduce((a, b) => a + b, 0) || 1;
+    const r = Math.min(plot.w, plot.h) * 0.46;
+    const cx = plot.x + plot.w / 2;
+    const cy = plot.y + plot.h / 2;
+    const hole = chart.kind === 'doughnut' ? chart.hole : 0;
+    const dir = 1;
+    let a0 = -Math.PI / 2;
+    vals.forEach((v, i) => {
+      const a1 = a0 + (v / sum) * Math.PI * 2 * dir;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, a0, a1, false);
+      ctx.arc(cx, cy, r * hole, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = s.points[i] || palette(i);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if ((chart.showPercent || chart.showVal) && v > 0) {
+        const mid = (a0 + a1) / 2;
+        const rr = (r * (1 + hole)) / 2;
+        ctx.fillStyle = '#262626';
+        ctx.textAlign = 'center';
+        ctx.fillText(sh(chart.showPercent ? `${Math.round((v / sum) * 100)}%` : chartNumber(v, s.format)), cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr);
+      }
+      a0 = a1;
+    });
+  } else {
+    const cats = Math.max(1, chart.catCount, chart.cats.length, ...chart.series.map((s) => s.count));
+    const n = chart.series.length;
+    const max = Math.max(1, ...chart.series.flatMap((s) => s.vals.map((v) => v || 0))) * 1.12;
+    const area = { x: plot.x, y: plot.y + fs * 1.4, w: plot.w, h: plot.h - fs * 2.8 };
+    ctx.strokeStyle = '#d9d9d9';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= cats; i++) {
+      const gx = area.x + (area.w * i) / cats;
+      ctx.moveTo(gx, area.y);
+      ctx.lineTo(gx, area.y + area.h);
+    }
+    ctx.moveTo(area.x, area.y + area.h);
+    ctx.lineTo(area.x + area.w, area.y + area.h);
+    ctx.stroke();
+    const catW = area.w / cats;
+    const over = -Math.min(0, chart.overlap);
+    const bw = catW / (n + (n - 1) * over + chart.gap);
+    const clusterW = bw * (n + (n - 1) * over);
+    for (let c = 0; c < cats; c++) {
+      const col = mirror ? cats - 1 - c : c;
+      const left = area.x + catW * col + (catW - clusterW) / 2;
+      chart.series.forEach((s, si) => {
+        const v = s.vals[c];
+        if (v === null || v === undefined) return;
+        const slot = mirror ? n - 1 - si : si;
+        const bx = left + slot * bw * (1 + over);
+        const bh = (v / max) * area.h;
+        ctx.fillStyle = s.color || palette(si);
+        ctx.fillRect(bx, area.y + area.h - bh, bw, bh);
+        if (chart.showVal) {
+          ctx.fillStyle = '#404040';
+          ctx.textAlign = 'center';
+          ctx.fillText(sh(chartNumber(v, s.format)), bx + bw / 2, area.y + area.h - bh - fs * 0.7);
+        }
+      });
+      const label = chart.cats[c];
+      if (label) {
+        ctx.fillStyle = '#595959';
+        ctx.textAlign = 'center';
+        let t = sh(label);
+        while (t.length > 3 && ctx.measureText(t).width > catW * 0.96) t = t.slice(0, -2);
+        ctx.fillText(t, area.x + catW * col + catW / 2, area.y + area.h + fs * 1.2);
+      }
+    }
+  }
+  if (chart.border) {
+    ctx.strokeStyle = chart.border;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
   ctx.restore();
 }
 
@@ -660,6 +831,11 @@ export function drawPage(canvas, page, dpi, opts) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (page.logo) {
+    const { img, w, h } = page.logo;
+    const left = img.align === 'L' ? page.margin : img.align === 'C' ? (page.W - w) / 2 : page.W - page.margin - w;
+    ctx.drawImage(img.bitmap, left * k, page.margin * k, w * k, h * k);
+  }
   const tx = page.ox * k;
   const ty = page.oy * k;
   const ts = page.scale * k;
