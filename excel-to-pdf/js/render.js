@@ -6,37 +6,135 @@
 export const PAPER = { a4: [210, 297], a3: [297, 420] };
 const mm = (v) => (v / 25.4) * 96;
 const PAD = 3;
+const INDENT_PX = 10.5;
 
 const probe = document.createElement('canvas').getContext('2d');
 
-function fontString(f) {
-  return `${f.i ? 'italic ' : ''}${f.b ? 'bold ' : ''}${(f.sz * 4) / 3}px "${f.name}", Calibri, "Segoe UI", Arial, "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif`;
+const SERIF_FONTS = /^(times|cambria|georgia|garamond|palatino|book antiqua)/i;
+
+function fontString(f, scale = 1) {
+  const cleanName = String(f.name || 'Calibri').replace(/"/g, '');
+  const sz = (f.vert ? f.sz * 0.68 : f.sz) * scale;
+  const fallback = SERIF_FONTS.test(cleanName)
+    ? '"Times New Roman", Cambria, Georgia, "IBM Plex Sans Arabic", serif'
+    : 'Calibri, "Segoe UI", Arial, "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif';
+  return `${f.i ? 'italic ' : ''}${f.b ? 'bold ' : ''}${(sz * 4) / 3}px "${cleanName}", ${fallback}`;
 }
 
-const hasRtl = (text) => /[֐-ࣿ]/.test(text);
+const hasRtl = (text) => /[\u0590-\u08FF]/.test(text);
+const isMiddleV = (v) => v === 'middle' || v === 'center' || v === 'distributed' || v === 'justify';
 
-function wrapText(ctx, text, maxWidth) {
+/* ----------------------------------------------------- rich-text layout -- */
+
+function measureSeg(ctx, text, f, scale) {
+  ctx.font = fontString(f, scale);
+  return ctx.measureText(text).width;
+}
+
+function trimLineEnd(segs) {
+  const out = segs.map((s) => ({ ...s }));
+  while (out.length) {
+    const last = out[out.length - 1];
+    const trimmed = last.t.replace(/\s+$/, '');
+    if (trimmed.length === last.t.length) break;
+    if (!trimmed) out.pop();
+    else {
+      last.t = trimmed;
+      last.recalc = true;
+      break;
+    }
+  }
+  return out;
+}
+
+function finalizeLine(ctx, segs, defaultSz, scale) {
+  const merged = [];
+  for (const seg of segs) {
+    if (!seg.t) continue;
+    const prev = merged[merged.length - 1];
+    if (prev && prev.f === seg.f) {
+      prev.t += seg.t;
+      prev.w = measureSeg(ctx, prev.t, prev.f, scale);
+    } else {
+      const w = seg.recalc || seg.w === undefined ? measureSeg(ctx, seg.t, seg.f, scale) : seg.w;
+      merged.push({ t: seg.t, f: seg.f, w });
+    }
+  }
+  const maxSz = merged.length ? Math.max(...merged.map((s) => s.f.sz * scale)) : defaultSz * scale;
+  const lh = maxSz * 1.3 * (4 / 3);
+  const width = merged.reduce((sum, s) => sum + s.w, 0);
+  return { segs: merged, width, lh };
+}
+
+/** Splits cell text or rich-text runs into lines, respecting explicit newlines and optional word wrapping. */
+function layoutCellLines(ctx, cell, maxWidth, scale = 1) {
+  const rawRuns = cell.runs && cell.runs.length ? cell.runs : [{ t: cell.t, f: cell.f }];
+  const paragraphs = [[]];
+  for (const run of rawRuns) {
+    const parts = String(run.t || '').split(/\r?\n/);
+    parts.forEach((part, idx) => {
+      if (idx > 0) paragraphs.push([]);
+      if (part) paragraphs[paragraphs.length - 1].push({ t: part, f: run.f });
+    });
+  }
+
+  const limit = Math.max(8, maxWidth);
   const lines = [];
-  for (const paragraph of text.split(/\r?\n/)) {
-    let line = '';
-    for (const word of paragraph.split(/(\s+)/)) {
-      if (!word) continue;
-      const attempt = line + word;
-      if (ctx.measureText(attempt).width <= maxWidth || !line.trim()) {
-        line = attempt;
-        // a single word wider than the cell is broken by letters
-        while (ctx.measureText(line).width > maxWidth && line.length > 1) {
-          let cut = line.length - 1;
-          while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut--;
-          lines.push(line.slice(0, cut));
-          line = line.slice(cut);
+  for (const para of paragraphs) {
+    if (!para.length) {
+      lines.push(finalizeLine(ctx, [], cell.f.sz, scale));
+      continue;
+    }
+    if (!cell.wrap) {
+      lines.push(finalizeLine(ctx, para, cell.f.sz, scale));
+      continue;
+    }
+    let cur = [];
+    let curW = 0;
+    let afterWrap = false;
+    for (const seg of para) {
+      const tokens = seg.t.match(/\s+|\S+/g) || [];
+      for (const tok of tokens) {
+        const isSpace = /^\s+$/.test(tok);
+        if (isSpace && afterWrap && !cur.length) continue;
+        const w = measureSeg(ctx, tok, seg.f, scale);
+        if (curW + w <= limit) {
+          cur.push({ t: tok, f: seg.f, w });
+          curW += w;
+          afterWrap = false;
+        } else if (isSpace) {
+          lines.push(finalizeLine(ctx, trimLineEnd(cur), cell.f.sz, scale));
+          cur = [];
+          curW = 0;
+          afterWrap = true;
+        } else {
+          if (cur.length) {
+            lines.push(finalizeLine(ctx, trimLineEnd(cur), cell.f.sz, scale));
+            cur = [];
+            curW = 0;
+          }
+          if (w <= limit || tok.length <= 1) {
+            cur.push({ t: tok, f: seg.f, w });
+            curW = w;
+          } else {
+            let rem = tok;
+            ctx.font = fontString(seg.f, scale);
+            while (rem.length > 1 && ctx.measureText(rem).width > limit) {
+              let cut = rem.length - 1;
+              while (cut > 1 && ctx.measureText(rem.slice(0, cut)).width > limit) cut--;
+              const piece = rem.slice(0, cut);
+              lines.push(finalizeLine(ctx, [{ t: piece, f: seg.f, w: ctx.measureText(piece).width }], cell.f.sz, scale));
+              rem = rem.slice(cut);
+            }
+            const rw = ctx.measureText(rem).width;
+            cur = [{ t: rem, f: seg.f, w: rw }];
+            curW = rw;
+          }
+          afterWrap = false;
         }
-      } else {
-        lines.push(line.trimEnd());
-        line = word.trimStart();
       }
     }
-    lines.push(line.trimEnd());
+    lines.push(finalizeLine(ctx, cur, cell.f.sz, scale));
   }
   return lines;
 }
@@ -47,19 +145,33 @@ function wrapText(ctx, text, maxWidth) {
 export function measureSheet(sheet) {
   if (sheet.colX) return sheet;
   const mergeMaster = new Map();
+  const cellMerge = new Map();
   const slaves = new Set();
   for (const m of sheet.merges) {
     mergeMaster.set(`${m.r1},${m.c1}`, m);
-    for (let r = m.r1; r <= m.r2; r++) for (let c = m.c1; c <= m.c2; c++) if (r !== m.r1 || c !== m.c1) slaves.add(`${r},${c}`);
+    for (let r = m.r1; r <= m.r2; r++) {
+      for (let c = m.c1; c <= m.c2; c++) {
+        cellMerge.set(`${r},${c}`, m);
+        if (r !== m.r1 || c !== m.c1) slaves.add(`${r},${c}`);
+      }
+    }
   }
   sheet.mergeMaster = mergeMaster;
+  sheet.cellMerge = cellMerge;
   sheet.slaves = slaves;
 
   sheet.heights = sheet.rowH.map((h, r) => {
     if (h !== null) return h;
     let height = sheet.defaultRowH;
     sheet.rows[r].forEach((cell, c) => {
-      if (!cell || !cell.t || slaves.has(`${r},${c}`) || mergeMaster.has(`${r},${c}`)) return;
+      if (!cell || !cell.t || slaves.has(`${r},${c}`)) return;
+      const m = mergeMaster.get(`${r},${c}`);
+      if (m && m.r1 !== m.r2) return;
+      let cellW = sheet.colW[c];
+      if (m) {
+        cellW = 0;
+        for (let mc = m.c1; mc <= m.c2; mc++) cellW += sheet.colW[mc];
+      }
       const lineHeight = cell.f.sz * 1.36 * (4 / 3);
       if (cell.rot && !cell.wrap) {
         probe.font = fontString(cell.f);
@@ -68,12 +180,9 @@ export function measureSheet(sheet) {
         height = Math.max(height, Math.ceil(along * Math.sin(angle) + lineHeight * Math.cos(angle) + 6));
         return;
       }
-      let lines = 1;
-      if (cell.wrap) {
-        probe.font = fontString(cell.f);
-        lines = wrapText(probe, cell.t, sheet.colW[c] - 2 * PAD - cell.indent * 9).length;
-      }
-      height = Math.max(height, lines * lineHeight + (lines > 1 ? 4 : 0));
+      const lines = layoutCellLines(probe, cell, cellW - 2 * PAD - cell.indent * INDENT_PX);
+      const totalH = lines.reduce((sum, ln) => sum + ln.lh, 0) + (lines.length > 1 ? 4 : 0);
+      height = Math.max(height, totalH);
     });
     return Math.ceil(height);
   });
@@ -160,16 +269,16 @@ export function planSheet(sheet, opts) {
 /* -------------------------------------------------------------- drawing -- */
 
 function alignment(cell, rtl) {
-  if (cell.h === 'left') return 'left';
+  if (cell.h === 'left' || cell.h === 'fill') return 'left';
   if (cell.h === 'right') return 'right';
   if (cell.h === 'center' || cell.h === 'centerContinuous') return 'center';
   if (cell.num) return 'right';
-  return rtl || hasRtl(cell.t) && cell.h === 'general' && rtl ? 'right' : 'left';
+  if (cell.h === 'general') return hasRtl(cell.t) ? 'right' : rtl ? 'right' : 'left';
+  return rtl ? 'right' : 'left';
 }
 
 function strokeEdge(ctx, edge, x1, y1, x2, y2) {
   if (edge.dbl) {
-    // two thin lines either side of the edge
     const dx = y1 === y2 ? 0 : 1.2;
     const dy = y1 === y2 ? 1.2 : 0;
     for (const k of [-1, 1]) strokeEdge(ctx, { ...edge, dbl: false, w: 1 }, x1 + dx * k, y1 + dy * k, x2 + dx * k, y2 + dy * k);
@@ -182,6 +291,28 @@ function strokeEdge(ctx, edge, x1, y1, x2, y2) {
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
+}
+
+/** Chooses the winning border between two adjacent cells sharing an edge, matching Excel's precedence. */
+function pickEdge(first, second) {
+  if (!first) return second || null;
+  if (!second) return first;
+  if (first.dbl !== second.dbl) return second.dbl ? second : first;
+  if (first.w !== second.w) return second.w >= first.w ? second : first;
+  if (!!first.dash !== !!second.dash) return second.dash ? first : second;
+  return second;
+}
+
+function cellBorderSide(sheet, r, c, side) {
+  if (r < 0 || r >= sheet.nR || c < 0 || c >= sheet.nC) return null;
+  const direct = sheet.rows[r]?.[c]?.bd?.[side];
+  if (direct) return direct;
+  const m = sheet.cellMerge.get(`${r},${c}`);
+  if (!m) return null;
+  if ((side === 't' && r === m.r1) || (side === 'b' && r === m.r2) || (side === 'l' && c === m.c1) || (side === 'r' && c === m.c2)) {
+    return sheet.rows[m.r1]?.[m.c1]?.bd?.[side] || null;
+  }
+  return null;
 }
 
 /** Text turned by the cell's rotation: 1-90 up, 91-180 down, 255 letters stacked upright. Centred in the cell. */
@@ -202,13 +333,118 @@ function drawRotated(ctx, cell, x, y, w, h) {
   ctx.restore();
 }
 
-function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false) {
+function resolveAnchorBox(sheet, anc) {
+  const clampCol = (c) => Math.max(0, Math.min(c, sheet.nC));
+  const clampRow = (r) => Math.max(0, Math.min(r, sheet.nR));
+  if (anc.kind === 'abs') return { x: anc.x, y: anc.y, w: anc.w, h: anc.h };
+  if (anc.tl.col < 0 || anc.tl.row < 0 || anc.tl.col >= sheet.nC || anc.tl.row >= sheet.nR) return null;
+  const x0 = sheet.colX[clampCol(anc.tl.col)] + anc.tl.dx;
+  const y0 = sheet.rowY[clampRow(anc.tl.row)] + anc.tl.dy;
+  if (anc.kind === 'two' && anc.br) {
+    const x1 = sheet.colX[clampCol(anc.br.col)] + anc.br.dx;
+    const y1 = sheet.rowY[clampRow(anc.br.row)] + anc.br.dy;
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  return { x: x0, y: y0, w: anc.w, h: anc.h };
+}
+
+function tracePresetShape(ctx, prst, x, y, w, h, flipH, flipV) {
+  ctx.beginPath();
+  if (prst === 'line' || prst === 'straightConnector1') {
+    const x1 = flipH ? x + w : x;
+    const y1 = flipV ? y + h : y;
+    const x2 = flipH ? x : x + w;
+    const y2 = flipV ? y : y + h;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  } else if (prst === 'ellipse') {
+    ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w) / 2, Math.abs(h) / 2, 0, 0, Math.PI * 2);
+  } else if (prst === 'roundRect') {
+    const r = Math.min(w, h) * 0.18;
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
+
+function drawShapeItem(ctx, item, bx, by, bw, bh) {
+  const x = bx + item.rx * bw;
+  const y = by + item.ry * bh;
+  const w = item.rw * bw;
+  const h = item.rh * bh;
+  if (w < 0 || h < 0) return;
+
+  if ((item.fill || item.stroke) && (item.paths || item.prst)) {
+    ctx.save();
+    ctx.setLineDash([]);
+    if (item.paths) {
+      for (const cmds of item.paths) {
+        ctx.beginPath();
+        for (const cmd of cmds) {
+          const op = cmd[0];
+          if (op === 'M') ctx.moveTo(x + cmd[1] * w, y + cmd[2] * h);
+          else if (op === 'L') ctx.lineTo(x + cmd[1] * w, y + cmd[2] * h);
+          else if (op === 'C') ctx.bezierCurveTo(x + cmd[1] * w, y + cmd[2] * h, x + cmd[3] * w, y + cmd[4] * h, x + cmd[5] * w, y + cmd[6] * h);
+          else if (op === 'Q') ctx.quadraticCurveTo(x + cmd[1] * w, y + cmd[2] * h, x + cmd[3] * w, y + cmd[4] * h);
+          else if (op === 'Z') ctx.closePath();
+        }
+        if (item.fill) { ctx.fillStyle = item.fill; ctx.fill(); }
+        if (item.stroke) { ctx.strokeStyle = item.stroke.color; ctx.lineWidth = item.stroke.w; ctx.stroke(); }
+      }
+    } else {
+      tracePresetShape(ctx, item.prst, x, y, w, h, item.flipH, item.flipV);
+      if (item.fill && item.prst !== 'line' && item.prst !== 'straightConnector1') { ctx.fillStyle = item.fill; ctx.fill(); }
+      if (item.stroke) { ctx.strokeStyle = item.stroke.color; ctx.lineWidth = item.stroke.w; ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  if (item.text && w > 0 && h > 0) {
+    const { insets, v, paras } = item.text;
+    const tx = x + insets.l;
+    const ty = y + insets.t;
+    const tw = Math.max(4, w - insets.l - insets.r);
+    const th = Math.max(4, h - insets.t - insets.b);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    const laid = [];
+    for (const p of paras) {
+      const pseudo = { t: p.runs.map((r) => r.t).join(''), f: p.runs[0]?.f || { name: 'Calibri', sz: 10, color: '#000000' }, runs: p.runs, wrap: true };
+      for (const ln of layoutCellLines(ctx, pseudo, tw)) laid.push({ ...ln, h: p.h });
+    }
+    const totalH = laid.reduce((s, l) => s + l.lh, 0);
+    let cy = v === 'top' ? ty : isMiddleV(v) ? ty + (th - totalH) / 2 : ty + th - totalH;
+    cy = Math.max(y, cy);
+    for (const ln of laid) {
+      let cx = ln.h === 'center' ? tx + (tw - ln.width) / 2 : ln.h === 'right' ? tx + tw - ln.width : tx;
+      if (ln.h === 'left' && insets.l === 0 && tw > ln.width + 6) cx = x + (w - ln.width) / 2;
+      const base = cy + ln.lh * 0.78;
+      for (const seg of ln.segs) {
+        ctx.font = fontString(seg.f);
+        ctx.fillStyle = seg.f.color;
+        ctx.direction = hasRtl(seg.t) ? 'rtl' : 'ltr';
+        ctx.fillText(seg.t, cx, base);
+        cx += seg.w;
+      }
+      cy += ln.lh;
+    }
+    ctx.restore();
+  }
+}
+
+function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
   const { sheet } = page;
   const rtl = sheet.rtl;
   const { c0, c1, spanW } = page;
   const fx = (x, w) => (rtl ? spanW - (x - sheet.colX[c0]) - w : x - sheet.colX[c0]);
   const fy = (y) => y - sheet.rowY[rowFrom] + yOffset;
-  const blockH = sheet.rowY[rowTo] - sheet.rowY[rowFrom];
+  const yMin = sheet.rowY[rowFrom];
+  const yMax = sheet.rowY[rowTo];
+  const blockH = yMax - yMin;
 
   ctx.save();
   ctx.beginPath();
@@ -226,7 +462,6 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false)
       rects.push({ r, c, cell, x, y: sheet.rowY[r], w, h: sheet.heights[r], merged: null });
     }
   }
-  // merged areas whose top-left cell lies outside this block still have to be drawn
   const merged = [];
   for (const m of sheet.merges) {
     if (m.r2 < rowFrom || m.r1 >= rowTo || m.c2 < c0 || m.c1 >= c1) continue;
@@ -235,12 +470,16 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false)
   }
   const plain = rects.filter((q) => !sheet.slaves.has(`${q.r},${q.c}`) && !sheet.mergeMaster.has(`${q.r},${q.c}`));
 
-  // 1. fills
+  // 1. fills (snapped to device-pixel boundaries so adjacent cells never show subpixel seams)
   for (const q of [...plain, ...merged]) {
     const cell = q.cell;
     if (!cell || !cell.fill) continue;
+    const x1 = snap.x(fx(q.x, q.w));
+    const x2 = snap.x(fx(q.x, q.w) + q.w);
+    const y1 = snap.y(fy(q.y));
+    const y2 = snap.y(fy(q.y) + q.h);
     ctx.fillStyle = cell.fill;
-    ctx.fillRect(fx(q.x, q.w), fy(q.y), q.w, q.h);
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
   }
 
   // 2. gridlines
@@ -259,24 +498,29 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false)
       ctx.lineTo(x, yOffset + blockH);
     }
     ctx.stroke();
-    // white out merged areas so lines do not run through them
     for (const q of merged) {
       ctx.fillStyle = q.cell?.fill || '#ffffff';
       ctx.fillRect(fx(q.x, q.w) + 1, fy(q.y) + 1, q.w - 2, q.h - 2);
     }
   }
 
-  // 3. text
-  const emptyAt = (r, c) => c >= 0 && c < sheet.nC && (!sheet.rows[r][c]?.t && !sheet.slaves.has(`${r},${c}`) && !sheet.mergeMaster.has(`${r},${c}`));
+  // 3. text (both plain and rich-text cells, with wrapping, vertical alignment and multi-line support)
+  const emptyAt = (r, c) => c >= c0 && c < c1 && (!sheet.rows[r][c]?.t && !sheet.slaves.has(`${r},${c}`) && !sheet.mergeMaster.has(`${r},${c}`));
   for (const q of [...plain, ...merged]) {
     const cell = q.cell;
     if (!cell || !cell.t) continue;
     const isMerge = !!q.m;
+    if (isMerge && (q.m.r1 < rowFrom || q.m.c1 < c0)) continue;
+
+    const boxW = isMerge ? sheet.colX[Math.min(q.m.c2 + 1, c1)] - q.x : q.w;
+    const boxH = isMerge ? sheet.rowY[Math.min(q.m.r2 + 1, rowTo)] - q.y : q.h;
+    if (boxW <= 0 || boxH <= 0) continue;
+
     const align = alignment(cell, rtl);
-    let left = fx(q.x, q.w);
-    let right = left + q.w;
+    const own = fx(q.x, boxW);
+    let left = own;
+    let right = own + boxW;
     if (!cell.wrap && !isMerge) {
-      // text runs into empty neighbours, as in Excel
       const free = (step) => {
         let width = 0;
         for (let c = q.c + step; emptyAt(q.r, c); c += step) width += sheet.colW[c];
@@ -290,108 +534,113 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, withImages = false)
       else if (align === 'right') left -= spillLeft;
     }
     const top = fy(q.y);
+    const clipX = Math.max(left, 0);
+    const clipW = Math.min(right, spanW) - clipX;
+    if (clipW <= 0) continue;
+
     ctx.save();
     ctx.beginPath();
-    ctx.rect(Math.max(left, 0), top, right - left, q.h);
+    ctx.rect(clipX, top, clipW, boxH);
     ctx.clip();
-    ctx.font = fontString(cell.f);
-    ctx.fillStyle = cell.f.color;
+
+    const indent = cell.indent * INDENT_PX;
+    const inner = boxW - 2 * PAD - indent;
+    if (cell.rot && !cell.wrap) {
+      ctx.font = fontString(cell.f);
+      ctx.fillStyle = cell.f.color;
+      drawRotated(ctx, cell, own, top, boxW, boxH);
+      ctx.restore();
+      continue;
+    }
+
+    let fontScale = 1;
+    let lines = layoutCellLines(ctx, cell, inner, 1);
+    if (cell.shrink && !cell.wrap && lines.length === 1 && lines[0].width > inner && inner > 0) {
+      fontScale = inner / lines[0].width;
+      lines = layoutCellLines(ctx, cell, inner, fontScale);
+    }
+
+    const blockHeight = lines.reduce((sum, ln) => sum + ln.lh, 0);
+    let y = cell.v === 'top' ? top + 2 : isMiddleV(cell.v) ? top + (boxH - blockHeight) / 2 : top + boxH - blockHeight - 2;
+    y = Math.max(top + 1, y);
+
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    const inner = q.w - 2 * PAD - cell.indent * 9;
-    if (cell.rot && !cell.wrap) {
-      drawRotated(ctx, cell, fx(q.x, q.w), top, q.w, q.h);
-      ctx.restore();
-      continue;
-    }
-    if (cell.runs && !cell.wrap && !hasRtl(cell.t)) {
-      // rich text: each piece keeps its own font and colour
-      const pieces = cell.runs.map((run) => {
-        ctx.font = fontString(run.f);
-        return { run, width: ctx.measureText(run.t.replace(/[\r\n]+/g, ' ')).width };
-      });
-      const total = pieces.reduce((sum, p) => sum + p.width, 0);
-      const own = fx(q.x, q.w);
-      let x = align === 'left' ? own + PAD + cell.indent * 9 : align === 'right' ? own + q.w - PAD - cell.indent * 9 - total : own + (q.w - total) / 2;
-      const size = Math.max(...cell.runs.map((run) => run.f.sz));
-      const lineHeight = size * 1.3 * (4 / 3);
-      const y = cell.v === 'top' ? top + 2 : cell.v === 'center' ? top + (q.h - lineHeight) / 2 : top + q.h - lineHeight - 2;
-      for (const { run, width } of pieces) {
-        ctx.font = fontString(run.f);
-        ctx.fillStyle = run.f.color;
-        ctx.fillText(run.t.replace(/[\r\n]+/g, ' '), x, y + lineHeight * 0.78);
-        if (run.f.u || run.f.s) ctx.fillRect(x, run.f.s ? y + lineHeight * 0.78 - run.f.sz * 0.45 : y + lineHeight * 0.78 + 1.5, width, 1);
-        x += width;
-      }
-      ctx.restore();
-      continue;
-    }
-    if (cell.shrink && !cell.wrap) {
-      const natural = ctx.measureText(cell.t).width;
-      if (natural > inner && natural > 0) ctx.font = fontString({ ...cell.f, sz: cell.f.sz * (inner / natural) });
-    }
-    const lines = cell.wrap ? wrapText(ctx, cell.t, inner) : [cell.t.replace(/\r?\n/g, ' ')];
-    const lineHeight = cell.f.sz * 1.3 * (4 / 3);
-    const blockHeight = lines.length * lineHeight;
-    let y = cell.v === 'top' ? top + 2 : cell.v === 'center' ? top + (q.h - blockHeight) / 2 : top + q.h - blockHeight - 2;
-    const own = fx(q.x, q.w);
-    for (const line of lines) {
-      ctx.direction = hasRtl(line) ? 'rtl' : 'ltr';
-      const width = ctx.measureText(line).width;
-      const indent = cell.indent * 9;
+    for (const ln of lines) {
+      const baseline = y + ln.lh * 0.78;
+      const lineRtl = rtl && ln.segs.some((s) => hasRtl(s.t));
       let x;
       if (align === 'left') x = own + PAD + indent;
-      else if (align === 'right') x = own + q.w - PAD - indent - width;
-      else x = own + (q.w - width) / 2;
-      const baseline = y + lineHeight * 0.78;
-      ctx.fillText(line, x, baseline);
-      if (cell.f.u || cell.f.s) {
-        ctx.fillRect(x, cell.f.s ? baseline - cell.f.sz * 0.45 : baseline + 1.5, width, 1);
+      else if (align === 'right') x = own + boxW - PAD - indent - ln.width;
+      else x = own + (boxW - ln.width) / 2;
+
+      const ordered = lineRtl ? [...ln.segs].reverse() : ln.segs;
+      for (const seg of ordered) {
+        ctx.font = fontString(seg.f, fontScale);
+        ctx.fillStyle = seg.f.color;
+        ctx.direction = hasRtl(seg.t) ? 'rtl' : 'ltr';
+        const dy = seg.f.vert === 'superscript' ? -ln.lh * 0.28 : seg.f.vert === 'subscript' ? ln.lh * 0.15 : 0;
+        ctx.fillText(seg.t, x, baseline + dy);
+        if (seg.f.u || seg.f.s) {
+          const lineY = seg.f.s ? baseline + dy - seg.f.sz * fontScale * 0.42 : baseline + dy + 1.5;
+          ctx.fillRect(x, lineY, seg.w, Math.max(1, seg.f.sz * fontScale * 0.08));
+        }
+        x += seg.w;
       }
-      y += lineHeight;
+      y += ln.lh;
     }
     ctx.restore();
   }
 
-  // 4. borders (a merged area takes the borders of its top-left cell on its outer edges)
-  for (const q of plain) {
-    const bd = q.cell?.bd;
-    if (!bd) continue;
-    const x = fx(q.x, q.w);
-    const y = fy(q.y);
-    const sides = rtl ? { l: bd.r, r: bd.l } : { l: bd.l, r: bd.r };
-    if (bd.t) strokeEdge(ctx, bd.t, x, y, x + q.w, y);
-    if (bd.b) strokeEdge(ctx, bd.b, x, y + q.h, x + q.w, y + q.h);
-    if (sides.l) strokeEdge(ctx, sides.l, x, y, x, y + q.h);
-    if (sides.r) strokeEdge(ctx, sides.r, x + q.w, y, x + q.w, y + q.h);
-  }
-  for (const q of merged) {
-    const edges = [q.cell?.bd];
-    for (let r = q.m.r1; r <= q.m.r2; r++) edges.push(sheet.rows[r][q.m.c1]?.bd, sheet.rows[r][q.m.c2]?.bd);
-    const pick = (side) => edges.map((e) => e && e[side]).find(Boolean);
-    const x = fx(q.x, q.w);
-    const y = fy(q.y);
-    const t = pick('t');
-    const b = pick('b');
-    const l = rtl ? pick('r') : pick('l');
-    const r = rtl ? pick('l') : pick('r');
-    if (t) strokeEdge(ctx, t, x, y, x + q.w, y);
-    if (b) strokeEdge(ctx, b, x, y + q.h, x + q.w, y + q.h);
-    if (l) strokeEdge(ctx, l, x, y, x, y + q.h);
-    if (r) strokeEdge(ctx, r, x + q.w, y, x + q.w, y + q.h);
-  }
-
-  // 5. pictures placed on the sheet
-  if (withImages) {
-    for (const img of sheet.images || []) {
-      const x0 = sheet.colX[Math.min(img.tl.col, sheet.nC)] + img.tl.dx;
-      const y0 = sheet.rowY[Math.min(img.tl.row, sheet.nR)] + img.tl.dy;
-      const w = img.br ? sheet.colX[Math.min(img.br.col, sheet.nC)] + img.br.dx - x0 : img.w;
-      const h = img.br ? sheet.rowY[Math.min(img.br.row, sheet.nR)] + img.br.dy - y0 : img.h;
-      if (w <= 0 || h <= 0) continue;
-      ctx.drawImage(img.bitmap, fx(x0, w), fy(y0), w, h);
+  // 4. borders (resolved per grid segment so interior merge lines are hidden and shared edges follow Excel priority)
+  const sameMerge = (r1, c1, r2, c2) => {
+    const m1 = sheet.cellMerge.get(`${r1},${c1}`);
+    return !!m1 && m1 === sheet.cellMerge.get(`${r2},${c2}`);
+  };
+  for (let r = rowFrom; r <= rowTo; r++) {
+    const y = fy(sheet.rowY[r]);
+    for (let c = c0; c < c1; c++) {
+      if (r > rowFrom && r < rowTo && sameMerge(r - 1, c, r, c)) continue;
+      const above = r > 0 ? cellBorderSide(sheet, r - 1, c, 'b') : null;
+      const below = r < sheet.nR ? cellBorderSide(sheet, r, c, 't') : null;
+      const edge = pickEdge(above, below);
+      if (!edge) continue;
+      const x = fx(sheet.colX[c], sheet.colW[c]);
+      strokeEdge(ctx, edge, x, y, x + sheet.colW[c], y);
     }
   }
+  for (let c = c0; c <= c1; c++) {
+    const x = rtl ? spanW - (sheet.colX[c] - sheet.colX[c0]) : sheet.colX[c] - sheet.colX[c0];
+    for (let r = rowFrom; r < rowTo; r++) {
+      if (c > c0 && c < c1 && sameMerge(r, c - 1, r, c)) continue;
+      const leftSide = rtl ? 'l' : 'r';
+      const rightSide = rtl ? 'r' : 'l';
+      const before = c > 0 ? cellBorderSide(sheet, r, c - 1, leftSide) : null;
+      const after = c < sheet.nC ? cellBorderSide(sheet, r, c, rightSide) : null;
+      const edge = pickEdge(before, after);
+      if (!edge) continue;
+      const y = fy(sheet.rowY[r]);
+      strokeEdge(ctx, edge, x, y, x, y + sheet.heights[r]);
+    }
+  }
+
+  // 5. vector shapes, badges, accent bars, textboxes and pictures placed on the sheet
+  for (const anc of sheet.shapes || []) {
+    const box = resolveAnchorBox(sheet, anc);
+    if (!box || box.y + box.h < yMin || box.y > yMax) continue;
+    const bx = fx(box.x, box.w);
+    const by = fy(box.y);
+    for (const item of anc.items) drawShapeItem(ctx, item, bx, by, box.w, box.h);
+  }
+  for (const img of sheet.images || []) {
+    const x0 = sheet.colX[Math.min(img.tl.col, sheet.nC)] + img.tl.dx;
+    const y0 = sheet.rowY[Math.min(img.tl.row, sheet.nR)] + img.tl.dy;
+    const w = img.br ? sheet.colX[Math.min(img.br.col, sheet.nC)] + img.br.dx - x0 : img.w;
+    const h = img.br ? sheet.rowY[Math.min(img.br.row, sheet.nR)] + img.br.dy - y0 : img.h;
+    if (w <= 0 || h <= 0 || y0 + h < yMin || y0 > yMax) continue;
+    ctx.drawImage(img.bitmap, fx(x0, w), fy(y0), w, h);
+  }
+
   ctx.restore();
 }
 
@@ -403,15 +652,22 @@ export function drawPage(canvas, page, dpi, opts) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const tx = page.ox * k;
+  const ty = page.oy * k;
+  const ts = page.scale * k;
+  const snap = {
+    x: (v) => (Math.round(tx + v * ts) - tx) / ts,
+    y: (v) => (Math.round(ty + v * ts) - ty) / ts,
+  };
   ctx.save();
-  ctx.translate(page.ox * k, page.oy * k);
-  ctx.scale(page.scale * k, page.scale * k);
+  ctx.translate(tx, ty);
+  ctx.scale(ts, ts);
   const { sheet } = page;
   let offset = 0;
   if (page.withHeader) {
-    drawBlock(ctx, page, sheet.hFrom, sheet.hTo + 1, 0, opts);
+    drawBlock(ctx, page, sheet.hFrom, sheet.hTo + 1, 0, opts, snap);
     offset = page.header;
   }
-  drawBlock(ctx, page, page.r0, page.r1, offset, opts, true);
+  drawBlock(ctx, page, page.r0, page.r1, offset, opts, snap);
   ctx.restore();
 }

@@ -1,30 +1,36 @@
 /**
  * Reads a workbook (.xlsx or .csv) into a plain "sheet model" that the renderer can draw:
- * column widths, row heights, merged ranges and, per cell, the text as Excel would show it plus its style.
+ * column widths, row heights, merged ranges, shapes/pictures and, per cell, the text as Excel would show it plus its style.
  */
 
-let THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47', '0563C1', '954F72'];
-const INDEXED = '000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF 000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'.split(' ');
+const DEFAULT_THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47', '0563C1', '954F72'];
+let THEME = [...DEFAULT_THEME];
+const THEME_INDEX = { lt1: 0, dk1: 1, bg1: 0, tx1: 1, lt2: 2, dk2: 3, bg2: 2, tx2: 3, accent1: 4, accent2: 5, accent3: 6, accent4: 7, accent5: 8, accent6: 9, hlink: 10, folHlink: 11 };
+const INDEXED = '000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF 000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333 000000 FFFFFF'.split(' ');
 const BORDER_WIDTH = { hair: 0.5, thin: 1, dotted: 1, dashed: 1, mediumDashed: 2, dashDot: 1, mediumDashDot: 2, dashDotDot: 1, medium: 2, double: 3, thick: 3 };
 const BORDER_DASH = { dotted: [1, 2], dashed: [4, 2], mediumDashed: [4, 2], dashDot: [4, 2, 1, 2], mediumDashDot: [4, 2, 1, 2], dashDotDot: [4, 2, 1, 2, 1, 2] };
 
 /** The workbook's own colour theme (Excel numbers it: light1, dark1, light2, dark2, accents 1-6, links). */
-function loadTheme(workbook) {
-  const xml = Object.values(workbook._themes || {})[0];
+function loadTheme(workbook, zipXml) {
+  THEME = [...DEFAULT_THEME];
+  const xml = Object.values(workbook._themes || {})[0] || zipXml?.get('xl/theme/theme1.xml');
   if (typeof xml !== 'string') return;
-  const pick = (tag) => {
-    const block = new RegExp(`<a:${tag}>([\s\S]*?)</a:${tag}>`).exec(xml);
-    const hex = block && /(?:lastClr|val)="([0-9A-Fa-f]{6})"/.exec(block[1]);
-    return hex ? hex[1].toUpperCase() : null;
+  const pick = (tag, fallback) => {
+    const block = new RegExp(`<(?:a:)?${tag}\\b[^>]*>([\\s\\S]*?)</(?:a:)?${tag}>`).exec(xml);
+    if (!block) return fallback;
+    const hex = /(?:lastClr|val)="([0-9A-Fa-f]{6})"/.exec(block[1]);
+    if (hex) return hex[1].toUpperCase();
+    if (/val="window"/i.test(block[1])) return 'FFFFFF';
+    if (/val="windowText"/i.test(block[1])) return '000000';
+    return fallback;
   };
   const order = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
-  const found = order.map(pick);
-  if (found.every(Boolean)) THEME = found;
+  THEME = order.map((tag, i) => pick(tag, DEFAULT_THEME[i]));
 }
 
 /** Excel's tint works on lightness in the HLS colour model. */
-function applyTint(hex, tint) {
-  if (!tint) return '#' + hex;
+function applyTint(hex, tint, lumMod = 1, lumOff = 0) {
+  if (!tint && lumMod === 1 && lumOff === 0) return '#' + hex;
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -37,7 +43,8 @@ function applyTint(hex, tint) {
     h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h /= 6;
   }
-  l = tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint;
+  if (lumMod !== 1 || lumOff !== 0) l = Math.min(1, Math.max(0, l * lumMod + lumOff));
+  if (tint) l = Math.min(1, Math.max(0, tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint));
   const hue = (p, q, t) => {
     if (t < 0) t += 1;
     if (t > 1) t -= 1;
@@ -62,6 +69,421 @@ function colorOf(color) {
   if (color.theme !== undefined) return applyTint(THEME[color.theme] || '000000', color.tint || 0);
   if (color.indexed !== undefined) return '#' + (INDEXED[color.indexed] || '000000');
   return null;
+}
+
+/* --------------------------------------------------------------- zip xml -- */
+
+/** Extracts XML and .rels text files from an .xlsx archive using native deflate-raw decompression. */
+async function readZipXml(buffer) {
+  const map = new Map();
+  try {
+    if (typeof DecompressionStream === 'undefined') return map;
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return map;
+    const count = view.getUint16(eocd + 10, true);
+    let cd = view.getUint32(eocd + 16, true);
+    const decoder = new TextDecoder('utf-8');
+    for (let i = 0; i < count && cd + 46 <= bytes.length; i++) {
+      if (view.getUint32(cd, true) !== 0x02014b50) break;
+      const method = view.getUint16(cd + 10, true);
+      const compSize = view.getUint32(cd + 20, true);
+      const nameLen = view.getUint16(cd + 28, true);
+      const extraLen = view.getUint16(cd + 30, true);
+      const commentLen = view.getUint16(cd + 32, true);
+      const localOff = view.getUint32(cd + 42, true);
+      const name = decoder.decode(bytes.subarray(cd + 46, cd + 46 + nameLen));
+      cd += 46 + nameLen + extraLen + commentLen;
+      if (!/\.(xml|rels)$/i.test(name)) continue;
+      if (localOff + 30 > bytes.length || view.getUint32(localOff, true) !== 0x04034b50) continue;
+      const lName = view.getUint16(localOff + 26, true);
+      const lExtra = view.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lName + lExtra;
+      const slice = bytes.subarray(dataStart, dataStart + compSize);
+      if (method === 0) {
+        map.set(name, decoder.decode(slice));
+      } else if (method === 8) {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(slice);
+        writer.close();
+        const text = await new Response(ds.readable).text();
+        map.set(name, text);
+      }
+    }
+  } catch {
+    // if raw zip inspection fails, ExcelJS model still works on its own
+  }
+  return map;
+}
+
+function normalizeZipPath(baseDir, target) {
+  if (!target) return '';
+  if (target.startsWith('/')) return target.slice(1);
+  const parts = (baseDir ? baseDir + '/' + target : target).split('/');
+  const out = [];
+  for (const p of parts) {
+    if (!p || p === '.') continue;
+    if (p === '..') out.pop();
+    else out.push(p);
+  }
+  return out.join('/');
+}
+
+function parseRels(xml) {
+  const rels = new Map();
+  if (!xml) return rels;
+  const re = /<Relationship\b[^>]*?\bId="([^"]+)"[^>]*?\bTarget="([^"]+)"|<Relationship\b[^>]*?\bTarget="([^"]+)"[^>]*?\bId="([^"]+)"/g;
+  let m;
+  while ((m = re.exec(xml))) rels.set(m[1] || m[4], m[2] || m[3]);
+  return rels;
+}
+
+/** Recovers exact fractional font sizes (e.g. 10.5pt, 7.5pt) that ExcelJS truncates to integers, plus sheet XML paths. */
+function inspectWorkbookXml(zipXml) {
+  const info = { xfFontSz: [], siRunSz: [], sheetPaths: new Map() };
+  if (!zipXml.size) return info;
+
+  const stylesXml = zipXml.get('xl/styles.xml') || '';
+  const fontSz = [];
+  const fontsBlock = /<fonts\b[^>]*>([\s\S]*?)<\/fonts>/.exec(stylesXml);
+  if (fontsBlock) {
+    const fRe = /<font\b[^>]*>([\s\S]*?)<\/font>/g;
+    let fm;
+    while ((fm = fRe.exec(fontsBlock[1]))) {
+      const sz = /<sz\b[^>]*?\bval="([0-9.]+)"/.exec(fm[1]);
+      fontSz.push(sz ? parseFloat(sz[1]) : null);
+    }
+  }
+  const xfsBlock = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml);
+  if (xfsBlock) {
+    const xfRe = /<xf\b([^>]*?)(?:\/>|>[\s\S]*?<\/xf>)/g;
+    let xm;
+    while ((xm = xfRe.exec(xfsBlock[1]))) {
+      const fid = /\bfontId="(\d+)"/.exec(xm[1]);
+      info.xfFontSz.push(fid ? fontSz[+fid[1]] ?? null : null);
+    }
+  }
+
+  const ssXml = zipXml.get('xl/sharedStrings.xml') || '';
+  if (ssXml) {
+    const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+    let sm;
+    while ((sm = siRe.exec(ssXml))) {
+      const rSizes = [];
+      const rRe = /<r\b[^>]*>([\s\S]*?)<\/r>/g;
+      let rm;
+      while ((rm = rRe.exec(sm[1]))) {
+        const rPr = /<rPr\b[^>]*>([\s\S]*?)<\/rPr>/.exec(rm[1]);
+        const sz = rPr && /<sz\b[^>]*?\bval="([0-9.]+)"/.exec(rPr[1]);
+        rSizes.push(sz ? parseFloat(sz[1]) : null);
+      }
+      info.siRunSz.push(rSizes.length ? rSizes : null);
+    }
+  }
+
+  const wbXml = zipXml.get('xl/workbook.xml') || '';
+  const wbRels = parseRels(zipXml.get('xl/_rels/workbook.xml.rels'));
+  const shRe = /<sheet\b([^>]*?)\/?>/g;
+  let shm;
+  while ((shm = shRe.exec(wbXml))) {
+    const nameMatch = /\bname="([^"]+)"/.exec(shm[1]);
+    const ridMatch = /\br:id="([^"]+)"/.exec(shm[1]);
+    if (nameMatch && ridMatch && wbRels.has(ridMatch[1])) {
+      const decodedName = nameMatch[1]
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'");
+      info.sheetPaths.set(decodedName, normalizeZipPath('xl', wbRels.get(ridMatch[1])));
+    }
+  }
+  return info;
+}
+
+function parseSheetCellSizes(sheetXml, xmlInfo) {
+  const cellSizes = new Map();
+  if (!sheetXml) return cellSizes;
+  const cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  let cm;
+  while ((cm = cRe.exec(sheetXml))) {
+    const attrs = cm[1];
+    const body = cm[2] || '';
+    const ref = /\br="([A-Z]+\d+)"/.exec(attrs);
+    if (!ref) continue;
+    const sAttr = /\bs="(\d+)"/.exec(attrs);
+    const tAttr = /\bt="([^"]+)"/.exec(attrs);
+    const xfSz = sAttr ? xmlInfo.xfFontSz[+sAttr[1]] ?? null : null;
+    let runSz = null;
+    if (tAttr && tAttr[1] === 's') {
+      const vMatch = /<v>(\d+)<\/v>/.exec(body);
+      if (vMatch) runSz = xmlInfo.siRunSz[+vMatch[1]] || null;
+    }
+    if ((xfSz && xfSz % 1 !== 0) || (runSz && runSz.some((z) => z && z % 1 !== 0))) {
+      cellSizes.set(ref[1], { xfSz, runSz });
+    }
+  }
+  return cellSizes;
+}
+
+/* ------------------------------------------------------------- drawings -- */
+
+function childByLocal(el, local) {
+  if (!el) return null;
+  for (const ch of el.children) if (ch.localName === local) return ch;
+  return null;
+}
+
+function childrenByLocal(el, local) {
+  const out = [];
+  if (!el) return out;
+  for (const ch of el.children) if (ch.localName === local) out.push(ch);
+  return out;
+}
+
+function drawingColor(solidFillEl) {
+  if (!solidFillEl) return null;
+  let hex = null;
+  let colorEl = null;
+  const srgb = childByLocal(solidFillEl, 'srgbClr');
+  const scheme = childByLocal(solidFillEl, 'schemeClr');
+  const sys = childByLocal(solidFillEl, 'sysClr');
+  if (srgb) {
+    hex = (srgb.getAttribute('val') || '').toUpperCase();
+    colorEl = srgb;
+  } else if (scheme) {
+    const idx = THEME_INDEX[scheme.getAttribute('val')];
+    hex = THEME[idx ?? 1] || '000000';
+    colorEl = scheme;
+  } else if (sys) {
+    hex = (sys.getAttribute('lastClr') || (/window$/i.test(sys.getAttribute('val') || '') ? 'FFFFFF' : '000000')).toUpperCase();
+    colorEl = sys;
+  }
+  if (!hex || hex.length !== 6) return null;
+  const lumModEl = childByLocal(colorEl, 'lumMod');
+  const lumOffEl = childByLocal(colorEl, 'lumOff');
+  const tintEl = childByLocal(colorEl, 'tint');
+  const shadeEl = childByLocal(colorEl, 'shade');
+  const alphaEl = childByLocal(colorEl, 'alpha');
+  const lumMod = lumModEl ? +lumModEl.getAttribute('val') / 100000 : 1;
+  const lumOff = lumOffEl ? +lumOffEl.getAttribute('val') / 100000 : 0;
+  let tint = 0;
+  if (tintEl) tint = +tintEl.getAttribute('val') / 100000;
+  else if (shadeEl) tint = -(1 - +shadeEl.getAttribute('val') / 100000);
+  const resolved = applyTint(hex, tint, lumMod, lumOff);
+  if (alphaEl) {
+    const a = Math.min(1, Math.max(0, +alphaEl.getAttribute('val') / 100000));
+    if (a < 1) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(resolved.slice(i, i + 2), 16));
+      return `rgba(${r},${g},${b},${+a.toFixed(3)})`;
+    }
+  }
+  return resolved;
+}
+
+function parseDrawingText(txBody) {
+  if (!txBody) return null;
+  const EMU = 9525;
+  const bodyPr = childByLocal(txBody, 'bodyPr');
+  const numAttr = (el, name, def) => (el && el.hasAttribute(name) ? +el.getAttribute(name) : def);
+  const insets = {
+    l: numAttr(bodyPr, 'lIns', 91440) / EMU,
+    r: numAttr(bodyPr, 'rIns', 91440) / EMU,
+    t: numAttr(bodyPr, 'tIns', 45720) / EMU,
+    b: numAttr(bodyPr, 'bIns', 45720) / EMU,
+  };
+  const anchor = bodyPr?.getAttribute('anchor') || 't';
+  const v = anchor === 'ctr' ? 'middle' : anchor === 'b' ? 'bottom' : 'top';
+  const paras = [];
+  for (const p of childrenByLocal(txBody, 'p')) {
+    const pPr = childByLocal(p, 'pPr');
+    const algn = pPr?.getAttribute('algn') || 'l';
+    const h = algn === 'ctr' ? 'center' : algn === 'r' ? 'right' : 'left';
+    const defRPr = childByLocal(pPr, 'defRPr');
+    const rawRuns = [];
+    for (const ch of p.children) {
+      if (ch.localName === 'r') {
+        const rPr = childByLocal(ch, 'rPr') || defRPr;
+        const tEl = childByLocal(ch, 't');
+        const text = tEl ? tEl.textContent || '' : '';
+        if (!text) continue;
+        const latin = childByLocal(rPr, 'latin') || childByLocal(rPr, 'cs');
+        const szAttr = rPr?.getAttribute('sz');
+        const f = {
+          name: latin?.getAttribute('typeface') || 'Calibri',
+          sz: szAttr ? +szAttr / 100 : 10,
+          b: rPr?.getAttribute('b') === '1' || rPr?.getAttribute('b') === 'true',
+          i: rPr?.getAttribute('i') === '1' || rPr?.getAttribute('i') === 'true',
+          u: !!rPr?.getAttribute('u') && rPr.getAttribute('u') !== 'none',
+          s: !!rPr?.getAttribute('strike') && rPr.getAttribute('strike') !== 'noStrike',
+          color: drawingColor(childByLocal(rPr, 'solidFill')) || '#000000',
+        };
+        const prev = rawRuns[rawRuns.length - 1];
+        if (prev && prev.f.name === f.name && prev.f.sz === f.sz && prev.f.b === f.b && prev.f.i === f.i && prev.f.color === f.color) {
+          prev.t += text;
+        } else {
+          rawRuns.push({ t: text, f });
+        }
+      } else if (ch.localName === 'br') {
+        paras.push({ h, runs: rawRuns.splice(0) });
+      }
+    }
+    if (rawRuns.length) paras.push({ h, runs: rawRuns });
+  }
+  return paras.length ? { insets, v, paras } : null;
+}
+
+function parseShapeNode(sp, mapRect) {
+  const EMU = 9525;
+  const spPr = childByLocal(sp, 'spPr');
+  if (!spPr) return null;
+  const xfrm = childByLocal(spPr, 'xfrm');
+  const off = childByLocal(xfrm, 'off');
+  const ext = childByLocal(xfrm, 'ext');
+  const box = off && ext ? mapRect(+off.getAttribute('x') || 0, +off.getAttribute('y') || 0, +ext.getAttribute('cx') || 0, +ext.getAttribute('cy') || 0) : mapRect(0, 0, 1, 1, true);
+  const flipH = xfrm?.getAttribute('flipH') === '1';
+  const flipV = xfrm?.getAttribute('flipV') === '1';
+
+  const noFill = childByLocal(spPr, 'noFill');
+  const fill = noFill ? null : drawingColor(childByLocal(spPr, 'solidFill'));
+  const ln = childByLocal(spPr, 'ln');
+  const lnNoFill = childByLocal(ln, 'noFill');
+  const strokeColor = ln && !lnNoFill ? drawingColor(childByLocal(ln, 'solidFill')) : null;
+  const strokeWidth = ln ? Math.max(0.75, (+ln.getAttribute('w') || EMU) / EMU) : 1;
+
+  let paths = null;
+  let prst = null;
+  const custGeom = childByLocal(spPr, 'custGeom');
+  const prstGeom = childByLocal(spPr, 'prstGeom');
+  if (custGeom) {
+    const pathLst = childByLocal(custGeom, 'pathLst');
+    paths = [];
+    for (const p of childrenByLocal(pathLst, 'path')) {
+      const pw = +p.getAttribute('w') || 1;
+      const ph = +p.getAttribute('h') || 1;
+      const cmds = [];
+      for (const cmd of p.children) {
+        const pts = childrenByLocal(cmd, 'pt').map((pt) => [(+pt.getAttribute('x') || 0) / pw, (+pt.getAttribute('y') || 0) / ph]);
+        if (cmd.localName === 'moveTo' && pts[0]) cmds.push(['M', ...pts[0]]);
+        else if (cmd.localName === 'lnTo' && pts[0]) cmds.push(['L', ...pts[0]]);
+        else if (cmd.localName === 'cubicBezTo' && pts.length >= 3) cmds.push(['C', ...pts[0], ...pts[1], ...pts[2]]);
+        else if (cmd.localName === 'quadBezTo' && pts.length >= 2) cmds.push(['Q', ...pts[0], ...pts[1]]);
+        else if (cmd.localName === 'close') cmds.push(['Z']);
+      }
+      if (cmds.length) paths.push(cmds);
+    }
+  } else if (prstGeom) {
+    prst = prstGeom.getAttribute('prst') || 'rect';
+  }
+
+  const text = parseDrawingText(childByLocal(sp, 'txBody'));
+  if (!fill && !strokeColor && !text) return null;
+  return { ...box, flipH, flipV, fill, stroke: strokeColor ? { color: strokeColor, w: strokeWidth } : null, paths, prst, text };
+}
+
+function collectShapes(container, mapRect, out) {
+  for (const ch of container.children) {
+    if (ch.localName === 'sp') {
+      const item = parseShapeNode(ch, mapRect);
+      if (item) out.push(item);
+    } else if (ch.localName === 'grpSp') {
+      const grpSpPr = childByLocal(ch, 'grpSpPr');
+      const xfrm = childByLocal(grpSpPr, 'xfrm');
+      const off = childByLocal(xfrm, 'off');
+      const ext = childByLocal(xfrm, 'ext');
+      const chOff = childByLocal(xfrm, 'chOff');
+      const chExt = childByLocal(xfrm, 'chExt');
+      if (!off || !ext || !chOff || !chExt) continue;
+      const parentBox = mapRect(+off.getAttribute('x') || 0, +off.getAttribute('y') || 0, +ext.getAttribute('cx') || 0, +ext.getAttribute('cy') || 0);
+      const cox = +chOff.getAttribute('x') || 0;
+      const coy = +chOff.getAttribute('y') || 0;
+      const cwx = +chExt.getAttribute('cx') || 1;
+      const cwy = +chExt.getAttribute('cy') || 1;
+      const subMap = (x, y, w, h, full) => {
+        if (full) return parentBox;
+        return {
+          rx: parentBox.rx + ((x - cox) / cwx) * parentBox.rw,
+          ry: parentBox.ry + ((y - coy) / cwy) * parentBox.rh,
+          rw: (w / cwx) * parentBox.rw,
+          rh: (h / cwy) * parentBox.rh,
+        };
+      };
+      collectShapes(ch, subMap, out);
+    }
+  }
+}
+
+function parseSheetShapes(drawingXml, sheet) {
+  if (!drawingXml || typeof DOMParser === 'undefined') return [];
+  const EMU = 9525;
+  const doc = new DOMParser().parseFromString(drawingXml, 'application/xml');
+  const root = doc.documentElement;
+  if (!root) return [];
+  const anchors = [];
+  const parsePt = (el) => ({
+    col: (+(childByLocal(el, 'col')?.textContent || 0)) - sheet.offC,
+    dx: (+(childByLocal(el, 'colOff')?.textContent || 0)) / EMU,
+    row: (+(childByLocal(el, 'row')?.textContent || 0)) - sheet.offR,
+    dy: (+(childByLocal(el, 'rowOff')?.textContent || 0)) / EMU,
+  });
+
+  for (const anc of root.children) {
+    const kind = anc.localName;
+    if (kind !== 'oneCellAnchor' && kind !== 'twoCellAnchor' && kind !== 'absoluteAnchor') continue;
+    let anchorInfo = null;
+    let baseW = 0;
+    let baseH = 0;
+    if (kind === 'oneCellAnchor') {
+      const from = childByLocal(anc, 'from');
+      const ext = childByLocal(anc, 'ext');
+      if (!from || !ext) continue;
+      baseW = (+ext.getAttribute('cx') || 0);
+      baseH = (+ext.getAttribute('cy') || 0);
+      anchorInfo = { kind: 'one', tl: parsePt(from), w: baseW / EMU, h: baseH / EMU };
+    } else if (kind === 'twoCellAnchor') {
+      const from = childByLocal(anc, 'from');
+      const to = childByLocal(anc, 'to');
+      if (!from || !to) continue;
+      anchorInfo = { kind: 'two', tl: parsePt(from), br: parsePt(to) };
+    } else if (kind === 'absoluteAnchor') {
+      const pos = childByLocal(anc, 'pos');
+      const ext = childByLocal(anc, 'ext');
+      if (!pos || !ext) continue;
+      baseW = (+ext.getAttribute('cx') || 0);
+      baseH = (+ext.getAttribute('cy') || 0);
+      anchorInfo = { kind: 'abs', x: (+pos.getAttribute('x') || 0) / EMU, y: (+pos.getAttribute('y') || 0) / EMU, w: baseW / EMU, h: baseH / EMU };
+    }
+    const items = [];
+    let anchorSpBox = null;
+    const topMap = (x, y, w, h, full) => {
+      if (full || (!baseW && !baseH)) return { rx: 0, ry: 0, rw: 1, rh: 1 };
+      if (!anchorSpBox) anchorSpBox = { x, y, w: w || baseW, h: h || baseH };
+      return { rx: 0, ry: 0, rw: 1, rh: 1 };
+    };
+    for (const ch of anc.children) {
+      if (ch.localName === 'sp') {
+        const item = parseShapeNode(ch, topMap);
+        if (item) items.push(item);
+      } else if (ch.localName === 'grpSp') {
+        const grpSpPr = childByLocal(ch, 'grpSpPr');
+        const xfrm = childByLocal(grpSpPr, 'xfrm');
+        const chOff = childByLocal(xfrm, 'chOff');
+        const chExt = childByLocal(xfrm, 'chExt');
+        const cox = +(chOff?.getAttribute('x') || 0);
+        const coy = +(chOff?.getAttribute('y') || 0);
+        const cwx = +(chExt?.getAttribute('cx') || baseW || 1);
+        const cwy = +(chExt?.getAttribute('cy') || baseH || 1);
+        collectShapes(ch, (x, y, w, h, full) => (full ? { rx: 0, ry: 0, rw: 1, rh: 1 } : { rx: (x - cox) / cwx, ry: (y - coy) / cwy, rw: w / cwx, rh: h / cwy }), items);
+      }
+    }
+    if (items.length) anchors.push({ ...anchorInfo, items });
+  }
+  return anchors;
 }
 
 /* ------------------------------------------------------------ number formats -- */
@@ -207,70 +629,223 @@ function formatValue(value, format) {
   return formatNumberPattern(number, section, implicitMinus);
 }
 
-function displayText(cell) {
+function rawCellValue(cell) {
   let value = cell.value;
   if (value && typeof value === 'object' && !(value instanceof Date) && 'result' in value) value = value.result;
-  if (value === null || value === undefined) return { text: '', num: false };
-  if (value instanceof Date) return { text: formatValue(value, cell.numFmt), num: true };
-  if (typeof value === 'number') return { text: formatValue(value, cell.numFmt), num: true };
-  if (typeof value === 'boolean') return { text: value ? 'TRUE' : 'FALSE', num: false };
+  return value;
+}
+
+function displayText(cell) {
+  const value = rawCellValue(cell);
+  if (value === null || value === undefined) return { text: '', num: false, raw: null };
+  if (value instanceof Date) return { text: formatValue(value, cell.numFmt), num: true, raw: value.getTime() / 86400000 + 25569 };
+  if (typeof value === 'number') return { text: formatValue(value, cell.numFmt), num: true, raw: value };
+  if (typeof value === 'boolean') return { text: value ? 'TRUE' : 'FALSE', num: false, raw: value };
   if (typeof value === 'object') {
-    if (value.richText) return { text: value.richText.map((r) => r.text).join(''), num: false, runs: value.richText };
-    if (value.text !== undefined) return { text: String(value.text?.richText ? value.text.richText.map((r) => r.text).join('') : value.text), num: false };
-    if (value.error) return { text: value.error, num: false };
-    return { text: '', num: false };
+    if (value.richText) return { text: value.richText.map((r) => r.text).join(''), num: false, runs: value.richText, raw: null };
+    if (value.text !== undefined) {
+      if (value.text && typeof value.text === 'object' && value.text.richText) {
+        return { text: value.text.richText.map((r) => r.text).join(''), num: false, runs: value.text.richText, raw: null };
+      }
+      return { text: String(value.text), num: false, raw: null };
+    }
+    if (value.error) return { text: value.error, num: false, raw: null };
+    return { text: '', num: false, raw: null };
   }
-  return { text: String(value), num: false };
+  return { text: String(value), num: false, raw: value };
 }
 
 /* --------------------------------------------------------------- styles -- */
 
-function styleOf(cell) {
+function edgeOf(b) {
+  if (!b || !b.style) return null;
+  return { w: BORDER_WIDTH[b.style] || 1, dash: BORDER_DASH[b.style] || null, dbl: b.style === 'double', color: colorOf(b.color) || '#000000' };
+}
+
+function fillColorOf(fill) {
+  if (!fill) return null;
+  if (fill.type === 'pattern' && fill.pattern !== 'none') return colorOf(fill.fgColor) || colorOf(fill.bgColor);
+  if (fill.type === 'gradient' && fill.stops?.length) return colorOf(fill.stops[0].color);
+  return null;
+}
+
+function styleOf(cell, exactSz) {
   const font = cell.font || {};
-  const fill = cell.fill;
   const align = cell.alignment || {};
   const border = cell.border || {};
-  const edge = (side) => {
-    const b = border[side];
-    if (!b || !b.style) return null;
-    return { w: BORDER_WIDTH[b.style] || 1, dash: BORDER_DASH[b.style] || null, dbl: b.style === 'double', color: colorOf(b.color) || '#000000' };
-  };
   return {
     f: {
       name: font.name || 'Calibri',
-      sz: font.size || 11,
+      sz: exactSz || font.size || 11,
       b: !!font.bold,
       i: !!font.italic,
       u: !!font.underline,
       s: !!font.strike,
+      vert: font.vertAlign || null,
       color: colorOf(font.color) || '#000000',
     },
-    fill: fill && fill.type === 'pattern' && fill.pattern !== 'none' ? colorOf(fill.pattern === 'solid' ? fill.fgColor : fill.fgColor) : null,
+    fill: fillColorOf(cell.fill),
     h: align.horizontal || 'general',
     v: align.vertical || 'bottom',
     wrap: !!align.wrapText,
     shrink: !!align.shrinkToFit,
     rot: align.textRotation === 'vertical' ? 255 : Number(align.textRotation) || 0,
     indent: align.indent || 0,
-    bd: { t: edge('top'), r: edge('right'), b: edge('bottom'), l: edge('left') },
+    bd: { t: edgeOf(border.top), r: edgeOf(border.right), b: edgeOf(border.bottom), l: edgeOf(border.left) },
   };
 }
 
-/** The font of one piece of a rich-text cell; a piece that names no font uses the cell's own. */
-function runFont(base, font) {
-  if (!font) return base;
+/** The font of one piece of a rich-text cell; properties omitted by the run inherit from the cell's own font. */
+function runFont(base, font, exactRunSz) {
+  if (!font) return exactRunSz ? { ...base, sz: exactRunSz } : base;
   return {
     name: font.name || base.name,
-    sz: font.size || base.sz,
-    b: !!font.bold,
-    i: !!font.italic,
-    u: !!font.underline,
-    s: !!font.strike,
+    sz: exactRunSz || font.size || base.sz,
+    b: font.bold ?? base.b,
+    i: font.italic ?? base.i,
+    u: font.underline !== undefined ? !!font.underline : base.u,
+    s: font.strike ?? base.s,
+    vert: font.vertAlign || base.vert || null,
     color: colorOf(font.color) || base.color,
   };
 }
 
 const hasBorder = (s) => s.bd.t || s.bd.r || s.bd.b || s.bd.l;
+
+/* ---------------------------------------------- conditional formatting -- */
+
+function parseCellOrRange(ref) {
+  const clean = ref.replace(/\$/g, '');
+  if (clean.includes(':')) return parseRange(clean);
+  const m = /^([A-Z]+)(\d+)$/.exec(clean);
+  if (!m) return null;
+  const col = [...m[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const row = +m[2] - 1;
+  return { c1: col, r1: row, c2: col, r2: row };
+}
+
+function unquoteFormula(expr) {
+  if (expr === undefined || expr === null) return null;
+  const s = String(expr).trim();
+  if (/^".*"$/.test(s)) return s.slice(1, -1).replace(/""/g, '"');
+  const num = Number(s);
+  return Number.isNaN(num) ? s : num;
+}
+
+function extractRuleText(rule) {
+  if (rule.text !== undefined) return String(rule.text);
+  const f = String(rule.formulae?.[0] || '');
+  const m = /(?:SEARCH|FIND|LEFT|RIGHT)\(\s*"([^"]*)"/i.exec(f) || /"([^"]*)"/.exec(f);
+  return m ? m[1] : '';
+}
+
+function matchesCfRule(rule, cell, dupSet) {
+  const text = cell?.t || '';
+  const low = text.toLowerCase();
+  const numVal = typeof cell?.raw === 'number' ? cell.raw : cell?.num ? Number(text) : NaN;
+  switch (rule.type) {
+    case 'containsBlanks': return text.trim() === '';
+    case 'notContainsBlanks': return text.trim() !== '';
+    case 'containsText': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.includes(q); }
+    case 'notContainsText': { const q = extractRuleText(rule).toLowerCase(); return !q || !low.includes(q); }
+    case 'beginsWith': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.startsWith(q); }
+    case 'endsWith': { const q = extractRuleText(rule).toLowerCase(); return !!q && low.endsWith(q); }
+    case 'duplicateValues': return dupSet ? dupSet.has(low) : false;
+    case 'uniqueValues': return dupSet ? !dupSet.has(low) && text !== '' : false;
+    case 'cellIs': {
+      const a = unquoteFormula(rule.formulae?.[0]);
+      const b = unquoteFormula(rule.formulae?.[1]);
+      const useNum = typeof a === 'number' && !Number.isNaN(numVal);
+      const lhs = useNum ? numVal : low;
+      const rhs1 = useNum ? a : String(a ?? '').toLowerCase();
+      const rhs2 = typeof b === 'number' && useNum ? b : String(b ?? '').toLowerCase();
+      switch (rule.operator) {
+        case 'equal': return lhs === rhs1;
+        case 'notEqual': return lhs !== rhs1;
+        case 'greaterThan': return lhs > rhs1;
+        case 'lessThan': return lhs < rhs1;
+        case 'greaterThanOrEqual': return lhs >= rhs1;
+        case 'lessThanOrEqual': return lhs <= rhs1;
+        case 'between': return lhs >= Math.min(rhs1, rhs2) && lhs <= Math.max(rhs1, rhs2);
+        case 'notBetween': return lhs < Math.min(rhs1, rhs2) || lhs > Math.max(rhs1, rhs2);
+        default: return false;
+      }
+    }
+    default: return false;
+  }
+}
+
+function applyDxfStyle(cell, dxf) {
+  if (!dxf) return;
+  const fill = fillColorOf(dxf.fill);
+  if (fill) cell.fill = fill;
+  if (dxf.font) {
+    const patchFont = (f) => ({
+      ...f,
+      b: dxf.font.bold ?? f.b,
+      i: dxf.font.italic ?? f.i,
+      u: dxf.font.underline !== undefined ? !!dxf.font.underline : f.u,
+      s: dxf.font.strike ?? f.s,
+      color: colorOf(dxf.font.color) || f.color,
+    });
+    cell.f = patchFont(cell.f);
+    if (cell.runs) cell.runs = cell.runs.map((r) => ({ ...r, f: patchFont(r.f) }));
+  }
+  if (dxf.border) {
+    for (const [k, side] of [['t', 'top'], ['r', 'right'], ['b', 'bottom'], ['l', 'left']]) {
+      const e = edgeOf(dxf.border[side]);
+      if (e) cell.bd[k] = e;
+    }
+  }
+}
+
+function applyConditionalFormatting(ws, rowsData, maxR, maxC) {
+  const cfs = ws.conditionalFormattings;
+  if (!cfs || !cfs.length) return { maxR, maxC };
+  const entries = [];
+  for (const cf of cfs) {
+    const ranges = String(cf.ref || '').split(/\s+/).map(parseCellOrRange).filter(Boolean);
+    for (const rule of cf.rules || []) {
+      if (rule.style) entries.push({ ranges, rule, priority: rule.priority ?? 9999 });
+    }
+  }
+  entries.sort((a, b) => a.priority - b.priority);
+  if (!entries.length) return { maxR, maxC };
+
+  const stopped = new Set();
+  for (const { ranges, rule } of entries) {
+    let dupSet = null;
+    if (rule.type === 'duplicateValues' || rule.type === 'uniqueValues') {
+      const counts = new Map();
+      for (const rg of ranges) {
+        for (let r = rg.r1; r <= Math.min(rg.r2, maxR); r++) {
+          for (let c = rg.c1; c <= Math.min(rg.c2, maxC); c++) {
+            const val = (rowsData[r]?.[c]?.t || '').toLowerCase();
+            if (val) counts.set(val, (counts.get(val) || 0) + 1);
+          }
+        }
+      }
+      dupSet = new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+    }
+    for (const rg of ranges) {
+      const rEnd = Math.min(rg.r2, Math.max(maxR, 0));
+      const cEnd = Math.min(rg.c2, Math.max(maxC, 0));
+      for (let r = rg.r1; r <= rEnd; r++) {
+        for (let c = rg.c1; c <= cEnd; c++) {
+          const key = `${r},${c}`;
+          if (stopped.has(key)) continue;
+          const cell = rowsData[r]?.[c];
+          if (!cell) continue;
+          if (matchesCfRule(rule, cell, dupSet)) {
+            applyDxfStyle(cell, rule.style);
+            if (rule.stopIfTrue) stopped.add(key);
+          }
+        }
+      }
+    }
+  }
+  return { maxR, maxC };
+}
 
 /* ---------------------------------------------------------------- xlsx -- */
 
@@ -281,15 +856,16 @@ function parseRange(ref) {
   return { c1: col(m[1]) - 1, r1: +m[2] - 1, c2: col(m[3]) - 1, r2: +m[4] - 1 };
 }
 
-function fromWorksheet(ws) {
+function fromWorksheet(ws, sheetXml, xmlInfo) {
   const rtl = !!(ws.views && ws.views[0] && ws.views[0].rightToLeft);
+  const cellSizes = parseSheetCellSizes(sheetXml, xmlInfo);
   const rowsData = [];
   const rowHeights = [];
   const hiddenRows = new Set();
   let maxR = -1;
   let maxC = -1;
 
-  ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+  ws.eachRow({ includeEmpty: true }, (row, rowNumber) => {
     const r = rowNumber - 1;
     if (row.hidden) hiddenRows.add(r);
     if (row.height) rowHeights[r] = (row.height * 4) / 3;
@@ -297,16 +873,23 @@ function fromWorksheet(ws) {
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
       const c = colNumber - 1;
       const isSlave = cell.master && cell.master !== cell;
-      const { text, num, runs } = isSlave ? { text: '', num: false } : displayText(cell);
-      const style = styleOf(cell);
+      const { text, num, runs, raw } = isSlave ? { text: '', num: false, raw: null } : displayText(cell);
+      const szOverride = cellSizes.get(cell.address);
+      const style = styleOf(cell, szOverride?.xfSz);
+      if (runs && runs.length >= 1) {
+        const mapped = runs.map((run, idx) => ({ t: run.text, f: runFont(style.f, run.font, szOverride?.runSz?.[idx]) }));
+        style.f = mapped[0].f;
+        if (mapped.length > 1 || mapped[0].f.vert) style.runs = mapped;
+      }
       if (!text && !style.fill && !hasBorder(style)) return;
-      cells[c] = { t: text, num, ...style };
-      if (runs && runs.length > 1) cells[c].runs = runs.map((run) => ({ t: run.text, f: runFont(style.f, run.font) }));
+      cells[c] = { t: text, num, raw, ...style };
       if (r > maxR) maxR = r;
       if (c > maxC) maxC = c;
     });
     rowsData[r] = cells;
   });
+
+  applyConditionalFormatting(ws, rowsData, maxR, maxC);
 
   const merges = (ws.model.merges || []).map(parseRange).filter(Boolean);
   for (const m of merges) {
@@ -327,7 +910,7 @@ function fromWorksheet(ws) {
     rows[r] = rowsData[r] || [];
     rowH[r] = hiddenRows.has(r) ? 0 : rowHeights[r] || null;
   }
-  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
+  const sheet = { name: ws.name, rtl, nR: maxR + 1, nC: maxC + 1, colW, rowH, rows, merges, defaultRowH: ((ws.properties?.defaultRowHeight || 15) * 4) / 3, defaultColW: Math.round(defaultColWidth * 7 + 5), images: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
 
   // print area: only that part of the sheet is printed, as in Excel
   const setup = ws.pageSetup || {};
@@ -370,8 +953,8 @@ function cropSheet(sheet, a) {
   sheet.offC = a.c1;
 }
 
-/** Pictures placed on the sheet. They are decoded here so drawing stays synchronous. */
-async function attachImages(sheet, ws, workbook) {
+/** Pictures and vector shapes placed on the sheet. */
+async function attachDrawings(sheet, ws, workbook, sheetPath, zipXml) {
   const EMU = 9525;
   for (const item of ws.getImages ? ws.getImages() : []) {
     try {
@@ -383,6 +966,22 @@ async function attachImages(sheet, ws, workbook) {
       sheet.images.push({ bitmap, tl: at(tl), br: br ? at(br) : null, w: ext ? ext.width : bitmap.width, h: ext ? ext.height : bitmap.height });
     } catch {
       // an unreadable picture is skipped
+    }
+  }
+
+  if (sheetPath && zipXml.size) {
+    const sheetXml = zipXml.get(sheetPath) || '';
+    const drMatch = /<drawing\b[^>]*?\br:id="([^"]+)"/.exec(sheetXml);
+    if (drMatch) {
+      const slash = sheetPath.lastIndexOf('/');
+      const dir = slash >= 0 ? sheetPath.slice(0, slash) : '';
+      const file = slash >= 0 ? sheetPath.slice(slash + 1) : sheetPath;
+      const rels = parseRels(zipXml.get(`${dir}/_rels/${file}.rels`));
+      const target = rels.get(drMatch[1]);
+      if (target) {
+        const drawingXml = zipXml.get(normalizeZipPath(dir, target));
+        sheet.shapes = parseSheetShapes(drawingXml, sheet);
+      }
     }
   }
 }
@@ -414,17 +1013,18 @@ function parseCsv(text) {
 }
 
 function fromCsv(text, name) {
+  THEME = [...DEFAULT_THEME];
   const data = parseCsv(text.replace(/^﻿/, ''));
   const nR = data.length;
   const nC = Math.max(0, ...data.map((r) => r.length));
   if (!nR || !nC) return null;
-  const base = { f: { name: 'Calibri', sz: 11, b: false, i: false, u: false, s: false, color: '#000000' }, fill: null, h: 'general', v: 'bottom', wrap: false, indent: 0, bd: { t: null, r: null, b: null, l: null } };
+  const base = { f: { name: 'Calibri', sz: 11, b: false, i: false, u: false, s: false, vert: null, color: '#000000' }, fill: null, h: 'general', v: 'bottom', wrap: false, indent: 0, bd: { t: null, r: null, b: null, l: null } };
   const colW = Array.from({ length: nC }, (_, c) => {
     const longest = Math.max(...data.map((r) => (r[c] || '').length), 4);
     return Math.min(60, Math.max(8, longest)) * 7 + 10;
   });
   const rows = data.map((r) => r.map((t) => ({ t, num: /^-?[\d.,]+%?$/.test(t.trim()) && t.trim() !== '', ...base })));
-  return { name, rtl: false, nR, nC, colW, rowH: Array(nR).fill(null), rows, merges: [], defaultRowH: 20, defaultColW: 70, images: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
+  return { name, rtl: false, nR, nC, colW, rowH: Array(nR).fill(null), rows, merges: [], defaultRowH: 20, defaultColW: 70, images: [], shapes: [], titles: null, breaks: new Set(), offR: 0, offC: 0 };
 }
 
 /* -------------------------------------------------------------- public -- */
@@ -437,18 +1037,22 @@ export async function readWorkbook(file) {
     return { name: baseName, sheets: sheet ? [sheet] : [] };
   }
   if (!/\.(xlsx|xlsm)$/.test(lower)) throw new Error('format');
+  const buffer = await file.arrayBuffer();
+  const zipXml = await readZipXml(buffer);
+  const xmlInfo = inspectWorkbookXml(zipXml);
   const workbook = new window.ExcelJS.Workbook();
-  await workbook.xlsx.load(await file.arrayBuffer());
-  loadTheme(workbook);
+  await workbook.xlsx.load(buffer);
+  loadTheme(workbook, zipXml);
   const sheets = [];
   const pending = [];
   workbook.eachSheet((ws) => {
     if (ws.state && ws.state !== 'visible') return;
-    const sheet = fromWorksheet(ws);
-    if (sheet) pending.push([sheet, ws]);
+    const sheetPath = xmlInfo.sheetPaths.get(ws.name);
+    const sheet = fromWorksheet(ws, sheetPath ? zipXml.get(sheetPath) : null, xmlInfo);
+    if (sheet) pending.push([sheet, ws, sheetPath]);
   });
-  for (const [sheet, ws] of pending) {
-    await attachImages(sheet, ws, workbook);
+  for (const [sheet, ws, sheetPath] of pending) {
+    await attachDrawings(sheet, ws, workbook, sheetPath, zipXml);
     sheets.push(sheet);
   }
   return { name: baseName, sheets };
