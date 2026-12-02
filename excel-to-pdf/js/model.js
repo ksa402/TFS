@@ -930,7 +930,7 @@ function fromWorksheet(ws, sheetXml, xmlInfo) {
   const area = areaText && !areaText.includes(',') ? parseRange(areaText.replace(/\$/g, '')) : null;
   sheet.hasPrintArea = !!area;
   if (area && READ_OPTIONS.printArea) cropSheet(sheet, area);
-  else trimEmptyEdges(sheet);
+  trimEmptyEdges(sheet);
 
   // rows repeated at the top of every page (print titles) and manual page breaks
   const titles = /^\$?(\d+):\$?(\d+)$/.exec(String(setup.printTitlesRow || ''));
@@ -976,8 +976,8 @@ function cropSheet(sheet, a) {
   sheet.rows = rows;
   sheet.nR = rows.length;
   sheet.nC = sheet.colW.length;
-  sheet.offR = a.r1;
-  sheet.offC = a.c1;
+  sheet.offR += a.r1;
+  sheet.offC += a.c1;
 }
 
 /**
