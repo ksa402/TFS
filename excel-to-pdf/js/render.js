@@ -66,6 +66,14 @@ function finalizeLine(ctx, segs, defaultSz, scale) {
   return { segs: merged, width, lh };
 }
 
+/** Excel shows the numbers of a right-to-left sheet with Arabic-Indic digits when it runs in Arabic or Urdu; so does this tool. */
+const INDIC_DIGITS = { ar: '٠١٢٣٤٥٦٧٨٩', ur: '۰۱۲۳۴۵۶۷۸۹' };
+function shapeDigits(cell, sheet) {
+  const digits = INDIC_DIGITS[window.TFS?.lang];
+  if (!digits || !sheet.rtl || !cell || !cell.num || !cell.t) return cell;
+  return { ...cell, t: cell.t.replace(/[0-9]/g, (d) => digits[+d]), runs: null };
+}
+
 /** Splits cell text or rich-text runs into lines, respecting explicit newlines and optional word wrapping. */
 function layoutCellLines(ctx, cell, maxWidth, scale = 1) {
   const rawRuns = cell.runs && cell.runs.length ? cell.runs : [{ t: cell.t, f: cell.f }];
@@ -507,7 +515,7 @@ function drawBlock(ctx, page, rowFrom, rowTo, yOffset, opts, snap) {
   // 3. text (both plain and rich-text cells, with wrapping, vertical alignment and multi-line support)
   const emptyAt = (r, c) => c >= c0 && c < c1 && (!sheet.rows[r][c]?.t && !sheet.slaves.has(`${r},${c}`) && !sheet.mergeMaster.has(`${r},${c}`));
   for (const q of [...plain, ...merged]) {
-    const cell = q.cell;
+    const cell = shapeDigits(q.cell, sheet);
     if (!cell || !cell.t) continue;
     const isMerge = !!q.m;
     if (isMerge && (q.m.r1 < rowFrom || q.m.c1 < c0)) continue;
