@@ -173,19 +173,62 @@ async function encodePage(canvas, format) {
   return { data: new Uint8Array(await new Response(stream).arrayBuffer()), filter: 'FlateDecode' };
 }
 
-async function convert(it, opts) {
-  const dpi = it.dpi ? parseInt(it.dpi, 10) : opts.dpi;
-  const started = performance.now();
-  it.state = 'working'; it.done = 0; it.blob = null;
-  render();
+const PARALLEL_SUPPORTED = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof CompressionStream !== 'undefined';
+let parallelWorks = PARALLEL_SUPPORTED;
 
+/** How many workers to use: most of the processor cores, fewer for huge files (each worker holds a copy). */
+function workerCount(file, pages) {
+  let n = Math.max(1, (navigator.hardwareConcurrency || 4) - 1);
+  const size = file.size / 1048576;
+  if (size > 300) n = Math.min(n, 2);
+  else if (size > 100) n = Math.min(n, 3);
+  else if (size > 40) n = Math.min(n, 5);
+  return Math.max(1, Math.min(n, 10, pages));
+}
+
+/** Renders the pages on several workers at once. Resolves with the encoded pages, in order. */
+function renderParallel(it, opts, dpi) {
+  const count = workerCount(it.file, it.pages);
+  const workers = [];
+  const results = new Array(it.pages);
+  let next = 1;
+  let finished = 0;
+  let over = false;
+  const stop = () => workers.forEach((w) => { try { w.postMessage({ type: 'close' }); } catch { /* already gone */ } setTimeout(() => w.terminate(), 100); });
+  return new Promise((resolve, reject) => {
+    const fail = (err) => { if (over) return; over = true; stop(); reject(err); };
+    const feed = (w) => {
+      if (cancelled) return fail(Object.assign(new Error('cancelled'), { cancelled: true }));
+      if (next <= it.pages) w.postMessage({ type: 'page', n: next++, dpi, format: opts.format, maxSide: MAX_SIDE, maxPixels: MAX_PIXELS });
+    };
+    for (let i = 0; i < count; i++) {
+      let w;
+      try { w = new Worker(new URL('./page-worker.js', import.meta.url), { type: 'module' }); } catch (err) { return fail(err); }
+      workers.push(w);
+      w.onerror = () => fail(new Error('worker'));
+      w.onmessage = (event) => {
+        const m = event.data;
+        if (m.type === 'opened') feed(w);
+        else if (m.type === 'error') fail(new Error(m.message));
+        else if (m.type === 'page') {
+          results[m.n - 1] = m;
+          it.done = ++finished;
+          updateProgress(it);
+          if (finished === it.pages) { over = true; stop(); resolve(results); } else feed(w);
+        }
+      };
+      w.postMessage({ type: 'open', blob: it.file });
+    }
+  });
+}
+
+async function renderSerial(it, opts, dpi, builder) {
   const doc = await pdfjsLib.getDocument({ data: await it.file.arrayBuffer() }).promise;
-  const builder = new PdfBuilder();
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: opts.format === 'png' });
   try {
     for (let n = 1; n <= doc.numPages; n++) {
-      if (cancelled) { it.state = 'cancelled'; return; }
+      if (cancelled) return false;
       const page = await doc.getPage(n);
       const base = page.getViewport({ scale: 1 });
       let scale = dpi / 72;
@@ -202,17 +245,42 @@ async function convert(it, opts) {
       it.done = n;
       updateProgress(it);
     }
-    it.state = 'merging';
-    updateProgress(it);
-    it.blob = builder.build();
-    const seconds = (performance.now() - started) / 1000;
-    it.seconds = seconds.toFixed(1);
-    it.rate = (it.pages / Math.max(seconds, 0.001)).toFixed(1);
-    it.state = 'done';
+    return true;
   } finally {
     canvas.width = canvas.height = 0;
     doc.destroy();
   }
+}
+
+async function convert(it, opts) {
+  const dpi = it.dpi ? parseInt(it.dpi, 10) : opts.dpi;
+  const started = performance.now();
+  it.state = 'working'; it.done = 0; it.blob = null;
+  render();
+
+  const builder = new PdfBuilder();
+  let rendered = false;
+  if (parallelWorks) {
+    try {
+      const pages = await renderParallel(it, opts, dpi);
+      for (const m of pages) builder.addPage(m.data, m.w, m.h, m.ptW, m.ptH, m.filter);
+      rendered = true;
+    } catch (err) {
+      if (err.cancelled) { it.state = 'cancelled'; return; }
+      console.warn('Multi-core rendering failed, using the main thread instead.', err);
+      parallelWorks = false;
+      it.done = 0;
+    }
+  }
+  if (!rendered && !(await renderSerial(it, opts, dpi, builder))) { it.state = 'cancelled'; return; }
+
+  it.state = 'merging';
+  updateProgress(it);
+  it.blob = builder.build();
+  const seconds = (performance.now() - started) / 1000;
+  it.seconds = seconds.toFixed(1);
+  it.rate = (it.pages / Math.max(seconds, 0.001)).toFixed(1);
+  it.state = 'done';
 }
 
 async function startAll() {
