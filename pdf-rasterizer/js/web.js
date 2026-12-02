@@ -195,7 +195,7 @@ async function convert(it, opts) {
       canvas.height = Math.max(1, Math.round(viewport.height));
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      await page.render({ canvasContext: ctx, viewport, intent: 'print' }).promise; // 'print' avoids requestAnimationFrame, so it keeps running in a background tab
       page.cleanup();
       const { data, filter } = await encodePage(canvas, opts.format);
       builder.addPage(data, canvas.width, canvas.height, base.width, base.height, filter);

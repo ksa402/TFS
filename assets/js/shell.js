@@ -148,10 +148,25 @@
       <button class="foot__theme icon-btn" type="button" title="${TFS.t('theme')}" aria-label="${TFS.t('theme')}" aria-pressed="${dark}">
         <svg class="icon" viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
       </button>`;
+    buildBack(isHome);
     foot.querySelector('select').addEventListener('change', (e) => TFS.setLang(e.target.value));
     foot.querySelector('.foot__theme').addEventListener('click', () => {
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
     });
+  }
+
+  /* A visible way back to the home page, at the top of every page except the home page. */
+  function buildBack(isHome) {
+    let back = document.querySelector('.topback');
+    if (isHome) { if (back) back.remove(); return; }
+    if (!back) {
+      back = document.createElement('a');
+      back.className = 'btn btn--sm topback';
+      back.href = ROOT;
+      const page = document.querySelector('.page');
+      if (page) page.prepend(back); else document.body.prepend(back);
+    }
+    back.innerHTML = `<svg class="icon icon--flip" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${TFS.t('home')}</span>`;
   }
 
   function start() {
