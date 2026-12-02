@@ -1,0 +1,14 @@
+/* PDF Rasterizer (web): rules of this tool only. The shared design is in assets/css/base.css. */
+
+.rz-settings { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .rz-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.rz-file { display: grid; gap: var(--space-2) var(--space-3); grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.rz-file__name { font-weight: 600; overflow-wrap: anywhere; }
+.rz-file__meta { color: var(--text-3); font-size: .82rem; }
+.rz-file__tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+.rz-file__tools .select { min-height: 36px; padding-block: 0; font-size: .85rem; width: auto; }
+.rz-file__status { grid-column: 1 / -1; font-size: .85rem; color: var(--text-2); }
+.rz-file--done { border-color: var(--accent); }
+.rz-file--error .rz-file__status { color: var(--danger); }
+.rz-file .progress { grid-column: 1 / -1; }

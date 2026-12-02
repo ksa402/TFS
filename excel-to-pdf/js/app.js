@@ -1,6 +1,6 @@
 import { readWorkbook } from './model.js';
 import { planSheet, drawPage, measureSheet } from './render.js';
-import { PdfBuilder } from './pdf.js';
+import { PdfBuilder } from '../../assets/js/pdf-writer.js';
 
 const $ = (id) => document.getElementById(id);
 const MM_TO_PT = 72 / 25.4;

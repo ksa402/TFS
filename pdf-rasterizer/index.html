@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PDF Rasterizer · TFS</title>
+  <meta name="description" content="">
+  <link rel="icon" href="../assets/img/icon.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="web.css">
+  <script src="../assets/js/shell.js"></script>
+  <script src="../assets/locales/pdf-rasterizer.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script type="module" src="js/web.js"></script>
+</head>
+<body>
+  <main class="page page--wide">
+    <h1 class="page-title" data-i18n="heroTitle"></h1>
+    <p class="muted small" data-i18n="heroText"></p>
+
+    <section class="card stack">
+      <h2 class="heading" data-i18n="settings"></h2>
+      <div class="rz-settings">
+        <div class="field">
+          <label class="field__label" for="dpi" data-i18n="dpiLabel"></label>
+          <select class="select" id="dpi"></select>
+          <input class="input" type="number" id="dpi-custom" min="30" max="1200" step="1" value="200" hidden>
+          <span class="field__hint" data-i18n="dpiHelp"></span>
+        </div>
+        <div class="field">
+          <span class="field__label" data-i18n="formatLabel"></span>
+          <div class="segmented" role="radiogroup">
+            <label class="segmented__option"><input type="radio" name="format" value="jpeg" checked><span>JPEG</span></label>
+            <label class="segmented__option"><input type="radio" name="format" value="png"><span>PNG</span></label>
+          </div>
+          <span class="field__hint" data-i18n="formatHelp"></span>
+        </div>
+      </div>
+    </section>
+
+    <label class="dropzone" id="dropzone" tabindex="0">
+      <svg class="icon icon--lg"><use href="../assets/img/icons.svg#image"/></svg>
+      <span class="dropzone__title" data-i18n="dropTitle"></span>
+      <span class="dropzone__hint" data-i18n="dropText"></span>
+      <input type="file" id="file-input" accept=".pdf,application/pdf" multiple hidden>
+    </label>
+    <p class="notice notice--danger" id="error" role="alert" hidden></p>
+
+    <section class="stack" id="workspace" hidden>
+      <div class="row row--between row--wrap">
+        <span class="muted small" id="summary"></span>
+        <div class="btn-group">
+          <button class="btn btn--primary" type="button" id="start" data-i18n="startAll"></button>
+          <button class="btn btn--tonal" type="button" id="zip" data-i18n="downloadZip" hidden></button>
+          <button class="btn btn--danger" type="button" id="cancel" data-i18n="cancel" hidden></button>
+          <button class="btn" type="button" id="clear" data-i18n="clear"></button>
+        </div>
+      </div>
+      <div class="stack" id="files"></div>
+    </section>
+  </main>
+</body>
+</html>

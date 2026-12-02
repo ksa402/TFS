@@ -1,4 +1,7 @@
-/** Minimal PDF writer: one JPEG image per page, page size in points. No dependencies. */
+/**
+ * Minimal PDF writer: one full-page image per page, page size in points. No dependencies.
+ * Images are either JPEG data (DCTDecode) or zlib-compressed raw RGB (FlateDecode, lossless).
+ */
 
 const encoder = new TextEncoder();
 
@@ -7,9 +10,9 @@ export class PdfBuilder {
     this.pages = [];
   }
 
-  /** @param {Uint8Array} jpeg  @param {number} px  image size in pixels  @param {number} wPt  page size in points */
-  addPage(jpeg, widthPx, heightPx, widthPt, heightPt) {
-    this.pages.push({ jpeg, widthPx, heightPx, widthPt, heightPt });
+  /** @param {Uint8Array} data  image bytes  @param {'DCTDecode'|'FlateDecode'} filter  how `data` is encoded */
+  addPage(data, widthPx, heightPx, widthPt, heightPt, filter = 'DCTDecode') {
+    this.pages.push({ jpeg: data, widthPx, heightPx, widthPt, heightPt, filter });
   }
 
   build() {
@@ -38,7 +41,7 @@ export class PdfBuilder {
       object(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.widthPt.toFixed(2)} ${page.heightPt.toFixed(2)}] /Resources << /XObject << /Im0 ${pageId + 2} 0 R >> >> /Contents ${pageId + 1} 0 R >>`);
       object(pageId + 1, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
       offsets[pageId + 2] = length;
-      push(`${pageId + 2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.widthPx} /Height ${page.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);
+      push(`${pageId + 2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.widthPx} /Height ${page.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /${page.filter} /Length ${page.jpeg.length} >>\nstream\n`);
       push(page.jpeg);
       push('\nendstream\nendobj\n');
     });

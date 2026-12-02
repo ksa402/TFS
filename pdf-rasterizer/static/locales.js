@@ -1,5 +1,6 @@
 TFS.add({
   en: {
+    pageProgress: 'Page {n} of {total}', unreadable: 'Could not open {name}. It may be damaged or protected.', downloadOne: 'Download', convertedName: 'flattened', clearDone: 'Clear',
     pageTitle: 'PDF Rasterizer', pageDescription: 'Turn large PDF files into flat, print-safe PDFs. Runs on your computer.',
     heroTitle: 'Flatten large PDF files, fast', heroText: 'Every page is turned into a sharp image and put back together as a new PDF. Fonts cannot break and nothing overlaps when printing.',
     cpu: 'Using {n} processor cores', cpuChecking: 'Checking the processor…',
@@ -17,6 +18,7 @@ TFS.add({
     e_no_files: 'No files were chosen.', e_empty_list: 'The file list is empty.', e_no_valid_pdf: 'No valid PDF files were found.', e_job_missing: 'That job was not found.', e_file_missing: 'The file is not available or was deleted.', e_nothing_done: 'There are no finished files to download.',
   },
   ar: {
+    pageProgress: 'صفحة {n} من {total}', unreadable: 'تعذر فتح {name}. قد يكون تالفًا أو محميًا.', downloadOne: 'تحميل', convertedName: 'مسطّح', clearDone: 'مسح',
     pageTitle: 'محوّل PDF إلى صور', pageDescription: 'حوّل ملفات PDF الكبيرة إلى ملفات مسطّحة آمنة للطباعة. يعمل على جهازك.',
     heroTitle: 'تسطيح ملفات PDF الكبيرة بسرعة', heroText: 'تُحوَّل كل صفحة إلى صورة واضحة ثم تُجمَّع في ملف PDF جديد. لا تتأثر الخطوط ولا يحدث تداخل عند الطباعة.',
     cpu: 'يستخدم {n} أنوية من المعالج', cpuChecking: 'جارٍ فحص المعالج…',
@@ -34,6 +36,7 @@ TFS.add({
     e_no_files: 'لم يتم اختيار أي ملفات.', e_empty_list: 'قائمة الملفات فارغة.', e_no_valid_pdf: 'لم يتم العثور على ملفات PDF صالحة.', e_job_missing: 'لم يتم العثور على المهمة.', e_file_missing: 'الملف غير متوفر أو تم حذفه.', e_nothing_done: 'لا توجد ملفات مكتملة للتحميل.',
   },
   hi: {
+    pageProgress: 'पन्ना {n} / {total}', unreadable: '{name} खुल नहीं सकी। हो सकता है वह ख़राब या सुरक्षित हो।', downloadOne: 'डाउनलोड', convertedName: 'समतल', clearDone: 'साफ़ करें',
     pageTitle: 'PDF रास्टराइज़र', pageDescription: 'बड़ी PDF फ़ाइलों को प्रिंट के लिए सुरक्षित, समतल PDF में बदलें। आपके कंप्यूटर पर चलता है।',
     heroTitle: 'बड़ी PDF फ़ाइलों को तेज़ी से समतल करें', heroText: 'हर पन्ना साफ़ तस्वीर बनकर नई PDF में जुड़ जाता है। फ़ॉन्ट नहीं बिगड़ते और प्रिंट में कुछ नहीं टकराता।',
     cpu: 'प्रोसेसर के {n} कोर इस्तेमाल हो रहे हैं', cpuChecking: 'प्रोसेसर जाँचा जा रहा है…',
@@ -51,6 +54,7 @@ TFS.add({
     e_no_files: 'कोई फ़ाइल नहीं चुनी गई।', e_empty_list: 'फ़ाइल सूची ख़ाली है।', e_no_valid_pdf: 'कोई सही PDF फ़ाइल नहीं मिली।', e_job_missing: 'यह काम नहीं मिला।', e_file_missing: 'फ़ाइल उपलब्ध नहीं है या हटा दी गई।', e_nothing_done: 'डाउनलोड के लिए कोई पूरी फ़ाइल नहीं है।',
   },
   bn: {
+    pageProgress: 'পাতা {n} / {total}', unreadable: '{name} খোলা যায়নি। এটি নষ্ট বা সুরক্ষিত হতে পারে।', downloadOne: 'ডাউনলোড', convertedName: 'সমতল', clearDone: 'মুছুন',
     pageTitle: 'PDF র‍্যাস্টারাইজার', pageDescription: 'বড় PDF ফাইলকে প্রিন্টের জন্য নিরাপদ, সমতল PDF-এ বদলান। আপনার কম্পিউটারে চলে।',
     heroTitle: 'বড় PDF ফাইল দ্রুত সমতল করুন', heroText: 'প্রতিটি পাতা স্পষ্ট ছবি হয়ে নতুন PDF-এ জোড়া লাগে। ফন্ট নষ্ট হয় না এবং প্রিন্টে কিছু মিশে যায় না।',
     cpu: 'প্রসেসরের {n}টি কোর ব্যবহার হচ্ছে', cpuChecking: 'প্রসেসর দেখা হচ্ছে…',
@@ -68,6 +72,7 @@ TFS.add({
     e_no_files: 'কোনো ফাইল বাছা হয়নি।', e_empty_list: 'ফাইলের তালিকা খালি।', e_no_valid_pdf: 'কোনো সঠিক PDF ফাইল পাওয়া যায়নি।', e_job_missing: 'কাজটি পাওয়া যায়নি।', e_file_missing: 'ফাইলটি নেই বা মুছে ফেলা হয়েছে।', e_nothing_done: 'ডাউনলোডের জন্য কোনো সম্পন্ন ফাইল নেই।',
   },
   ur: {
+    pageProgress: 'صفحہ {n} / {total}', unreadable: '{name} کھل نہیں سکی۔ ہو سکتا ہے وہ خراب یا محفوظ ہو۔', downloadOne: 'ڈاؤن لوڈ', convertedName: 'سپاٹ', clearDone: 'صاف کریں',
     pageTitle: 'PDF ریسٹرائزر', pageDescription: 'بڑی PDF فائلوں کو پرنٹ کے لیے محفوظ، سپاٹ PDF میں بدلیں۔ آپ کے کمپیوٹر پر چلتا ہے۔',
     heroTitle: 'بڑی PDF فائلوں کو تیزی سے سپاٹ کریں', heroText: 'ہر صفحہ صاف تصویر بن کر نئی PDF میں جڑ جاتا ہے۔ فونٹ خراب نہیں ہوتے اور پرنٹ میں کچھ آپس میں نہیں ملتا۔',
     cpu: 'پروسیسر کے {n} کور استعمال ہو رہے ہیں', cpuChecking: 'پروسیسر جانچا جا رہا ہے…',
