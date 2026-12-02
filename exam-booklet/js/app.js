@@ -33,9 +33,9 @@ const DEFAULTS = {
   program: 'chrome',
 };
 
-const settings = { ...DEFAULTS, ...storage.get(STORE, {}) };
-// These choices change what gets printed, so every visit starts from their defaults.
-for (const key of ['digits', 'frame', 'mode']) settings[key] = DEFAULTS[key];
+// Every visit starts from the default settings; nothing is remembered between visits.
+const settings = { ...DEFAULTS };
+storage.remove(STORE);
 if (!MODES[settings.mode]) settings.mode = DEFAULTS.mode;
 if (!PROGRAMS[settings.program]) settings.program = DEFAULTS.program;
 
@@ -355,7 +355,7 @@ function showGuide() {
 /* ---------------------------------------------------------------- controls -- */
 
 function save() {
-  storage.set(STORE, settings);
+  /* settings are intentionally not stored */
 }
 
 function summary() {

@@ -19,6 +19,120 @@
   let defaults = { ...DEFAULTS };
   let items = [];
   let nextId = 1;
+  let recordId = null;
+  let recordCreated = null;
+
+  /* --------------------------------------------------------------- history -- */
+
+  const HISTORY_KEY = 'tfs.priceHistory';
+  const FIELDS = ['name', 'pages', 'rate', 'sides', 'copies', 'double', 'wire', 'glue'];
+
+  function loadHistory() {
+    try {
+      const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(list) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 200)));
+    } catch {
+      /* storage is full or blocked: the work stays on screen */
+    }
+  }
+
+  const grandTotal = () => items.reduce((sum, item) => sum + price(item).total, 0);
+
+  /** Saves the current work as a record (new on the first change, the same record afterwards). */
+  function persist() {
+    if (!items.length) return;
+    const now = new Date().toISOString();
+    if (recordId === null) {
+      recordId = Date.now();
+      recordCreated = now;
+    }
+    const record = {
+      id: recordId,
+      name: $('record-name').value.trim(),
+      createdAt: recordCreated,
+      savedAt: now,
+      total: grandTotal(),
+      items: items.map((item) => Object.fromEntries(FIELDS.map((key) => [key, item[key]]))),
+    };
+    const list = loadHistory().filter((r) => r.id !== recordId);
+    list.unshift(record);
+    saveHistory(list);
+    renderHistory();
+  }
+
+  function formatDate(iso) {
+    return new Intl.DateTimeFormat(`${TFS.lang}-u-ca-gregory-nu-latn`, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  }
+
+  function renderHistory() {
+    const box = $('history');
+    box.replaceChildren();
+    const list = loadHistory();
+    $('clear-history').hidden = !list.length;
+    if (!list.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = TFS.t('historyEmpty');
+      box.append(empty);
+      return;
+    }
+    for (const record of list) {
+      const row = document.createElement('div');
+      row.className = 'calc-rec' + (record.id === recordId ? ' calc-rec--open' : '');
+      const top = document.createElement('div');
+      top.className = 'calc-rec__top';
+      const name = document.createElement('span');
+      name.className = 'calc-rec__name';
+      name.textContent = record.name || TFS.t('untitled');
+      const sum = document.createElement('span');
+      sum.className = 'calc-rec__sum';
+      sum.textContent = money(record.total || 0);
+      top.append(name, sum);
+      const meta = document.createElement('div');
+      meta.className = 'calc-rec__meta';
+      meta.textContent = [TFS.t('filesCount', { n: record.items.length }), TFS.t('savedAt', { date: formatDate(record.savedAt) })].join(' · ');
+      meta.title = formatDate(record.createdAt);
+      const actions = document.createElement('div');
+      actions.className = 'calc-rec__actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn btn--sm btn--tonal';
+      edit.textContent = record.id === recordId ? TFS.t('openNow') : TFS.t('edit');
+      edit.disabled = record.id === recordId;
+      edit.addEventListener('click', () => openRecord(record));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn--sm btn--ghost';
+      del.textContent = TFS.t('deleteRecord');
+      del.addEventListener('click', () => {
+        if (!confirm(TFS.t('confirmDeleteRecord'))) return;
+        saveHistory(loadHistory().filter((r) => r.id !== record.id));
+        if (record.id === recordId) recordId = null;
+        renderHistory();
+      });
+      actions.append(edit, del);
+      row.append(top, meta, actions);
+      box.append(row);
+    }
+  }
+
+  function openRecord(record) {
+    recordId = record.id;
+    recordCreated = record.createdAt;
+    $('record-name').value = record.name || '';
+    items = record.items.map((item) => ({ ...DEFAULTS, ...item, id: nextId++ }));
+    renderAll();
+    renderHistory();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   /** Digits typed in Arabic, Urdu, Hindi or Bengali become plain digits. */
   function plainDigits(text) {
@@ -185,13 +299,14 @@
     remove.addEventListener('click', () => {
       items = items.filter((i) => i !== item);
       renderAll();
+      persist();
     });
     head.append(name, remove);
 
     const pages = numberField(TFS.t('pages'), item.pages, (value) => {
       if (value !== null) {
         item.pages = value;
-        update();
+        changed();
       }
     });
 
@@ -212,15 +327,18 @@
       total.value.textContent = money(p.total);
       updateGrand();
     }
+    const changed = () => {
+      update();
+      persist();
+    };
 
-    card.append(head, pages, ...optionFields(item, update), results);
-    item.update = update;
+    card.append(head, pages, ...optionFields(item, changed), results);
     update();
     return card;
   }
 
   function updateGrand() {
-    $('grand').textContent = money(items.reduce((sum, item) => sum + price(item).total, 0));
+    $('grand').textContent = money(grandTotal());
   }
 
   function renderAll() {
@@ -244,6 +362,7 @@
   function addItem(pages, name) {
     items.push({ id: nextId++, name, pages, ...defaults });
     renderAll();
+    persist();
   }
 
   /* ------------------------------------------------------------ file input -- */
@@ -314,16 +433,30 @@
   $('add-manual').addEventListener('click', () => addItem(0, ''));
   $('reset').addEventListener('click', () => {
     if (items.length && !confirm(TFS.t('confirmReset'))) return;
+    // the work so far stays in the history; this starts a fresh one
     items = [];
+    recordId = null;
+    $('record-name').value = '';
     renderAll();
+    renderHistory();
   });
   $('apply-all').addEventListener('click', () => {
     for (const item of items) Object.assign(item, defaults);
     renderAll();
+    persist();
+  });
+
+  $('record-name').addEventListener('input', persist);
+  $('clear-history').addEventListener('click', () => {
+    if (!confirm(TFS.t('confirmClearHistory'))) return;
+    saveHistory([]);
+    recordId = null;
+    renderHistory();
   });
 
   TFS.onLang(() => {
     renderDefaults();
     renderAll();
+    renderHistory();
   });
 })();

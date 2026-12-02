@@ -1,0 +1,17 @@
+/* Excel to PDF: rules of this tool only. The shared design is in assets/css/base.css. */
+
+.xl-layout { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .xl-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .xl-side { position: sticky; top: var(--space-4); } }
+
+.xl-fit { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.xl-fit:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.xl-fit input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
+.xl-fit b { display: block; font-size: .98rem; }
+.xl-fit span { display: block; color: var(--text-2); font-size: .85rem; }
+
+.xl-checks { display: flex; flex-direction: column; gap: var(--space-2); }
+.xl-sheet { display: flex; align-items: center; gap: var(--space-3); }
+.xl-sheet small { color: var(--text-3); margin-inline-start: auto; }
+
+.xl-preview { display: grid; place-items: center; padding: var(--space-3); background: var(--surface-3); border-radius: var(--radius); min-height: 200px; }
+.xl-preview canvas { max-width: 100%; height: auto; background: #fff; box-shadow: var(--shadow); }

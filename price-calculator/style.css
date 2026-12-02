@@ -1,6 +1,6 @@
 /* Print price calculator: rules of this tool only. The shared design is in assets/css/base.css. */
 
-.page--calc { max-width: 720px; }
+.page--calc { max-width: 1120px; }
 
 .calc-defaults summary { cursor: pointer; padding-block: var(--space-1); }
 .calc-defaults[open] summary { margin-bottom: var(--space-3); }
@@ -12,7 +12,10 @@
 .calc-grid .input { direction: ltr; text-align: start; }
 [dir="rtl"] .calc-grid .input { text-align: right; }
 
-.calc-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.calc-checks { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: calc(var(--space-2) * -1); }
+.calc-checks .check { display: flex; width: 100%; min-height: 46px; padding: var(--space-2) var(--space-4); font-size: 1rem; font-weight: 500; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.calc-checks .check:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.calc-checks .check input { width: 20px; height: 20px; }
 
 .calc-file { display: flex; flex-direction: column; gap: var(--space-4); }
 .calc-file__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -25,7 +28,36 @@
 .calc-results .stat { padding: var(--space-3) var(--space-2); }
 .calc-results .stat__value { font-size: 1.15rem; }
 
-.page--calc { padding-bottom: 120px; }
-.calc-total { position: sticky; bottom: var(--space-3); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--space-3); }
+
+.calc-side { display: contents; }
+.calc-total { position: sticky; bottom: var(--space-3); order: 2; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--space-3); }
 .calc-total__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-weight: 600; }
 .calc-total__line b { font-size: 1.6rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* Two halves: the total on the physical left, always in view; everything else beside it. */
+.calc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); direction: ltr; }
+.calc-layout > * { direction: ltr; }
+[dir="rtl"] .calc-layout > * { direction: rtl; }
+.calc-main { order: 1; }
+.page--calc { padding-bottom: 120px; }
+@media (min-width: 900px) {
+  .page--calc { padding-bottom: var(--space-8); }
+  .calc-layout { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.4fr); align-items: start; }
+  .calc-main { order: 0; }
+  .calc-total__line b { font-size: 2.4rem; }
+}
+
+.calc-history { order: 3; }
+.calc-history .subheading { margin: 0; }
+.calc-rec { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.calc-rec--open { border-color: var(--accent); background: var(--accent-soft); }
+.calc-rec__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.calc-rec__name { font-weight: 700; overflow-wrap: anywhere; }
+.calc-rec__sum { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.calc-rec__meta { color: var(--text-3); font-size: .8rem; }
+.calc-rec__actions { display: flex; gap: var(--space-2); }
+@media (min-width: 900px) {
+  .calc-side { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+  .calc-total { position: static; }
+  .calc-history { order: 0; }
+}

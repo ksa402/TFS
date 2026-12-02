@@ -17,31 +17,44 @@
 </head>
 <body>
   <main class="page page--calc">
-    <h1 class="page-title" data-i18n="title"></h1>
-    <p class="muted small" data-i18n="intro"></p>
-
-    <label class="dropzone" id="dropzone" tabindex="0">
-      <svg class="icon icon--lg"><use href="../assets/img/icons.svg#file"/></svg>
-      <span class="dropzone__title" data-i18n="drop"></span>
-      <span class="dropzone__hint" data-i18n="dropHint"></span>
-      <input type="file" id="file-input" hidden multiple accept=".pdf,.docx,.pptx,image/png,image/jpeg">
-    </label>
-
-    <details class="card calc-defaults">
-      <summary class="heading" data-i18n="defaults"></summary>
-      <div class="stack" id="defaults"></div>
-      <button class="btn btn--tonal btn--block" type="button" id="apply-all" data-i18n="applyAll"></button>
-    </details>
-
-    <div class="stack" id="files" aria-live="polite"></div>
-
-    <section class="card calc-total">
-      <div class="calc-total__line"><span data-i18n="grand"></span><b id="grand">0</b></div>
-      <div class="btn-group">
-        <button class="btn" type="button" id="add-manual"><svg class="icon"><use href="../assets/img/icons.svg#plus"/></svg><span data-i18n="addManual"></span></button>
-        <button class="btn btn--danger" type="button" id="reset" data-i18n="reset"></button>
-      </div>
-    </section>
+  <div class="calc-layout">
+    <div class="calc-side">
+      <aside class="card calc-total">
+        <input class="input" id="record-name" type="text" maxlength="60" data-i18n-attr="placeholder:recordName" aria-label="record name">
+        <div class="calc-total__line"><span data-i18n="grand"></span><b id="grand">0</b></div>
+        <div class="btn-group">
+          <button class="btn" type="button" id="add-manual"><svg class="icon"><use href="../assets/img/icons.svg#plus"/></svg><span data-i18n="addManual"></span></button>
+          <button class="btn btn--danger" type="button" id="reset" data-i18n="reset"></button>
+        </div>
+      </aside>
+      <section class="card stack calc-history">
+        <div class="row row--between">
+          <h2 class="subheading" data-i18n="history"></h2>
+          <button class="btn btn--ghost btn--sm" type="button" id="clear-history" data-i18n="clearHistory"></button>
+        </div>
+        <div class="stack" id="history"></div>
+      </section>
+    </div>
+    <div class="calc-main stack stack--lg">
+      <h1 class="page-title" data-i18n="title"></h1>
+      <p class="muted small" data-i18n="intro"></p>
+  
+      <label class="dropzone" id="dropzone" tabindex="0">
+        <svg class="icon icon--lg"><use href="../assets/img/icons.svg#file"/></svg>
+        <span class="dropzone__title" data-i18n="drop"></span>
+        <span class="dropzone__hint" data-i18n="dropHint"></span>
+        <input type="file" id="file-input" hidden multiple accept=".pdf,.docx,.pptx,image/png,image/jpeg">
+      </label>
+  
+      <details class="card calc-defaults">
+        <summary class="heading" data-i18n="defaults"></summary>
+        <div class="stack" id="defaults"></div>
+        <button class="btn btn--tonal btn--block" type="button" id="apply-all" data-i18n="applyAll"></button>
+      </details>
+  
+      <div class="stack" id="files" aria-live="polite"></div>
+    </div>
+  </div>
   </main>
 </body>
 </html>

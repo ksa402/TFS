@@ -18,14 +18,13 @@ All pages share one design and are available in **Arabic, English, Hindi, Bengal
 | [Price calculator](https://ksa402.github.io/TFS/price-calculator/) | Calculate printing and copying prices |
 | [Library](https://ksa402.github.io/TFS/catalog/) | Browse and download study notes and books, with an admin page and Google Drive sync |
 | [Color inverter](https://ksa402.github.io/TFS/color-inverter/) | Invert image colors and download the results as a ZIP |
-| [Audio player](https://ksa402.github.io/TFS/audio-player/) | Add, organise and play audio files |
-| [Family Feud](https://ksa402.github.io/TFS/family-feud/) | A family quiz game for a host, two teams and a big screen |
+| [Excel to PDF](https://ksa402.github.io/TFS/excel-to-pdf/) | Turn an Excel file into a PDF: fit to width, height or one page, A4 or A3, portrait or landscape |
 
 ### Computer apps (Python, run locally)
 
 | Folder | What it is |
 | --- | --- |
-| [`excel-to-pdf/`](excel-to-pdf) | Converts Excel and CSV files to A4 PDF (Windows with Microsoft Excel) |
+| [`excel-to-pdf/app.py`](excel-to-pdf) | The older local version that uses Microsoft Excel itself (Windows) |
 | [`pdf-rasterizer/`](pdf-rasterizer) | Turns PDF pages into images and rebuilds a flat PDF |
 
 ## Project structure
@@ -42,9 +41,7 @@ TFS/
 ├── price-calculator/
 ├── catalog/            # Library of notes and books (+ admin page)
 ├── color-inverter/
-├── audio-player/
-├── family-feud/
-├── excel-to-pdf/       # Local Excel to PDF converter (Python)
+├── excel-to-pdf/       # Excel to PDF (web page; app.py is the older local version)
 ├── pdf-rasterizer/     # Local PDF rasterizer (Python)
 ├── tools/, list-main/, exam-print/   # Redirect pages for old addresses
 └── README.md
