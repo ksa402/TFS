@@ -1,0 +1,31 @@
+/* Print price calculator: rules of this tool only. The shared design is in assets/css/base.css. */
+
+.page--calc { max-width: 720px; }
+
+.calc-defaults summary { cursor: pointer; padding-block: var(--space-1); }
+.calc-defaults[open] summary { margin-bottom: var(--space-3); }
+
+.calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 480px) { .calc-grid { grid-template-columns: minmax(0, 1fr); } }
+.calc-grid .field__label { font-size: .85rem; }
+.calc-grid .input, .calc-grid .select { min-height: 42px; }
+.calc-grid .input { direction: ltr; text-align: start; }
+[dir="rtl"] .calc-grid .input { text-align: right; }
+
+.calc-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+
+.calc-file { display: flex; flex-direction: column; gap: var(--space-4); }
+.calc-file__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.calc-file__name { display: flex; flex-direction: column; min-width: 0; }
+.calc-file__name b { font-size: .95rem; }
+.calc-file__name small { color: var(--text-3); overflow-wrap: anywhere; }
+
+.calc-results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+@media (max-width: 480px) { .calc-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.calc-results .stat { padding: var(--space-3) var(--space-2); }
+.calc-results .stat__value { font-size: 1.15rem; }
+
+.page--calc { padding-bottom: 120px; }
+.calc-total { position: sticky; bottom: var(--space-3); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--space-3); }
+.calc-total__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-weight: 600; }
+.calc-total__line b { font-size: 1.6rem; color: var(--accent); font-variant-numeric: tabular-nums; }

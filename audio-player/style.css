@@ -1,0 +1,37 @@
+/* Audio player: rules of this tool only. The shared design is in assets/css/base.css. */
+
+.page--audio { max-width: 720px; }
+.accent { color: var(--accent); font-weight: 600; }
+
+.player__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.player__title { font-size: 1.15rem; }
+.player__controls { display: flex; align-items: center; gap: var(--space-4); }
+.player__play { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+.player__bar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.player__bar input[type="range"] { width: 100%; accent-color: var(--accent); }
+.player__times { display: flex; justify-content: space-between; font-size: .8rem; color: var(--text-3); }
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.track:hover { border-color: var(--border-strong); }
+.track--active { border-color: var(--accent); background: var(--accent-soft); }
+.track--note { border-style: dashed; }
+.track--dragging { opacity: .45; }
+.track--above { box-shadow: 0 -3px 0 var(--accent); }
+.track--below { box-shadow: 0 3px 0 var(--accent); }
+.track__grip { flex: none; color: var(--text-3); cursor: grab; padding: var(--space-2); user-select: none; touch-action: none; }
+.track__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.track__info b { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: .98rem; overflow-wrap: anywhere; }
+.track__info span, .track__info small { color: var(--text-2); font-size: .85rem; overflow-wrap: anywhere; }
+.track__info small { color: var(--text-3); font-size: .75rem; }
+.track__time { flex: none; font-size: .82rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.track__actions { flex: none; display: flex; gap: 2px; }

@@ -1,10 +1,12 @@
 # TFS: Tools for Print Shops
 
-Browser tools and small local apps for copy and print centres: preparing documents, pricing jobs, and publishing a catalog of study materials.
+Browser tools and small local apps for copy and print centres: preparing documents, pricing jobs, and publishing a library of study materials.
 
 **Live site:** https://ksa402.github.io/TFS/
 
-> **بالعربية:** مجموعة أدوات لمراكز النسخ والطباعة: تجهيز الملفات، وحساب أسعار الطباعة، ومنصة لعرض المذكرات والكتب.
+> **بالعربية:** مجموعة أدوات لمراكز النسخ والطباعة: تجهيز الملفات، وحساب أسعار الطباعة، ومكتبة للمذكرات والكتب.
+
+All pages share one design and are available in **Arabic, English, Hindi, Bengali and Urdu**. The language and the light or dark theme are chosen from the footer of each page and remembered in the browser.
 
 ## What is inside
 
@@ -12,41 +14,52 @@ Browser tools and small local apps for copy and print centres: preparing documen
 
 | Tool | What it does |
 | --- | --- |
-| [Free cutter](https://ksa402.github.io/TFS/tools/free-cutter.html) | Cut a free-form shape out of an image |
-| [Invert colors](https://ksa402.github.io/TFS/tools/invert-colors.html) | Invert image colors and download the results as a ZIP |
-| [Booklet maker](https://ksa402.github.io/TFS/tools/exams-a4-to-a3.html) | Arrange A4 exam pages into an A3 booklet |
-| [Print price calculator](https://ksa402.github.io/TFS/tools/print-price-calculator.html) | Calculate printing and copying prices |
-| [Audio player](https://ksa402.github.io/TFS/tools/audio-player.html) | Add, organise and play audio files |
+| [Exam booklet](https://ksa402.github.io/TFS/exam-booklet/) | Turn a 3 or 4 page exam PDF into a folded A3 booklet, with page numbers, copies and print settings |
+| [Price calculator](https://ksa402.github.io/TFS/price-calculator/) | Calculate printing and copying prices |
+| [Library](https://ksa402.github.io/TFS/catalog/) | Browse and download study notes and books, with an admin page and Google Drive sync |
+| [Color inverter](https://ksa402.github.io/TFS/color-inverter/) | Invert image colors and download the results as a ZIP |
+| [Audio player](https://ksa402.github.io/TFS/audio-player/) | Add, organise and play audio files |
+| [Family Feud](https://ksa402.github.io/TFS/family-feud/) | A family quiz game for a host, two teams and a big screen |
 
-### Apps
+### Computer apps (Python, run locally)
 
-| Folder | What it is | Details |
-| --- | --- | --- |
-| [`exam-print/`](exam-print) | Browser tool: a 3 or 4 page exam PDF to a folded A3 booklet, with page numbers, edge frame, copies and print settings | [README](exam-print/README.md) |
-| [`catalog/`](catalog) | Catalog of study materials and books with an admin page and Google Drive sync | [README](catalog/README.md) |
-| [`excel-to-pdf/`](excel-to-pdf) | Local Flask app that converts Excel and CSV files to A4 PDF (Windows with Microsoft Excel) | [README](excel-to-pdf/README.md) |
-| [`pdf-rasterizer/`](pdf-rasterizer) | Local Flask app that turns PDF pages into images and rebuilds the PDF | [README](pdf-rasterizer/README.md) |
-| [`family-feud/`](family-feud) | Arabic Family Feud party game that runs in the browser | [README](family-feud/README.md) |
+| Folder | What it is |
+| --- | --- |
+| [`excel-to-pdf/`](excel-to-pdf) | Converts Excel and CSV files to A4 PDF (Windows with Microsoft Excel) |
+| [`pdf-rasterizer/`](pdf-rasterizer) | Turns PDF pages into images and rebuilds a flat PDF |
 
 ## Project structure
 
 ```text
 TFS/
-├── index.html        # Home page (GitHub Pages entry point)
-├── assets/           # Site icon
-├── tools/            # Stand-alone web tools
-├── exam-print/       # Exam print preparation (booklet, numbering, print settings)
-├── catalog/          # Study materials catalog
-├── excel-to-pdf/     # Local Excel to PDF converter (Python)
-├── pdf-rasterizer/   # Local PDF rasterizer (Python)
-├── family-feud/      # Browser game
-└── list-main/        # Redirects from the old catalog address
+├── index.html          # Home page (GitHub Pages entry point)
+├── assets/
+│   ├── css/base.css    # Shared design: colors, type, components
+│   ├── js/shell.js     # Shared language, theme and footer
+│   ├── locales/        # Translations, one file per page
+│   └── img/            # Icons
+├── exam-booklet/       # Exam booklet maker (see its README)
+├── price-calculator/
+├── catalog/            # Library of notes and books (+ admin page)
+├── color-inverter/
+├── audio-player/
+├── family-feud/
+├── excel-to-pdf/       # Local Excel to PDF converter (Python)
+├── pdf-rasterizer/     # Local PDF rasterizer (Python)
+├── tools/, list-main/, exam-print/   # Redirect pages for old addresses
+└── README.md
 ```
 
-Some pages were renamed. Small redirect pages remain at the old addresses so saved links keep working.
+Pages were renamed to match what they do. Small redirect pages stay at the old addresses so saved links keep working.
+
+## Adding a language or a page
+
+- Each page loads `assets/js/shell.js` and its own `assets/locales/<page>.js`. Strings are added with `TFS.add({ en: {...}, ar: {...}, hi: {...}, bn: {...}, ur: {...} })`.
+- In HTML, `data-i18n="key"` translates text and `data-i18n-attr="placeholder:key"` translates attributes. In scripts, use `TFS.t('key', { name: value })` and redraw inside `TFS.onLang(...)`.
+- Translations were written for clarity and are worth a review by native speakers.
 
 ## Running locally
 
-- **Web tools and catalog:** serve the folder with any static server, for example `python -m http.server`, then open the address it prints.
+- **Web tools:** serve the folder with any static server, for example `python -m http.server`, then open the address it prints.
 - **Excel to PDF:** double-click `excel-to-pdf/run.bat`.
 - **PDF rasterizer:** run `pip install -r pdf-rasterizer/requirements.txt`, then `pdf-rasterizer/run.bat`.

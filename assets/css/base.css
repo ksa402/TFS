@@ -1,10 +1,10 @@
-/* Exam print tool: base components, then the page's own rules. */
+/* TFS shared design: tokens, reset and components used by every page. */
 
 /* -----------------------------------------------------------------------------
    Tokens
    -------------------------------------------------------------------------- */
 :root {
-  --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font: "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", "Nirmala UI", Tahoma, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 
   --radius-sm: 8px;
@@ -22,7 +22,6 @@
 
   --page-narrow: 560px;
   --page-wide: 1080px;
-  --topbar-h: 56px;
 
   --ease: cubic-bezier(.2, .7, .2, 1);
   --dur: 160ms;
@@ -252,7 +251,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
    Forms
    -------------------------------------------------------------------------- */
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field__label { font-size: 1.2rem; font-weight: 600; color: var(--text-2); }
+.field__label { font-size: .9rem; font-weight: 600; color: var(--text-2); }
 .field__hint { font-size: .8rem; color: var(--text-3); }
 .field__error { font-size: .8rem; color: var(--danger); }
 
@@ -559,94 +558,24 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .site-footer { text-align: center; font-size: .78rem; color: var(--text-3); line-height: 1.8; padding-top: var(--space-4); }
 
-
-/* Exam print preparation (pages/exam-print.js). */
-
-.exam-page { max-width: 760px; }
-.exam-editor { display: flex; flex-direction: column; gap: var(--space-4); }
-
-.exam-status { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
-
-/* Six places for the page number, laid out like the page itself (right to left). */
-.exam-positions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.exam-positions .segmented__option span { min-height: 44px; }
-
-.exam-start { max-width: 140px; }
-.exam-range { width: 100%; accent-color: var(--accent); }
-
-/* Previews */
-.exam-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
-.exam-grid--sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 520px) {
-  .exam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .exam-grid--sheets { grid-template-columns: minmax(0, 1fr); }
-}
-.exam-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.exam-figure figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .82rem; color: var(--text-2); text-align: center; }
-/* Paper stays white in both themes. */
-.exam-thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--border-strong); border-radius: 4px; background: #fff; box-shadow: var(--shadow-sm); overflow: hidden; cursor: zoom-in; }
-.exam-thumb canvas { width: 100%; height: auto; }
-/* The enlarged page: beside the mouse, or in a screen-sized dialog. */
-.exam-large canvas { display: block; margin: 0 auto; width: 100%; height: auto; background: #fff; }
-.exam-hover { position: fixed; z-index: 90; pointer-events: none; overflow: hidden; background: #fff; border: 2px solid var(--accent); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
-.dialog.exam-viewer { width: min(96vw, 1500px); max-height: 96dvh; }
-.exam-viewer .dialog__body { display: block; padding: var(--space-2); overflow: auto; direction: ltr; }
-.exam-viewer .exam-large { cursor: zoom-in; }
-.exam-viewer .exam-large canvas { width: auto; max-width: 100%; max-height: calc(96dvh - 90px); }
-.exam-viewer .exam-large--full { cursor: zoom-out; }
-.exam-viewer .exam-large--full canvas { max-width: none; max-height: none; }
-
-.exam-booklet { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-4); }
-.exam-booklet__page { width: 130px; }
-.exam-booklet__spread { display: grid; grid-template-columns: repeat(2, 130px); }
-.exam-booklet__spread .exam-thumb { border-radius: 0; }
-.exam-booklet__spread .exam-thumb:first-child { border-left-style: dashed; }
-.exam-booklet[dir="ltr"] .exam-booklet__spread .exam-thumb:first-child { border-left-style: solid; border-right-style: dashed; }
-@media (max-width: 420px) {
-  .exam-booklet__page { width: 110px; }
-  .exam-booklet__spread { grid-template-columns: repeat(2, 110px); }
-}
-
-/* The four output modes */
-.exam-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.exam-mode { position: relative; }
-.exam-mode input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.exam-mode span {
+/* -----------------------------------------------------------------------------
+   Page footer: the only chrome a page has (home link, language, theme)
+   -------------------------------------------------------------------------- */
+.foot {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  min-height: 68px;
-  height: 100%;
-  padding: var(--space-2);
-  border: 2px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  text-align: center;
-  line-height: 1.4;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
-.exam-mode span b { font-size: 1rem; }
-.exam-mode span small { font-size: .78rem; color: var(--text-3); }
-.exam-mode input:checked + span { border-color: var(--accent); background: var(--accent-soft); }
-.exam-mode input:checked + span b { color: var(--accent); }
-.exam-mode input:focus-visible + span { box-shadow: var(--focus); }
-
-/* Copies */
-.exam-copies { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
-.exam-copies .btn { width: 56px; min-height: 56px; }
-.exam-copies .input { max-width: 120px; }
-
-.exam-download { min-height: 56px; font-size: 1.1rem; }
-
-/* Print settings guide */
-.exam-settings { display: flex; flex-direction: column; }
-.exam-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px var(--space-3); padding: 10px 0; border-top: 1px dashed var(--border); font-size: .9rem; }
-.exam-setting:first-child { border-top: 0; }
-.exam-setting__what { display: flex; flex-direction: column; align-items: flex-start; color: var(--text-2); }
-.exam-setting__what small { font-size: .76rem; color: var(--text-3); }
-.exam-setting__value { align-self: center; text-align: left; }
-.exam-setting__note { grid-column: 1 / -1; font-size: .78rem; color: var(--text-3); }
-.exam-shot { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.exam-shot img { display: block; margin-inline: auto; height: auto; max-width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.exam-shot figcaption { font-size: .8rem; color: var(--text-3); text-align: center; }
-.exam-checks { display: flex; flex-direction: column; gap: 4px; padding-inline-start: 18px; list-style: disc; }
+.foot__home { font-size: .9rem; font-weight: 600; color: var(--accent); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+.foot__home:hover { background: var(--accent-soft); }
+.foot__lang .select { min-height: 40px; width: auto; min-width: 130px; font-size: .9rem; }
+.foot__theme .moon { display: none; }
+.foot__theme[aria-pressed="true"] .sun { display: none; }
+.foot__theme[aria-pressed="true"] .moon { display: block; }
+.select { background-position: right 12px center; }
+[dir="rtl"] .select { background-position: left 12px center; }

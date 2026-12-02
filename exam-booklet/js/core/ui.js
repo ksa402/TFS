@@ -37,7 +37,7 @@ export function createDialog({ title, body = [], footer = [], wide = false, onCl
       'header',
       { class: 'dialog__header' },
       h('h2', { class: 'dialog__title' }, title),
-      h('button', { class: 'icon-btn icon-btn--sm', type: 'button', 'aria-label': 'إغلاق', onclick: () => dialog.close() }, icon('x')),
+      h('button', { class: 'icon-btn icon-btn--sm', type: 'button', 'aria-label': TFS.t('close'), onclick: () => dialog.close() }, icon('x')),
     ),
     h('div', { class: 'dialog__body' }, body),
     footerNodes.length ? h('footer', { class: 'dialog__footer' }, footerNodes) : null,
@@ -77,7 +77,7 @@ export function showDialog(options) {
 }
 
 /** Promise-based confirmation. Resolves true when confirmed. */
-export function confirmDialog({ title = 'تأكيد', message, confirmText = 'تأكيد', cancelText = 'إلغاء', danger = false } = {}) {
+export function confirmDialog({ title = TFS.t('confirm'), message, confirmText = TFS.t('confirm'), cancelText = TFS.t('cancel'), danger = false } = {}) {
   return new Promise((resolve) => {
     let result = false;
     const confirmBtn = h(
@@ -103,7 +103,7 @@ export function confirmDialog({ title = 'تأكيد', message, confirmText = 'ت
 }
 
 /** Promise-based single-field prompt. Resolves the trimmed value, or null when cancelled. */
-export function promptDialog({ title, label, value = '', placeholder = '', confirmText = 'حفظ' } = {}) {
+export function promptDialog({ title, label, value = '', placeholder = '', confirmText = TFS.t('ok') } = {}) {
   return new Promise((resolve) => {
     let result = null;
     const input = h('input', { class: 'input', value, placeholder, autocomplete: 'off' });
@@ -124,7 +124,7 @@ export function promptDialog({ title, label, value = '', placeholder = '', confi
       title,
       body: form,
       footer: [
-        h('button', { class: 'btn', type: 'button', onclick: () => dialog.close() }, 'إلغاء'),
+        h('button', { class: 'btn', type: 'button', onclick: () => dialog.close() }, TFS.t('cancel')),
         h('button', { class: 'btn btn--primary', type: 'button', onclick: () => form.requestSubmit() }, confirmText),
       ],
       onClose: () => resolve(result),
@@ -135,7 +135,7 @@ export function promptDialog({ title, label, value = '', placeholder = '', confi
 }
 
 /** Simple information dialog. */
-export function alertDialog({ title = 'تنبيه', message, okText = 'حسناً' } = {}) {
+export function alertDialog({ title = TFS.t('notice'), message, okText = TFS.t('ok') } = {}) {
   return new Promise((resolve) => {
     const dialog = showDialog({
       title,

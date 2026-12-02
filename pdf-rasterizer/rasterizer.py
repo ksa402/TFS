@@ -132,11 +132,11 @@ def rasterize_pdf(
                     
             if progress_callback:
                 pct = int((completed_pages / total_pages) * 100)
-                progress_callback(completed_pages, total_pages, f"معالجة متوازية: {completed_pages} من {total_pages} صفحة ({pct}%)")
+                progress_callback(completed_pages, total_pages, f"progress|{completed_pages}|{total_pages}|{pct}")
 
     # Assemble output PDF document
     if progress_callback:
-        progress_callback(total_pages, total_pages, "جاري تجميع وضغط ملف الـ PDF النهائي...")
+        progress_callback(total_pages, total_pages, "merging")
 
     out_doc = fitz.open()
     for page_num in range(total_pages):

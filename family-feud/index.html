@@ -4,9 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#060b19" />
-  <title>تحدي العائلات | Family Feud</title>
+  <title>Family Feud · TFS</title>
+  <meta name="description" content="" />
+  <link rel="icon" href="../assets/img/icon.png" type="image/png" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="style.css" />
+  <script src="../assets/js/shell.js"></script>
+  <script src="../assets/locales/family-feud.js"></script>
   <!-- مكتبات خفيفة جداً للربط التلقائي وQR (تُحفظ محلياً في الكاش للعمل بدون نت) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -19,19 +24,19 @@
     <section id="role-gate" class="gate-screen">
       <div class="gate-card">
         <div class="brand-badge">؟!</div>
-        <h1>تحدي العائلات</h1>
-        <p class="subtitle">تعمل بالإنترنت أو بدونه عبر نقطة الاتصال (Hotspot)</p>
+        <h1><span data-i18n="title">تحدي العائلات</span></h1>
+        <p class="subtitle"><span data-i18n="subtitle">تعمل بالإنترنت أو بدونه عبر نقطة الاتصال (Hotspot)</span></p>
 
         <!-- بطاقة الاكتشاف التلقائي للجلسة النشطة -->
         <div id="liveSessionCard" class="live-discovery hidden">
           <div class="live-pulse">
             <span class="dot-green"></span>
-            <strong id="liveSessionTitle">🟢 توجد جلسة نشطة الآن!</strong>
+            <strong id="liveSessionTitle"><span data-i18n="liveTitle">🟢 توجد جلسة نشطة الآن!</span></strong>
           </div>
-          <p id="liveSessionSub" class="live-sub">جاهزة للانضمام الفوري بضغطة واحدة</p>
+          <p id="liveSessionSub" class="live-sub"><span data-i18n="liveSub">جاهزة للانضمام الفوري بضغطة واحدة</span></p>
           <div class="live-join-btns">
-            <button id="btnAutoJoinPlayer" class="btn primary">🚨 دخول كمتسابق (جرس)</button>
-            <button id="btnAutoJoinBoard" class="btn">📺 شاشة عرض (TV)</button>
+            <button id="btnAutoJoinPlayer" class="btn primary"><span data-i18n="joinPlayer">🚨 دخول كمتسابق (جرس)</span></button>
+            <button id="btnAutoJoinBoard" class="btn"><span data-i18n="joinBoard">📺 شاشة عرض (TV)</span></button>
           </div>
         </div>
 
@@ -39,33 +44,33 @@
           <button id="chooseHostBtn" class="role-option">
             <span class="role-emoji">🎛️</span>
             <div class="role-info">
-              <strong>إنشاء جلسة جديدة (المضيف)</strong>
-              <small>إدارة الأسئلة، النقاط، وكشف الإجابات (محمي برمز)</small>
+              <strong><span data-i18n="hostTitle">إنشاء جلسة جديدة (المضيف)</span></strong>
+              <small><span data-i18n="hostSub">إدارة الأسئلة، النقاط، وكشف الإجابات (محمي برمز)</span></small>
             </div>
           </button>
 
           <button id="choosePlayerBtn" class="role-option">
             <span class="role-emoji">🚨</span>
             <div class="role-info">
-              <strong>دخول كمتسابق (جرس السرعة)</strong>
-              <small>انضم تلقائياً أو ارفع/امسح باركود المضيف</small>
+              <strong><span data-i18n="playerTitle">دخول كمتسابق (جرس السرعة)</span></strong>
+              <small><span data-i18n="playerSub">انضم تلقائياً أو ارفع/امسح باركود المضيف</span></small>
             </div>
           </button>
 
           <button id="chooseBoardBtn" class="role-option">
             <span class="role-emoji">📺</span>
             <div class="role-info">
-              <strong>شاشة العرض العامة (TV)</strong>
-              <small>تعرض اللوحة للجمهور بدون أزرار أو إجابات مخفية</small>
+              <strong><span data-i18n="boardTitle">شاشة العرض العامة (TV)</span></strong>
+              <small><span data-i18n="boardSub">تعرض اللوحة للجمهور بدون أزرار أو إجابات مخفية</span></small>
             </div>
           </button>
         </div>
 
         <div id="pinPromptBox" class="pin-box hidden">
-          <label>رمز المضيف (الافتراضي: 1234):</label>
+          <label><span data-i18n="pinLabel">رمز المضيف (الافتراضي: 1234):</span></label>
           <div class="pin-row">
             <input id="hostPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="1234" />
-            <button id="confirmHostPinBtn" class="btn primary">ابدأ الجلسة</button>
+            <button id="confirmHostPinBtn" class="btn primary"><span data-i18n="startSession">ابدأ الجلسة</span></button>
           </div>
         </div>
       </div>
@@ -93,18 +98,18 @@
         </div>
       </header>
 
-      <div id="tvBuzzAlert" class="buzz-alert hidden">🚨 ضغط الجرس أولاً!</div>
+      <div id="tvBuzzAlert" class="buzz-alert hidden"><span data-i18n="buzzedFirst">🚨 ضغط الجرس أولاً!</span></div>
 
       <div class="tv-question-card">
-        <span id="tvCategory" class="cat-tag">تحدي العائلات</span>
-        <h2 id="tvQuestionText">بانتظار بدء الجولة من المضيف...</h2>
+        <span id="tvCategory" class="cat-tag"><span data-i18n="title">تحدي العائلات</span></span>
+        <h2 id="tvQuestionText"><span data-i18n="waitingRound">بانتظار بدء الجولة من المضيف...</span></h2>
       </div>
 
       <div id="tvAnswersGrid" class="answers-grid"></div>
 
       <div class="client-bar">
-        <span id="boardStatusText">● جاري البحث عن المضيف...</span>
-        <button id="btnBoardScanQr" class="btn small primary">🖼️ ربط بالباركود (بدون نت)</button>
+        <span id="boardStatusText"><span data-i18n="searchingHost">● جاري البحث عن المضيف...</span></span>
+        <button id="btnBoardScanQr" class="btn small primary"><span data-i18n="linkQr">🖼️ ربط بالباركود (بدون نت)</span></button>
       </div>
     </section>
 
@@ -112,13 +117,13 @@
     <section id="view-host" class="screen hidden">
       <header class="host-topbar">
         <div class="host-title-row">
-          <strong class="h-title">🎛️ لوحة المضيف</strong>
-          <span id="hostNetMode" class="room-pill">بث تلقائي نشط</span>
+          <strong class="h-title"><span data-i18n="hostPanel">🎛️ لوحة المضيف</span></strong>
+          <span id="hostNetMode" class="room-pill"><span data-i18n="autoBroadcast">بث تلقائي نشط</span></span>
           <span id="hostConnBadge" class="conn-dot">متصل: 0</span>
         </div>
         <div class="host-actions">
-          <button id="btnShareLinks" class="btn small primary">🖼️ باركود / ربط اللاعبين</button>
-          <button id="btnOpenBank" class="btn small">📚 الأسئلة</button>
+          <button id="btnShareLinks" class="btn small primary"><span data-i18n="shareLinks">🖼️ باركود / ربط اللاعبين</span></button>
+          <button id="btnOpenBank" class="btn small"><span data-i18n="questions">📚 الأسئلة</span></button>
           <button id="btnSound" class="btn small">🔊</button>
         </div>
       </header>
@@ -128,7 +133,7 @@
           <input id="hostTeamAName" class="team-input" value="عائلة الصقور" />
           <div id="hostTeamAScore" class="h-score">0</div>
           <div class="h-btns">
-            <button class="btn win-btn" data-award="A">+ منح</button>
+            <button class="btn win-btn" data-award="A"><span data-i18n="award">+ منح</span></button>
             <button class="btn sub-btn" data-minus="A">-10</button>
           </div>
         </div>
@@ -136,15 +141,15 @@
         <div class="h-round">
           <div class="h-round-top">
             <button id="btnMult" class="mult-pill">x1</button>
-            <span>الجولة</span>
+            <span><span data-i18n="round">الجولة</span></span>
           </div>
           <div id="hostRoundPts" class="h-round-pts">0</div>
           <div id="hostStrikes" class="h-strikes">
             <span>X</span><span>X</span><span>X</span>
           </div>
           <div class="h-btns">
-            <button id="btnStrike" class="btn danger-btn">خطأ X</button>
-            <button id="btnClearStrike" class="btn sub-btn">مسح</button>
+            <button id="btnStrike" class="btn danger-btn"><span data-i18n="strike">خطأ X</span></button>
+            <button id="btnClearStrike" class="btn sub-btn"><span data-i18n="clear">مسح</span></button>
           </div>
         </div>
 
@@ -152,32 +157,32 @@
           <input id="hostTeamBName" class="team-input" value="عائلة النجوم" />
           <div id="hostTeamBScore" class="h-score">0</div>
           <div class="h-btns">
-            <button class="btn win-btn" data-award="B">+ منح</button>
+            <button class="btn win-btn" data-award="B"><span data-i18n="award">+ منح</span></button>
             <button class="btn sub-btn" data-minus="B">-10</button>
           </div>
         </div>
       </div>
 
       <div id="hostBuzzAlert" class="buzz-alert hidden">
-        <span id="hostBuzzText">🚨 الأسرع: ---</span>
-        <button id="btnResetBuzz" class="btn small">تصفير</button>
+        <span id="hostBuzzText"><span data-i18n="fastestNone">🚨 الأسرع: ---</span></span>
+        <button id="btnResetBuzz" class="btn small"><span data-i18n="reset">تصفير</span></button>
       </div>
 
       <div class="host-question-card">
         <div class="hq-meta">
           <span id="hostQNum" class="meta-chip">1 / 105</span>
-          <span id="hostQCat" class="cat-tag">عام</span>
-          <button id="btnRevealAll" class="btn small">كشف الكل</button>
+          <span id="hostQCat" class="cat-tag"><span data-i18n="general">عام</span></span>
+          <button id="btnRevealAll" class="btn small"><span data-i18n="revealAll">كشف الكل</span></button>
         </div>
         <h2 id="hostQText">...</h2>
         <div id="hostAnswersList" class="host-answers-list"></div>
       </div>
 
       <footer class="host-footer">
-        <button id="btnPrev" class="btn">➡️ السابق</button>
-        <button id="btnRandom" class="btn primary">🎲 عشوائي</button>
-        <button id="btnNext" class="btn">التالي ⬅️</button>
-        <button id="btnResetAll" class="btn danger-btn">🔄 تصفير</button>
+        <button id="btnPrev" class="btn"><span data-i18n="prev">➡️ السابق</span></button>
+        <button id="btnRandom" class="btn primary"><span data-i18n="random">🎲 عشوائي</span></button>
+        <button id="btnNext" class="btn"><span data-i18n="next">التالي ⬅️</span></button>
+        <button id="btnResetAll" class="btn danger-btn"><span data-i18n="resetAll">🔄 تصفير</span></button>
       </footer>
     </section>
 
@@ -185,26 +190,26 @@
     <section id="view-player" class="screen hidden">
       <div class="player-wrapper">
         <div class="player-header">
-          <h2>🚨 جرس المتسابق</h2>
-          <span id="playerConnBadge" class="conn-pill">جاري الاتصال...</span>
+          <h2><span data-i18n="playerBuzzer">🚨 جرس المتسابق</span></h2>
+          <span id="playerConnBadge" class="conn-pill"><span data-i18n="connecting">جاري الاتصال...</span></span>
         </div>
 
         <div class="player-form">
-          <input id="playerName" type="text" placeholder="اكتب اسمك هنا..." />
+          <input id="playerName" type="text" placeholder="" data-i18n-attr="placeholder:namePh" />
           <div class="team-toggle">
-            <button class="t-pick active" data-team="A">الفريق الأول</button>
-            <button class="t-pick" data-team="B">الفريق الثاني</button>
+            <button class="t-pick active" data-team="A"><span data-i18n="team1">الفريق الأول</span></button>
+            <button class="t-pick" data-team="B"><span data-i18n="team2">الفريق الثاني</span></button>
           </div>
         </div>
 
         <button id="playerBuzzerBtn" class="mega-buzzer ready">
           <span class="b-emoji">🚨</span>
-          <span id="buzzerTitle" class="b-title">اضغط للإجابة!</span>
-          <span id="buzzerSub" class="b-sub">جاهز وسريع الاستجابة</span>
+          <span id="buzzerTitle" class="b-title"><span data-i18n="pressAnswer">اضغط للإجابة!</span></span>
+          <span id="buzzerSub" class="b-sub"><span data-i18n="readyFast">جاهز وسريع الاستجابة</span></span>
         </button>
 
         <div class="player-connect-actions">
-          <button id="btnPlayerScanQr" class="btn small primary">🖼️ ربط بالباركود (رفع صورة أو مسح)</button>
+          <button id="btnPlayerScanQr" class="btn small primary"><span data-i18n="linkQrPlayer">🖼️ ربط بالباركود (رفع صورة أو مسح)</span></button>
         </div>
       </div>
     </section>
@@ -215,30 +220,30 @@
   <div id="shareModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🖼️ ربط اللاعبين والشاشة بدون إنترنت</h3>
+        <h3><span data-i18n="offlineTitle">🖼️ ربط اللاعبين والشاشة بدون إنترنت</span></h3>
         <button class="close-btn" data-close="shareModal">✕</button>
       </div>
       <div class="modal-body">
         <p class="sec-desc">
-          <strong>1. مع إنترنت:</strong> بمجرد فتح اللاعبين للموقع يظهر لهم زر الانضمام التلقائي فوراً.<br/>
-          <strong>2. بدون إنترنت (Hotspot):</strong> أنشئ باركود الدعوة واحفظه أو شاركه كصورة، ثم ارفع صورة باركود الرد من اللاعب:
+          <strong><span data-i18n="step1">1. مع إنترنت:</span></strong> <span data-i18n="step1Text">بمجرد فتح اللاعبين للموقع يظهر لهم زر الانضمام التلقائي فوراً.</span><br/>
+          <strong><span data-i18n="step2">2. بدون إنترنت (Hotspot):</span></strong> <span data-i18n="step2Text">أنشئ باركود الدعوة واحفظه أو شاركه كصورة، ثم ارفع صورة باركود الرد من اللاعب:</span>
         </p>
 
-        <button id="btnGenHostQr" class="btn primary">🖼️ إنشاء باركود الدعوة (بدون نت)</button>
+        <button id="btnGenHostQr" class="btn primary"><span data-i18n="genInviteQr">🖼️ إنشاء باركود الدعوة (بدون نت)</span></button>
 
         <div id="hostQrContainer" class="qr-box hidden">
           <div id="hostQrCanvas" class="qr-canvas"></div>
           <div class="qr-actions-row">
-            <button id="btnDownloadHostQr" class="btn small primary">⬇️ حفظ الباركود كصورة</button>
-            <button id="btnShareHostQrImg" class="btn small">📤 مشاركة الصورة</button>
+            <button id="btnDownloadHostQr" class="btn small primary"><span data-i18n="saveQr">⬇️ حفظ الباركود كصورة</span></button>
+            <button id="btnShareHostQrImg" class="btn small"><span data-i18n="shareImage">📤 مشاركة الصورة</span></button>
           </div>
-          <small>بعد أن يرسل لك اللاعب صورة باركود الرد، اخترها من هنا لإتمام الربط:</small>
+          <small><span data-i18n="replyHint">بعد أن يرسل لك اللاعب صورة باركود الرد، اخترها من هنا لإتمام الربط:</span></small>
           <div class="qr-actions-row">
             <label class="btn small primary file-btn">
-              🖼️ رفع صورة رد اللاعب
+              <span data-i18n="uploadReply">🖼️ رفع صورة رد اللاعب</span>
               <input id="hostReplyFileIn" type="file" accept="image/*" hidden />
             </label>
-            <button id="btnHostScanReplyQr" class="btn small">📷 أو مسح بالكاميرا</button>
+            <button id="btnHostScanReplyQr" class="btn small"><span data-i18n="scanCamera">📷 أو مسح بالكاميرا</span></button>
           </div>
         </div>
 
@@ -255,18 +260,18 @@
   <div id="clientQrModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🖼️ الربط بالباركود (بدون إنترنت)</h3>
+        <h3><span data-i18n="clientQrTitle">🖼️ الربط بالباركود (بدون إنترنت)</span></h3>
         <button class="close-btn" data-close="clientQrModal">✕</button>
       </div>
       <div class="modal-body">
-        <p id="clientQrStepText" class="sec-desc">اختر صورة باركود المضيف من الاستوديو (أو امسحها بالكاميرا):</p>
+        <p id="clientQrStepText" class="sec-desc"><span data-i18n="clientQrStep">اختر صورة باركود المضيف من الاستوديو (أو امسحها بالكاميرا):</span></p>
 
         <div id="clientInputOptions" class="qr-actions-row">
           <label class="btn primary file-btn">
-            🖼️ رفع صورة باركود المضيف
+            <span data-i18n="uploadHostQr">🖼️ رفع صورة باركود المضيف</span>
             <input id="clientOfferFileIn" type="file" accept="image/*" hidden />
           </label>
-          <button id="btnClientOpenCam" class="btn">📷 مسح بالكاميرا</button>
+          <button id="btnClientOpenCam" class="btn"><span data-i18n="scanCam">📷 مسح بالكاميرا</span></button>
         </div>
 
         <div id="clientScannerBox" class="scanner-box hidden"></div>
@@ -274,10 +279,10 @@
         <div id="clientReplyQrContainer" class="qr-box hidden">
           <div id="clientReplyQrCanvas" class="qr-canvas"></div>
           <div class="qr-actions-row">
-            <button id="btnDownloadClientQr" class="btn small primary">⬇️ حفظ باركود الرد كصورة</button>
-            <button id="btnShareClientQrImg" class="btn small">📤 مشاركة الصورة</button>
+            <button id="btnDownloadClientQr" class="btn small primary"><span data-i18n="saveReplyQr">⬇️ حفظ باركود الرد كصورة</span></button>
+            <button id="btnShareClientQrImg" class="btn small"><span data-i18n="shareImage">📤 مشاركة الصورة</span></button>
           </div>
-          <small>أرسل هذه الصورة للمضيف أو دعه يمسحها من شاشتك ليكتمل الربط فوراً ✓</small>
+          <small><span data-i18n="sendReply">أرسل هذه الصورة للمضيف أو دعه يمسحها من شاشتك ليكتمل الربط فوراً ✓</span></small>
         </div>
       </div>
     </div>
@@ -287,11 +292,11 @@
   <div id="bankModal" class="modal hidden">
     <div class="modal-card large">
       <div class="modal-head">
-        <h3>📚 بنك الأسئلة (105 سؤال)</h3>
+        <h3 id="bankTitle"></h3>
         <button class="close-btn" data-close="bankModal">✕</button>
       </div>
       <div class="modal-body">
-        <input id="bankSearchInput" type="text" placeholder="🔍 ابحث في الأسئلة..." />
+        <input id="bankSearchInput" type="text" placeholder="" data-i18n-attr="placeholder:searchPh" />
         <div id="bankItemsList" class="bank-list"></div>
       </div>
     </div>

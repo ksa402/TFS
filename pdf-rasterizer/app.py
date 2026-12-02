@@ -62,7 +62,7 @@ def system_info():
         'cpu_count': os.cpu_count() or 4,
         'pymupdf_version': fitz.__version__,
         'default_dpi': 200,
-        'status': 'جاهز للعمل بكامل قوة المعالج'
+        'status': 'ready'
     })
 
 @app.route('/api/upload', methods=['POST'])
@@ -70,11 +70,11 @@ def upload_files():
     cleanup_old_files()
     
     if 'files' not in request.files:
-        return jsonify({'error': 'لم يتم تحديد أي ملفات'}), 400
+        return jsonify({'error': 'no_files'}), 400
         
     uploaded_files = request.files.getlist('files')
     if not uploaded_files or uploaded_files[0].filename == '':
-        return jsonify({'error': 'قائمة الملفات فارغة'}), 400
+        return jsonify({'error': 'empty_list'}), 400
         
     items = []
     
@@ -110,7 +110,7 @@ def upload_files():
         })
         
     if not items:
-        return jsonify({'error': 'لم يتم العثور على ملفات PDF صالحة'}), 400
+        return jsonify({'error': 'no_valid_pdf'}), 400
         
     return jsonify({
         'success': True,
@@ -185,19 +185,19 @@ def _process_job_worker(job_id, files_config):
             target_item['elapsed_seconds'] = res['elapsed_seconds']
             target_item['pages_per_second'] = res['pages_per_second']
             target_item['progress_percent'] = 100
-            target_item['message'] = f"اكتمل في {res['elapsed_seconds']} ثانية ({res['pages_per_second']} صفحة/ثانية)"
+            target_item['message'] = f"done|{res['elapsed_seconds']}|{res['pages_per_second']}"
             
             with JOBS_LOCK:
                 job['completed_files'] += 1
                 
         except InterruptedError:
             target_item['status'] = 'cancelled'
-            target_item['message'] = 'تم إلغاء التحويل'
+            target_item['message'] = 'cancelled'
             break
         except Exception as err:
             target_item['status'] = 'error'
             target_item['error'] = str(err)
-            target_item['message'] = f"خطأ: {str(err)}"
+            target_item['message'] = f"error|{str(err)}"
             
     if job['status'] != 'cancelled':
         has_errors = any(f['status'] == 'error' for f in job['files'])
@@ -215,7 +215,7 @@ def start_processing():
     files = data.get('files', [])
     
     if not files:
-        return jsonify({'error': 'لم يتم تحديد أي ملفات للمعالجة'}), 400
+        return jsonify({'error': 'no_files'}), 400
         
     job_id = str(uuid.uuid4())
     
@@ -231,7 +231,7 @@ def start_processing():
             'status': 'queued',
             'progress_percent': 0,
             'current_page': 0,
-            'message': 'في الانتظار...'
+            'message': 'queued'
         })
         
     with JOBS_LOCK:
@@ -259,7 +259,7 @@ def get_progress(job_id):
     with JOBS_LOCK:
         job = JOBS.get(job_id)
         if not job:
-            return jsonify({'error': 'المهمة غير موجودة'}), 404
+            return jsonify({'error': 'job_missing'}), 404
         return jsonify(job)
 
 @app.route('/api/stream/<job_id>')
@@ -288,9 +288,9 @@ def cancel_job(job_id):
     with JOBS_LOCK:
         job = JOBS.get(job_id)
         if not job:
-            return jsonify({'error': 'المهمة غير موجودة'}), 404
+            return jsonify({'error': 'job_missing'}), 404
         job['cancelled'] = True
-    return jsonify({'success': True, 'message': 'تم إرسال أمر الإلغاء'})
+    return jsonify({'success': True, 'message': 'cancel_sent'})
 
 @app.route('/api/download/<file_id>', methods=['GET'])
 def download_single(file_id):
@@ -312,7 +312,7 @@ def download_single(file_id):
                 fpath = os.path.join(OUTPUT_FOLDER, fname)
                 disp_name = fname[len(file_id)+1:]
                 return send_file(fpath, as_attachment=True, download_name=disp_name)
-        return jsonify({'error': 'الملف المطلوب غير متوفر أو تم حذفه'}), 404
+        return jsonify({'error': 'file_missing'}), 404
         
     return send_file(
         target['output_path'],
@@ -325,12 +325,12 @@ def download_all_zip(job_id):
     with JOBS_LOCK:
         job = JOBS.get(job_id)
         if not job:
-            return jsonify({'error': 'المهمة غير موجودة'}), 404
+            return jsonify({'error': 'job_missing'}), 404
             
     completed_files = [f for f in job['files'] if f['status'] == 'completed' and f.get('output_path') and os.path.exists(f['output_path'])]
     
     if not completed_files:
-        return jsonify({'error': 'لا توجد ملفات مكتملة للتحميل'}), 400
+        return jsonify({'error': 'nothing_done'}), 400
         
     zip_path = os.path.join(OUTPUT_FOLDER, f"rasterized_bundle_{job_id[:8]}.zip")
     

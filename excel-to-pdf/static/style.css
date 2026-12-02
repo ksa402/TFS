@@ -1,0 +1,36 @@
+/* Excel to PDF: same palette and footer as the rest of the TFS tools. */
+:root {
+  --font: "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, "Segoe UI", "Nirmala UI", Tahoma, sans-serif;
+  --bg: #f5f6f8; --surface: #ffffff; --surface-2: #f0f2f5; --border: #e2e5ea; --border-strong: #cfd4dc;
+  --text: #0f172a; --text-2: #475467; --accent: #1d4ed8; --accent-hover: #1a43bd; --accent-soft: #e8efff; --on-accent: #fff;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117; --surface: #151b24; --surface-2: #1b232e; --border: #252f3c; --border-strong: #354152;
+  --text: #e8edf4; --text-2: #a5b0c0; --accent: #6d9dff; --accent-hover: #86afff; --accent-soft: #1a2944; --on-accent: #0a1222;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.6; }
+main { flex: 1; display: grid; place-items: center; padding: 24px 16px; }
+.card { width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 32px 28px; box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px rgb(16 24 40 / .06); }
+h1 { margin: 0 0 8px; font-size: 1.5rem; }
+.lead { margin: 0 0 24px; color: var(--text-2); }
+.drop { position: relative; display: grid; place-items: center; gap: 6px; min-height: 140px; padding: 24px 16px; text-align: center; border: 2px dashed var(--border-strong); border-radius: 14px; background: var(--surface-2); cursor: pointer; transition: border-color .16s, background .16s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop__hint { color: var(--text-2); font-size: .9rem; }
+.drop__name { font-weight: 600; overflow-wrap: anywhere; }
+.btn { width: 100%; margin-top: 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; transition: background .16s; }
+.btn:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.status { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: .92rem; }
+.status.show { display: block; }
+.foot { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 16px 32px; }
+.foot .select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font: inherit; }
+.foot__theme { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; }
+.foot__theme .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.foot__theme .moon { display: none; }
+.foot__theme[aria-pressed="true"] .sun { display: none; }
+.foot__theme[aria-pressed="true"] .moon { display: inline; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

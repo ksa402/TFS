@@ -10,14 +10,12 @@ import { bindLatinDigits, parseNumber } from './core/digits.js';
 import { storage } from './core/storage.js';
 import { alertDialog, showDialog, toast } from './core/ui.js';
 import { buildExam, inspectExam, warmExamEngine } from './engine.js';
-import { MODES, PROGRAMS, printSettings, printShots } from './guide.js';
+import { MODES, PROGRAMS, modeName, printSettings, printShots } from './guide.js';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const STORE = 'examPrint.v2';
 const SHARP_WIDTH = 1400; // pixels across an A4 page in the enlarged preview
-// Follow the system's light or dark setting.
-document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 const MAX_COPIES = 500;
 const NUMBER_SIZES = { small: 10, medium: 12, large: 15 }; // points
 const LABEL_SCALE = 16; // number images: pixels per point
@@ -46,6 +44,9 @@ let copies = 1;
 // 'rtl' Arabic, 'ltr' English. Never saved: a forgotten choice would misprint the next exam.
 let direction = 'rtl';
 let version = 0; // newest preview request; older results are dropped
+let shownName = ''; // the chosen file's name, shown in the drop zone
+
+const pageName = (i) => TFS.t('pageN', { n: i + 1 });
 
 /* ------------------------------------------------------------ page numbers -- */
 
@@ -195,7 +196,7 @@ function openViewer(canvas, label) {
   hideHover();
   const view = enlarged(canvas);
   view.addEventListener('click', () => view.classList.toggle('exam-large--full'));
-  const dialog = showDialog({ title: `${label} — اضغط على الصفحة لتكبيرها أكثر`, wide: true, body: view });
+  const dialog = showDialog({ title: TFS.t('viewerTitle', { label }), wide: true, body: view });
   dialog.classList.add('exam-viewer');
 }
 
@@ -203,7 +204,7 @@ function openViewer(canvas, label) {
 function thumb(canvas, label) {
   const shown = copyOf(canvas);
   shown.setAttribute('aria-hidden', 'true');
-  const button = h('button', { class: 'exam-thumb', type: 'button', 'aria-label': `تكبير: ${label}` }, shown);
+  const button = h('button', { class: 'exam-thumb', type: 'button', 'aria-label': TFS.t('zoom', { label }) }, shown);
   button.addEventListener('click', () => openViewer(canvas, label));
   button.addEventListener('mouseenter', () => showHover(canvas, button));
   button.addEventListener('mouseleave', hideHover);
@@ -221,31 +222,31 @@ function showPages(pages) {
     $('#pages-preview'),
     pages.map((canvas, i) =>
       figure(
-        thumb(canvas, `الصفحة ${i + 1}`),
-        `الصفحة ${i + 1}`,
-        i >= source.pages ? h('span', { class: 'badge badge--warning' }, 'فارغة مضافة') : null,
+        thumb(canvas, pageName(i)),
+        pageName(i),
+        i >= source.pages ? h('span', { class: 'badge badge--warning' }, TFS.t('blank')) : null,
       ),
     ),
   );
-  const cell = (i) => thumb(pages[i], `الصفحة ${i + 1}`);
+  const cell = (i) => thumb(pages[i], pageName(i));
   const english = direction === 'ltr';
   render(
     $('#booklet-preview'),
-    figure(h('div', { class: 'exam-booklet__page' }, cell(0)), `الغلاف (الطية على ${english ? 'اليسار' : 'اليمين'})`),
+    figure(h('div', { class: 'exam-booklet__page' }, cell(0)), TFS.t(english ? 'coverL' : 'coverR')),
     // Shown in reading order: the boxes take the booklet's own direction.
-    figure(h('div', { class: 'exam-booklet__spread' }, cell(1), cell(2)), `من الداخل: ${english ? '2 يسار و 3 يمين' : '2 يمين و 3 يسار'}`),
-    figure(h('div', { class: 'exam-booklet__page' }, cell(3)), 'الخلف'),
+    figure(h('div', { class: 'exam-booklet__spread' }, cell(1), cell(2)), TFS.t(english ? 'insideL' : 'insideR')),
+    figure(h('div', { class: 'exam-booklet__page' }, cell(3)), TFS.t('backCover')),
   );
 }
 
 function fileCaption(slots, index) {
   const sheets = MODES[settings.mode].sheets;
   if (sheets) {
-    const side = index === 0 ? 'الوجه الأمامي' : 'الوجه الخلفي';
-    return `${side}${slots[0][1] ? ' (مقلوب 180° عمداً)' : ''}`;
+    const side = TFS.t(index === 0 ? 'sideFront' : 'sideBack');
+    return `${side}${slots[0][1] ? TFS.t('turned180') : ''}`;
   }
   const [number, turned] = slots[0];
-  return `صفحة ${index + 1} بالملف = الأصلية ${number}${turned ? ' (مقلوبة عمداً)' : ''}`;
+  return `${TFS.t('filePage', { n: index + 1, number })}${turned ? TFS.t('turnedNote') : ''}`;
 }
 
 function showOutput(pages, layout) {
@@ -266,20 +267,25 @@ function setBusy(text) {
   $('#download').disabled = Boolean(text);
 }
 
+/** Arabic names the number of pages in its own way; other languages just use the digits. */
+function countedPages(pages) {
+  if (TFS.lang !== 'ar') return String(pages);
+  if (pages === 1) return 'صفحة واحدة';
+  if (pages === 2) return 'صفحتين';
+  return pages <= 10 ? `${pages} صفحات` : `${pages} صفحة`;
+}
+
 function explain(code, pages) {
-  if (code === 'pages') {
-    const counted = pages === 1 ? 'صفحة واحدة' : pages === 2 ? 'صفحتين' : pages <= 10 ? `${pages} صفحات` : `${pages} صفحة`;
-    return `الملف فيه ${counted}. الأداة تجهّز اختباراً من 3 أو 4 صفحات فقط، لأنه يُطبع على ورقة A3 واحدة تُطوى من النص.`;
-  }
-  if (code === 'password') return 'الملف محمي بكلمة مرور. احفظ منه نسخة بدون كلمة مرور ثم اختره.';
-  if (code === 'unreadable') return 'تعذرت قراءة الملف. افتحه واحفظه من جديد بصيغة PDF ثم جرّب.';
-  return 'تعذر تشغيل الأداة. تأكد من اتصالك بالإنترنت (تلزم في أول استخدام) ثم حاول مرة أخرى.';
+  if (code === 'pages') return TFS.t('errPages', { n: countedPages(pages) });
+  if (code === 'password') return TFS.t('errPassword');
+  if (code === 'unreadable') return TFS.t('errUnreadable');
+  return TFS.t('errGeneric');
 }
 
 function fail(error) {
   console.error(error);
   setBusy('');
-  alertDialog({ title: 'تعذر تجهيز الملف', message: explain(error.message) });
+  alertDialog({ title: TFS.t('failTitle'), message: explain(error.message) });
 }
 
 /** Redraw every preview from freshly built PDFs. */
@@ -287,7 +293,7 @@ async function refresh() {
   if (!source) return;
   const request = (version += 1);
   const { buffer } = source;
-  setBusy('جاري تحديث المعاينة…');
+  setBusy(TFS.t('updating'));
   try {
     const [logical, output] = await Promise.all([
       buildOptions('logical').then((options) => buildExam(buffer, options)),
@@ -316,16 +322,15 @@ function showGuide() {
   const rows = printSettings(program, mode);
   render(
     $('#guide-settings'),
-    rows.map(([what, choose, note]) => {
-      const [term, meaning] = what.split(' — ');
-      return h(
+    rows.map(({ term, gloss, value, note }) =>
+      h(
         'div',
         { class: 'exam-setting' },
-        h('span', { class: 'exam-setting__what' }, h('bdi', { dir: 'ltr' }, term), meaning ? h('small', {}, meaning) : null),
-        h('strong', { class: 'exam-setting__value' }, h('bdi', {}, choose)),
+        h('span', { class: 'exam-setting__what' }, h('bdi', { dir: 'ltr' }, term), gloss ? h('small', {}, gloss) : null),
+        h('strong', { class: 'exam-setting__value' }, h('bdi', {}, value)),
         note ? h('span', { class: 'exam-setting__note' }, note) : null,
-      );
-    }),
+      ),
+    ),
   );
   render(
     $('#guide-shots'),
@@ -338,13 +343,13 @@ function showGuide() {
           'figcaption',
           {},
           caption,
-          ' اضغط على الصورة لتكبيرها.',
-          direction === 'ltr' ? ' اللقطة لاختبار عربي: الإعدادات نفسها، ومكان الصفحتين في معاينتك معكوس.' : null,
+          TFS.t('shotHint'),
+          direction === 'ltr' ? TFS.t('shotRtl') : null,
         ),
       ),
     ),
   );
-  $('#guide-title').textContent = `${MODES[mode].name} — ${PROGRAMS[program]}`;
+  $('#guide-title').textContent = `${modeName(mode)} — ${PROGRAMS[program]}`;
 }
 
 /* ---------------------------------------------------------------- controls -- */
@@ -356,7 +361,7 @@ function save() {
 function summary() {
   const sheets = MODES[settings.mode].sheets;
   const filePages = copies * (sheets ? 2 : 4);
-  $('#summary').textContent = `عدد النسخ: ${copies} · أوراق A3 المطلوبة: ${copies} · صفحات الملف: ${filePages}`;
+  $('#summary').textContent = TFS.t('summary', { copies, pages: filePages });
 }
 
 function showControls() {
@@ -366,8 +371,8 @@ function showControls() {
   $('#custom-frame-value').textContent = `${settings.customFrame}%`;
   const scale = frameScale();
   $('#frame-hint').textContent = scale
-    ? `تُصغَّر الصفحة إلى ${scale}% ويحيط بها خط أسود في أقصى الطرف بسماكة ${((100 - scale) * MM_PER_SCALE_STEP).toFixed(2)} مم.`
-    : 'الصفحات تبقى بحجمها الأصلي بدون إطار.';
+    ? TFS.t('frameHint', { scale, mm: ((100 - scale) * MM_PER_SCALE_STEP).toFixed(2) })
+    : TFS.t('frameNone');
   $('#frame-warning').hidden = !scale;
   summary();
 }
@@ -395,10 +400,8 @@ bindRadios('program', 'program', showGuide);
 function showDirection() {
   const english = direction === 'ltr';
   for (const id of ['#pages-preview', '#output-preview', '#booklet-preview']) $(id).dir = direction;
-  $('#check-cover').textContent = `الصفحة 1 أمامك والطية على ${english ? 'يسارها' : 'يمينها'}.`;
-  $('#check-inside').textContent = english
-    ? 'تفتحها فتجد 2 على اليسار و3 على اليمين، و4 في الخلف.'
-    : 'تفتحها فتجد 2 على اليمين و3 على اليسار، و4 في الخلف.';
+  $('#check-cover').textContent = TFS.t(english ? 'checkCoverLeft' : 'checkCoverRight');
+  $('#check-inside').textContent = TFS.t(english ? 'checkInsideLtr' : 'checkInsideRtl');
 }
 
 for (const input of $$('input[name="direction"]')) {
@@ -459,12 +462,12 @@ $('#download').addEventListener('click', async () => {
   const { buffer, name } = source;
   const mode = settings.mode;
   const count = copies;
-  setBusy('جاري تجهيز ملف الطباعة…');
+  setBusy(TFS.t('building'));
   try {
     const { pdf } = await buildExam(buffer, await buildOptions(mode, count));
-    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${name} - ${MODES[mode].name}${direction === 'ltr' ? ' - إنجليزي' : ''} - ${count} نسخة.pdf`);
+    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${name} - ${modeName(mode)}${direction === 'ltr' ? ` - ${TFS.t('fileEnglish')}` : ''} - ${TFS.t('fileCopies', { n: count })}.pdf`);
     setBusy('');
-    toast('تم تنزيل ملف الطباعة');
+    toast(TFS.t('downloaded'));
   } catch (error) {
     fail(error);
   }
@@ -475,31 +478,30 @@ $('#download').addEventListener('click', async () => {
 async function open(file) {
   if (!file) return;
   if (!(await isPdf(file))) {
-    alertDialog({ message: 'الرجاء اختيار ملف PDF.' });
+    alertDialog({ message: TFS.t('notPdf') });
     return;
   }
   const request = (version += 1);
   source = null;
   $('#editor').hidden = true;
+  shownName = file.name;
   $('#file-name').textContent = file.name;
-  setBusy('جاري قراءة الملف… (أول مرة تأخذ وقتاً أطول)');
+  setBusy(TFS.t('reading'));
   try {
     const buffer = await file.arrayBuffer();
     const info = await inspectExam(buffer);
     if (request !== version) return;
     if (info.error) {
       setBusy('');
-      $('#file-name').textContent = 'اختر ملف الاختبار';
-      alertDialog({ title: 'الملف غير مناسب', message: explain(info.error, info.pages) });
+      shownName = '';
+      $('#file-name').textContent = TFS.t('dropTitle');
+      alertDialog({ title: TFS.t('unsuitable'), message: explain(info.error, info.pages) });
       return;
     }
     // Invisible and broken characters would end up in the downloaded file's name.
-    const name = file.name.replace(/\.pdf$/i, '').replace(/[\p{C}�]/gu, '').trim() || 'اختبار';
+    const name = file.name.replace(/\.pdf$/i, '').replace(/[\p{C}�]/gu, '').trim() || TFS.t('defaultName');
     source = { name, buffer, pages: info.pages };
-    $('#file-info').textContent =
-      info.pages === 3
-        ? 'الملف 3 صفحات: أُضيفت صفحة رابعة فارغة في النهاية.'
-        : 'الملف 4 صفحات: لا حاجة لإضافة صفحة.';
+    $('#file-info').textContent = TFS.t(info.pages === 3 ? 'added3' : 'added4');
     $('#size-warning').hidden = !info.resized;
     setCopies(1);
     showControls();
@@ -521,8 +523,13 @@ for (const type of ['dragenter', 'dragover']) dropzone.addEventListener(type, (e
 for (const type of ['dragleave', 'drop']) dropzone.addEventListener(type, (e) => (e.preventDefault(), dropzone.classList.remove('dropzone--over')));
 dropzone.addEventListener('drop', (event) => open(event.dataTransfer.files?.[0]));
 
-showControls();
-showDirection();
-showGuide();
+TFS.onLang(() => {
+  if (shownName) $('#file-name').textContent = shownName;
+  if (source) $('#file-info').textContent = TFS.t(source.pages === 3 ? 'added3' : 'added4');
+  showControls();
+  showDirection();
+  showGuide();
+  if (source) refresh();
+});
 // Python starts downloading now, so it is likely ready once a file is chosen.
 warmExamEngine();

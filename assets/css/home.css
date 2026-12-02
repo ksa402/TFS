@@ -1,0 +1,25 @@
+/* Home page: the list of tools. */
+.brand { display: flex; align-items: center; gap: var(--space-4); padding-block: var(--space-4) var(--space-2); }
+.brand__mark { width: 56px; height: 56px; border-radius: var(--radius); }
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 640px) { .tools { grid-template-columns: minmax(0, 1fr); } }
+.tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.tool:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.tool:active { transform: scale(.99); }
+.tool:focus-visible { box-shadow: var(--focus); }
+.tool__icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent); }
+.tool__icon .icon { width: 24px; height: 24px; }
+.tool__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tool__text b { font-size: 1.02rem; font-weight: 600; }
+.tool__text small { font-size: .85rem; color: var(--text-2); line-height: 1.5; }
+.tool__out { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); color: var(--text-3); }

@@ -7,7 +7,7 @@ export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const ICON_SPRITE = new URL('../../icons.svg', import.meta.url).href;
+const ICON_SPRITE = new URL('../../../assets/img/icons.svg', import.meta.url).href;
 
 /**
  * Create an element.

@@ -1,0 +1,73 @@
+/* Library and its admin page: maps the pages' own variables onto the shared palette (assets/css/base.css). */
+:root {
+  --accent: #1d4ed8;
+  --primary: #1d4ed8;
+  --primary-hover: #1a43bd;
+  --primary-light: #e8efff;
+  --primary-gradient: #1d4ed8;
+  --secondary-gradient: #1d4ed8;
+  --bg-main: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-alt: #f0f2f5;
+  --bg-input: #ffffff;
+  --input-bg: #ffffff;
+  --bg-card-preview: #f0f2f5;
+  --chip-bg: #f0f2f5;
+  --hero-bg: transparent;
+  --text-primary: #0f172a;
+  --text-secondary: #475467;
+  --text-muted: #667085;
+  --border-color: #e2e5ea;
+  --border-hover: #cfd4dc;
+  --border-focus: #1d4ed8;
+  --success: #0f8a5f;
+  --success-light: #e3f5ee;
+  --warning: #b45309;
+  --warning-light: #fdf1e1;
+  --danger: #c8312b;
+  --danger-light: #fdeceb;
+  --shadow-md: 0 1px 2px rgb(16 24 40 / .06);
+  --shadow-lg: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px rgb(16 24 40 / .06);
+  --shadow-xl: 0 24px 64px rgb(16 24 40 / .18);
+}
+
+:root[data-theme="dark"] {
+  --accent: #6d9dff;
+  --primary: #6d9dff;
+  --primary-hover: #86afff;
+  --primary-light: #1a2944;
+  --primary-gradient: #6d9dff;
+  --secondary-gradient: #6d9dff;
+  --bg-main: #0d1117;
+  --bg-surface: #151b24;
+  --bg-alt: #1b232e;
+  --bg-input: #0d1117;
+  --input-bg: #0d1117;
+  --bg-card-preview: #1b232e;
+  --chip-bg: #1b232e;
+  --text-primary: #e8edf4;
+  --text-secondary: #a5b0c0;
+  --text-muted: #8592a6;
+  --border-color: #252f3c;
+  --border-hover: #354152;
+  --border-focus: #6d9dff;
+  --success: #3ecf96;
+  --success-light: #11291f;
+  --warning: #f0a54a;
+  --warning-light: #2d2113;
+  --danger: #ff7a72;
+  --danger-light: #331816;
+  --shadow-md: 0 1px 2px rgb(0 0 0 / .4);
+  --shadow-lg: 0 10px 30px rgb(0 0 0 / .3);
+  --shadow-xl: 0 24px 64px rgb(0 0 0 / .55);
+}
+
+body { font-family: var(--font); background: var(--bg-main); color: var(--text-primary); }
+.hero-section { background: none; padding-top: var(--space-6); }
+.hero-title { font-size: 1.6rem; }
+.hero-title .highlight { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+.catalog-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.card-badge, .modal-header .card-badge { background: var(--accent) !important; color: var(--on-accent); }
+.stage-main-card, .material-card, .book-card { box-shadow: none; }
+.material-card:hover, .book-card:hover { transform: none; box-shadow: var(--shadow-md); border-color: var(--border-hover); }
+.download-progress-bar { background: var(--accent); }

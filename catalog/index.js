@@ -105,6 +105,18 @@ function updateItem(storeName, item) {
     });
 }
 
+// Display name of a grade (the stored name stays Arabic; only what the person sees is translated).
+function gradeLabel(name) {
+    if (!name) return '';
+    const key = 'g:' + name;
+    const text = TFS.t(key);
+    return text === key ? name : text;
+}
+
+function countText0(n) {
+    return TFS.t(n === 1 ? 'itemOne' : 'itemMany', { n });
+}
+
 // Create a material card
 function createMaterialCard(material) {
     const card = document.createElement('div');
@@ -120,13 +132,13 @@ function createMaterialCard(material) {
                     <line x1="16" y1="13" x2="8" y2="13"></line>
                     <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
-                <span>معاينة المذكرة</span>
+                <span>${TFS.t('preview')}</span>
             </div>`;
     
     card.innerHTML = `
-        <div class="card-preview-area" title="انقر لتحميل المذكرة فوراً">
-            <span class="card-badge">مذكرة</span>
-            <span class="grade-badge">${escapeHtml(material.grade || 'غير محدد')}</span>
+        <div class="card-preview-area" title="${TFS.t('clickDownload')}">
+            <span class="card-badge">${TFS.t('note')}</span>
+            <span class="grade-badge">${escapeHtml(gradeLabel(material.grade) || TFS.t('ungraded'))}</span>
             <div class="preview-container" id="${previewId}">
                 ${previewInner}
             </div>
@@ -136,26 +148,26 @@ function createMaterialCard(material) {
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                 </svg>
-                تحميل المذكرة
+                ${TFS.t('downloadNote')}
             </button>
         </div>
         <div class="details">
             <h3 class="material-title">${escapeHtml(material.name)}</h3>
             <div class="info-chips">
                 ${material.school ? `
-                <span class="chip" title="المدرسة">
+                <span class="chip" title="${TFS.t('school')}">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
                     ${escapeHtml(material.school)}
                 </span>` : ''}
                 
                 ${material.teacher ? `
-                <span class="chip" title="المعلم">
+                <span class="chip" title="${TFS.t('teacher')}">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                     ${escapeHtml(material.teacher)}
                 </span>` : ''}
                 
                 ${material.sides ? `
-                <span class="chip" title="الطباعة">
+                <span class="chip" title="${TFS.t('printing')}">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                     ${escapeHtml(material.sides)}
                 </span>` : ''}
@@ -163,8 +175,8 @@ function createMaterialCard(material) {
             
             <div class="card-footer">
                 <div class="price-tag">
-                    <span class="price-label">السعر</span>
-                    <span class="price-value">${material.price || 0} <small style="font-size:0.75rem">ر.س</small></span>
+                    <span class="price-label">${TFS.t('price')}</span>
+                    <span class="price-value">${material.price || 0} <small>${TFS.t('sar')}</small></span>
                 </div>
                 <button type="button" class="download-link">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -172,7 +184,7 @@ function createMaterialCard(material) {
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    تحميل
+                    ${TFS.t('download')}
                 </button>
             </div>
         </div>
@@ -208,13 +220,13 @@ function createBookCard(book) {
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                 </svg>
-                <span>معاينة الكتاب</span>
+                <span>${TFS.t('preview')}</span>
             </div>`;
     
     card.innerHTML = `
-        <div class="card-preview-area" title="انقر لتحميل الكتاب فوراً">
-            <span class="card-badge" style="background: rgba(114, 9, 183, 0.85)">كتاب</span>
-            <span class="grade-badge">${escapeHtml(book.grade || 'غير محدد')}</span>
+        <div class="card-preview-area" title="${TFS.t('clickDownload')}">
+            <span class="card-badge">${TFS.t('book')}</span>
+            <span class="grade-badge">${escapeHtml(gradeLabel(book.grade) || TFS.t('ungraded'))}</span>
             <div class="preview-container" id="${previewId}">
                 ${previewInner}
             </div>
@@ -224,22 +236,22 @@ function createBookCard(book) {
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                 </svg>
-                تحميل الكتاب
+                ${TFS.t('downloadBook')}
             </button>
         </div>
         <div class="details">
             <h3 class="book-title">${escapeHtml(book.name)}</h3>
             <div class="info-chips">
-                <span class="chip" title="الصف الدراسي">
+                <span class="chip" title="${TFS.t('grades')}">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                    الصف: ${escapeHtml(book.grade || 'الكل')}
+                    ${escapeHtml(TFS.t('gradeLabel', { name: gradeLabel(book.grade) || TFS.t('allGradesLabel') }))}
                 </span>
             </div>
             
             <div class="card-footer">
                 <div class="price-tag">
-                    <span class="price-label">السعر</span>
-                    <span class="price-value">${book.price || 0} <small style="font-size:0.75rem">ر.س</small></span>
+                    <span class="price-label">${TFS.t('price')}</span>
+                    <span class="price-value">${book.price || 0} <small>${TFS.t('sar')}</small></span>
                 </div>
                 <button type="button" class="download-link">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -247,7 +259,7 @@ function createBookCard(book) {
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    تحميل
+                    ${TFS.t('download')}
                 </button>
             </div>
         </div>
@@ -321,13 +333,13 @@ function updateCloudStorageButton() {
     
     if (btn && btnText) {
         if (cloudUrl) {
-            btnText.textContent = '☁️ متصل بسحابة Drive';
+            btnText.textContent = TFS.t('cloudOn');
             btn.style.borderColor = 'var(--primary)';
             btn.style.color = 'var(--primary)';
             btn.style.background = 'var(--primary-light)';
             btn.title = 'متصل بسحابة Google Drive (انقر لتعديل الرابط أو المزامنة)';
         } else {
-            btnText.textContent = 'سحابة Drive';
+            btnText.textContent = TFS.t('cloud');
             btn.style.borderColor = '';
             btn.style.color = '';
             btn.style.background = '';
@@ -463,7 +475,7 @@ async function updateHomeStorageButton() {
             btn.style.color = 'var(--primary)';
             btn.title = `المجلد المتصل: ${indexLinkedDirectoryHandle.name} (انقر للتغيير أو إعادة الربط)`;
         } else {
-            btnText.textContent = 'مجلد محلي';
+            btnText.textContent = TFS.t('folder');
             btn.style.borderColor = '';
             btn.style.color = '';
             btn.title = 'ربط مجلد المذكرات والكتب على جهازك';
@@ -475,7 +487,7 @@ async function updateHomeStorageButton() {
 // --- Download Progress UI Helpers ---
 let downloadProgressTimer = null;
 
-function showDownloadProgress(title, percent = 0, sub = 'يرجى الانتظار قليلاً...', source = 'جاري المعالجة...') {
+function showDownloadProgress(title, percent = 0, sub = TFS.t('wait'), source = TFS.t('processing')) {
     const overlay = document.getElementById('downloadProgressOverlay');
     const titleEl = document.getElementById('downloadProgressTitle');
     const subEl = document.getElementById('downloadProgressSub');
@@ -489,7 +501,7 @@ function showDownloadProgress(title, percent = 0, sub = 'يرجى الانتظا
     }
     
     if (overlay) overlay.style.display = 'block';
-    if (titleEl) titleEl.textContent = title ? `جاري تجهيز: ${title}` : 'جاري تجهيز الملف...';
+    if (titleEl) titleEl.textContent = title ? TFS.t('preparing', { name: title }) : TFS.t('preparingFile');
     if (subEl) subEl.textContent = sub;
     if (barEl) barEl.style.width = `${Math.min(100, Math.max(0, percent))}%`;
     if (percentEl) percentEl.textContent = `${Math.round(percent)}%`;
@@ -508,8 +520,8 @@ function updateDownloadProgress(percent, sub = null, source = null) {
     if (source && sourceEl) sourceEl.textContent = source;
 }
 
-function finishDownloadProgress(message = '✅ تم تجهيز الملف، يبدأ التنزيل الآن...') {
-    updateDownloadProgress(100, message, 'اكتمل التحميل');
+function finishDownloadProgress(message = TFS.t('ready')) {
+    updateDownloadProgress(100, message, TFS.t('done'));
     downloadProgressTimer = setTimeout(() => {
         const overlay = document.getElementById('downloadProgressOverlay');
         if (overlay) overlay.style.display = 'none';
@@ -1151,7 +1163,7 @@ async function openPreviewModal(fileId, title, badgeText, fileName) {
     
     modalTitle.textContent = title;
     modalBadge.textContent = badgeText;
-    modalBadge.style.background = badgeText === 'كتاب' ? '#7209b7' : '#4361ee';
+    
     modalCanvasContainer.innerHTML = '<div class="spinner"></div>';
     modal.classList.add('active');
     
@@ -1228,7 +1240,7 @@ function closePreviewModal(e) {
 
 // Download a file
 async function downloadFile(fileId, fileName, itemName = null, itemId = null) {
-    const displayName = itemName || fileName || 'الملف التعليمي';
+    const displayName = itemName || fileName || TFS.t('preview');
     showDownloadProgress(displayName, 15, 'جاري البحث وتجهيز الملف...', 'بدء التحميل');
     
     try {
@@ -1260,7 +1272,7 @@ async function downloadFile(fileId, fileName, itemName = null, itemId = null) {
         
         // Handle Google Drive direct cloud URL (large files / high-speed download)
         if (blob && blob.isCloudUrl) {
-            finishDownloadProgress('✅ تم تجهيز الرابط السحابي، يبدأ التنزيل المباشر الآن...');
+            finishDownloadProgress();
             let targetUrl = blob.url;
             if (targetUrl && (targetUrl.includes('drive.google.com') || targetUrl.includes('drive.usercontent.google.com'))) {
                 const idMatch = targetUrl.match(/[?&]id=([a-zA-Z0-9_\-]+)/);
@@ -1280,7 +1292,7 @@ async function downloadFile(fileId, fileName, itemName = null, itemId = null) {
             return;
         }
         
-        finishDownloadProgress('✅ تم تجهيز الملف، يبدأ التنزيل الآن...');
+        finishDownloadProgress();
         
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1296,7 +1308,7 @@ async function downloadFile(fileId, fileName, itemName = null, itemId = null) {
     } catch (error) {
         hideDownloadProgress();
         console.error('Error downloading file:', error);
-        alert('حدث خطأ أثناء تحميل الملف: ' + error.message);
+        alert(TFS.t('downloadFailed', { message: error.message }));
     }
 }
 
@@ -1422,7 +1434,7 @@ function updateGradeNavigation() {
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = `grade-nav-btn ${currentSelectedGrade === 'all' ? 'active' : ''}`;
-    allBtn.innerHTML = `<span>جميع الصفوف</span> <span class="grade-nav-count">${allItems.length}</span>`;
+    allBtn.innerHTML = `<span>${TFS.t('allGrades')}</span> <span class="grade-nav-count">${allItems.length}</span>`;
     allBtn.onclick = () => selectGrade('all');
     navPills.appendChild(allBtn);
     
@@ -1433,7 +1445,7 @@ function updateGradeNavigation() {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = `grade-nav-btn ${currentSelectedGrade === gradeName ? 'active' : ''}`;
-                btn.innerHTML = `<span>${gradeName}</span> <span class="grade-nav-count">${gradeCounts[gradeName]}</span>`;
+                btn.innerHTML = `<span>${gradeLabel(gradeName)}</span> <span class="grade-nav-count">${gradeCounts[gradeName]}</span>`;
                 btn.onclick = () => selectGrade(gradeName);
                 navPills.appendChild(btn);
             }
@@ -1487,10 +1499,10 @@ function applyFilterAndRender() {
                     <svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                     </svg>
-                    <div class="empty-title">لا توجد مواد مضافة حالياً</div>
-                    <div class="empty-subtitle">إذا قمت بفك ضغط ملف النسخة الاحتياطية على جهازك، يمكنك ربط المجلد مباشرة لتصفح جميع الكتب والمذكرات فوراً وبدون استهلاك ذاكرة المتصفح</div>
+                    <div class="empty-title">${TFS.t('emptyTitle')}</div>
+                    <div class="empty-subtitle">${TFS.t('emptyText')}</div>
                     <button type="button" class="nav-btn nav-btn-primary" style="margin-top:1.25rem; display:inline-flex; align-items:center; gap:0.5rem; padding:0.65rem 1.4rem; cursor:pointer; font-size:0.95rem;" onclick="linkLocalDataDirectory()">
-                        <span>📂 تحديد وربط مجلد المواد من الكمبيوتر</span>
+                        <span>${TFS.t('emptyLink')}</span>
                     </button>
                 </div>
             `;
@@ -1501,8 +1513,8 @@ function applyFilterAndRender() {
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="8" y1="12" x2="16" y2="12"></line>
                     </svg>
-                    <div class="empty-title">لا توجد مواد دراسية مطابقة</div>
-                    <div class="empty-subtitle">${currentSearchQuery ? 'جرب البحث بكلمات أخرى أو تحقق من الحروف' : 'لم تتم إضافة أي مذكرات أو كتب دراسية بعد لهذا الاختيار'}</div>
+                    <div class="empty-title">${TFS.t('noMatchTitle')}</div>
+                    <div class="empty-subtitle">${currentSearchQuery ? TFS.t('noMatchSearch') : TFS.t('noMatchFilter')}</div>
                 </div>
             `;
         }
@@ -1527,7 +1539,7 @@ function applyFilterAndRender() {
             gradeBlock.className = 'grade-block';
             gradeBlock.id = `grade-${encodeURIComponent(gradeName)}`;
             
-            const countText = gradeItems.length === 1 ? 'مادة واحدة' : `${gradeItems.length} مواد`;
+            const countText = countText0(gradeItems.length);
             
             gradeBlock.innerHTML = `
                 <div class="grade-header">
@@ -1546,7 +1558,7 @@ function applyFilterAndRender() {
             if (materialsInGrade.length > 0) {
                 const matSection = document.createElement('div');
                 matSection.className = 'stage-sub-section';
-                const matCount = materialsInGrade.length === 1 ? 'مذكرة واحدة' : `${materialsInGrade.length} مذكرات`;
+                const matCount = TFS.t(materialsInGrade.length === 1 ? 'noteOne' : 'noteMany', { n: materialsInGrade.length });
                 
                 matSection.innerHTML = `
                     <div class="stage-sub-header materials-header">
@@ -1557,7 +1569,7 @@ function applyFilterAndRender() {
                                 <line x1="16" y1="13" x2="8" y2="13"></line>
                                 <line x1="16" y1="17" x2="8" y2="17"></line>
                             </svg>
-                            <span>مذكرات ${gradeName}</span>
+                            <span>${TFS.t('notesOf', { name: gradeLabel(gradeName) })}</span>
                         </div>
                         <span class="stage-sub-badge">${matCount}</span>
                     </div>
@@ -1576,7 +1588,7 @@ function applyFilterAndRender() {
             if (booksInGrade.length > 0) {
                 const bookSection = document.createElement('div');
                 bookSection.className = 'stage-sub-section';
-                const bookCount = booksInGrade.length === 1 ? 'كتاب واحد' : `${booksInGrade.length} كتب`;
+                const bookCount = TFS.t(booksInGrade.length === 1 ? 'bookOne' : 'bookMany', { n: booksInGrade.length });
                 
                 bookSection.innerHTML = `
                     <div class="stage-sub-header books-header">
@@ -1585,7 +1597,7 @@ function applyFilterAndRender() {
                                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                             </svg>
-                            <span>كتب ${gradeName}</span>
+                            <span>${TFS.t('booksOf', { name: gradeLabel(gradeName) })}</span>
                         </div>
                         <span class="stage-sub-badge">${bookCount}</span>
                     </div>
@@ -1622,9 +1634,9 @@ function applyFilterAndRender() {
                         <div class="grade-header">
                             <div class="grade-title-wrap">
                                 <span class="grade-tag-icon">📚</span>
-                                <h3 class="grade-name">${customGradeName}</h3>
+                                <h3 class="grade-name">${gradeLabel(customGradeName)}</h3>
                             </div>
-                            <span class="grade-count-badge">${customGradeItems.length} مواد</span>
+                            <span class="grade-count-badge">${countText0(customGradeItems.length)}</span>
                         </div>
                         <div class="grade-content">
                             <div class="stage-cards-grid"></div>
@@ -1647,15 +1659,15 @@ function applyFilterAndRender() {
         stageCard.className = 'stage-main-card';
         stageCard.id = `stage-card-${stageCfg.key}`;
         
-        const stageCountText = stageTotalItems === 1 ? 'مادة واحدة' : `${stageTotalItems} مواد متوفرة`;
+        const stageCountText = countText0(stageTotalItems);
         
         stageCard.innerHTML = `
             <div class="stage-main-header">
                 <div class="stage-main-title-wrap">
                     <span class="stage-main-icon">${stageCfg.icon}</span>
                     <div>
-                        <h2 class="stage-main-title">${stageCfg.name}</h2>
-                        <p class="stage-main-desc">${stageCfg.desc}</p>
+                        <h2 class="stage-main-title">${TFS.t('s_' + stageCfg.key)}</h2>
+                        <p class="stage-main-desc">${TFS.t('s_' + stageCfg.key + '_d')}</p>
                     </div>
                 </div>
                 <span class="stage-total-badge">${stageCountText}</span>
@@ -1687,12 +1699,6 @@ function updateBadgeCounters() {
 }
 
 // Theme Toggle Helper
-function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-}
 
 // Load and display educational items from database
 async function loadEducationalData() {
@@ -1768,5 +1774,13 @@ async function loadEducationalData() {
 
 // Load items when page loads
 document.addEventListener('DOMContentLoaded', loadEducationalData);
+TFS.onLang(() => {
+    if (typeof updateCloudStorageButton === 'function') updateCloudStorageButton();
+    if (typeof updateHomeStorageButton === 'function') updateHomeStorageButton();
+    if (typeof allItems !== 'undefined' && allItems.length) {
+        updateGradeNavigation();
+        applyFilterAndRender();
+    }
+});
 
-
+

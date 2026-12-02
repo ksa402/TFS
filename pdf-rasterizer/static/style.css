@@ -72,7 +72,6 @@ body {
     font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-main);
     color: var(--text-primary);
-    direction: rtl;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     transition: background-color var(--transition), color var(--transition);

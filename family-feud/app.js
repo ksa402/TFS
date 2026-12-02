@@ -18,8 +18,8 @@ const localChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("ff_i
 
 let state = {
   qIndex: 0,
-  teamAName: "عائلة الصقور",
-  teamBName: "عائلة النجوم",
+  teamAName: TFS.t('teamA'),
+  teamBName: TFS.t('teamB'),
   teamAScore: 0,
   teamBScore: 0,
   roundPoints: 0,
@@ -150,7 +150,7 @@ function startAutoDiscovery() {
     const card = document.getElementById("liveSessionCard");
     const sub = document.getElementById("liveSessionSub");
     if (card && sub) {
-      sub.textContent = `جلسة (${teamA} ضد ${teamB}) نشطة الآن — انضم بنقرة واحدة`;
+      sub.textContent = TFS.t('sessionLive', { a: teamA, b: teamB });
       card.classList.remove("hidden");
     }
   };
@@ -213,8 +213,8 @@ function updateHostPeerCount() {
     offlineDataChannels.filter((dc) => dc.readyState === "open").length;
   const badge = document.getElementById("hostConnBadge");
   const listEl = document.getElementById("connectedList");
-  if (badge) badge.textContent = `متصل: ${total}`;
-  if (listEl) listEl.textContent = `الأجهزة المتصلة حالياً: ${total}`;
+  if (badge) badge.textContent = TFS.t('connected', { n: total });
+  if (listEl) listEl.textContent = TFS.t('devices', { n: total });
 }
 
 // -------------------- تهيئة الشبكة للمضيف --------------------
@@ -222,7 +222,7 @@ function initNetworkAsHost() {
   loadHostState();
   const modePill = document.getElementById("hostNetMode");
   if (modePill) {
-    modePill.textContent = navigator.onLine ? "🟢 بث تلقائي (أونلاين)" : "🟠 وضع البر (بدون نت)";
+    modePill.textContent = navigator.onLine ? TFS.t('modeOnline') : TFS.t('modeOffline');
   }
 
   if (localChannel) {
@@ -266,13 +266,13 @@ function initNetworkAsClient() {
   };
 
   if (hostConn && hostConn.open) {
-    setStatus("● متصل بالجلسة تلقائياً ✓");
+    setStatus(TFS.t('connectedAuto'));
   } else if (localChannel) {
     localChannel.postMessage({ type: "REQUEST_STATE" });
     localChannel.onmessage = (e) => {
       if (e.data && e.data.type === "STATE_UPDATE") {
         state = e.data.state;
-        setStatus("● متصل بالجلسة محلياً ✓");
+        setStatus(TFS.t('connectedLocal'));
         if (role === "board") renderBoardView();
         if (role === "player") syncPlayerBuzzerUI();
       }
@@ -284,7 +284,7 @@ function initNetworkAsClient() {
       peer = new Peer();
       peer.on("open", () => {
         hostConn = peer.connect(FIXED_LOBBY_ID);
-        hostConn.on("open", () => setStatus("● متصل بالجلسة تلقائياً ✓"));
+        hostConn.on("open", () => setStatus(TFS.t('connectedAuto')));
         hostConn.on("data", (data) => {
           if (data && data.type === "STATE_UPDATE") {
             state = data.state;
@@ -339,7 +339,7 @@ function getPaddedQrDataUrl(containerId) {
 function downloadQrImage(containerId, filename) {
   const dataUrl = getPaddedQrDataUrl(containerId);
   if (!dataUrl) {
-    alert("يرجى إنشاء الباركود أولاً.");
+    alert(TFS.t('needQr'));
     return;
   }
   const a = document.createElement("a");
@@ -358,7 +358,7 @@ async function shareQrImage(containerId, filename) {
     const blob = await res.blob();
     const file = new File([blob], filename, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "باركود تحدي العائلات" });
+      await navigator.share({ files: [file], title: TFS.t('qrShareTitle') });
     } else {
       downloadQrImage(containerId, filename);
     }
@@ -415,7 +415,7 @@ async function decodeQrFromImageFile(file) {
     } catch (e) {}
   }
 
-  alert("تعذر قراءة الباركود من هذه الصورة. تأكد من اختيار صورة الباركود المحفوظة مباشرة.");
+  alert(TFS.t('qrReadFail'));
   return null;
 }
 
@@ -436,7 +436,7 @@ async function generateHostOfflineQr() {
     updateHostPeerCount();
     stopActiveScanner();
     document.getElementById("hostScannerBox").classList.add("hidden");
-    alert("✅ تم ربط اللاعب بنجاح بدون إنترنت!");
+    alert(TFS.t('linked'));
   };
   dc.onmessage = (ev) => {
     try {
@@ -468,12 +468,12 @@ async function handleHostAnswerPayload(decodedText) {
       const fullSdp = parsed.s || unpackSdp(parsed);
       await currentOfflinePC.setRemoteDescription({ type: "answer", sdp: fullSdp });
       const listEl = document.getElementById("connectedList");
-      if (listEl) listEl.textContent = "⏳ جاري إتمام الاتصال المباشر مع اللاعب...";
+      if (listEl) listEl.textContent = TFS.t('finishing');
     } else {
-      alert("هذه الصورة ليست باركود رد من اللاعب (تأكد من رفع صورة الرد).");
+      alert(TFS.t('replyNotPlayer'));
     }
   } catch (e) {
-    alert("حدث خطأ أثناء معالجة باركود الرد: " + e.message);
+    alert(TFS.t('replyError', { message: e.message }));
   }
 }
 
@@ -487,7 +487,7 @@ async function startHostReplyScanner() {
     { facingMode: "environment" },
     { fps: 10, qrbox: 220 },
     async (decodedText) => await handleHostAnswerPayload(decodedText)
-  ).catch((err) => alert("تعذر فتح الكاميرا: " + err));
+  ).catch((err) => alert(TFS.t('cameraFail', { message: err })));
 }
 
 // -------------------- خطوات الربط بدون إنترنت (اللاعب / الشاشة) --------------------
@@ -495,7 +495,7 @@ function openClientQrModal() {
   document.getElementById("clientQrModal").classList.remove("hidden");
   document.getElementById("clientReplyQrContainer").classList.add("hidden");
   document.getElementById("clientScannerBox").classList.add("hidden");
-  document.getElementById("clientQrStepText").textContent = "اختر صورة باركود المضيف من الاستوديو (أو امسحها بالكاميرا):";
+  document.getElementById("clientQrStepText").textContent = TFS.t('clientStep');
 }
 
 async function handleClientOfferPayload(decodedText) {
@@ -504,14 +504,14 @@ async function handleClientOfferPayload(decodedText) {
     if (parsed.t === "o") {
       await stopActiveScanner();
       document.getElementById("clientScannerBox").classList.add("hidden");
-      document.getElementById("clientQrStepText").textContent = "⏳ جاري إنشاء باركود الرد...";
+      document.getElementById("clientQrStepText").textContent = TFS.t('makingReply');
       const fullSdp = parsed.s || unpackSdp(parsed);
       await buildClientAnswerQr(fullSdp);
     } else {
-      alert("هذه الصورة ليست باركود دعوة من المضيف.");
+      alert(TFS.t('notInvite'));
     }
   } catch (e) {
-    alert("صيغة الباركود غير صالحة: " + e.message);
+    alert(TFS.t('qrInvalid', { message: e.message }));
   }
 }
 
@@ -525,7 +525,7 @@ async function startClientCameraScan() {
     { facingMode: "environment" },
     { fps: 10, qrbox: 220 },
     async (decodedText) => await handleClientOfferPayload(decodedText)
-  ).catch((err) => alert("يرجى السماح بالوصول للكاميرا: " + err));
+  ).catch((err) => alert(TFS.t('cameraAllow', { message: err })));
 }
 
 async function buildClientAnswerQr(offerSdp) {
@@ -537,9 +537,9 @@ async function buildClientAnswerQr(offerSdp) {
       document.getElementById("clientQrModal").classList.add("hidden");
       const s1 = document.getElementById("playerConnBadge");
       const s2 = document.getElementById("boardStatusText");
-      if (s1) s1.textContent = "● متصل بالمضيف بدون نت ✓";
-      if (s2) s2.textContent = "● متصل بالمضيف بدون نت ✓";
-      alert("✅ تم الاتصال بالمضيف بنجاح!");
+      if (s1) s1.textContent = TFS.t('connectedOffline');
+      if (s2) s2.textContent = TFS.t('connectedOffline');
+      alert(TFS.t('connectedHost'));
     };
     dc.onmessage = (msgEv) => {
       const data = JSON.parse(msgEv.data);
@@ -561,7 +561,7 @@ async function buildClientAnswerQr(offerSdp) {
   });
 
   const compactAnswer = packSdp("a", pc.localDescription.sdp);
-  document.getElementById("clientQrStepText").textContent = "✅ تم قراءة باركود المضيف! احفظ باركود الرد هذا أو شاركه للمضيف:";
+  document.getElementById("clientQrStepText").textContent = TFS.t('clientRead');
   document.getElementById("clientReplyQrContainer").classList.remove("hidden");
   renderQrCode("clientReplyQrCanvas", compactAnswer);
 }
@@ -580,7 +580,7 @@ function onHostReceiveBuzz(playerName, team) {
 function sendPlayerBuzz() {
   if (state.buzzLocked) return;
   const nameInput = document.getElementById("playerName").value.trim();
-  const name = nameInput || (playerTeam === "A" ? "لاعب الفريق الأول" : "لاعب الفريق الثاني");
+  const name = nameInput || (playerTeam === "A" ? TFS.t('playerA') : TFS.t('playerB'));
   const msg = { type: "BUZZ", name, team: playerTeam };
 
   if (navigator.vibrate) navigator.vibrate([120, 50, 120]);
@@ -591,8 +591,8 @@ function sendPlayerBuzz() {
   const btn = document.getElementById("playerBuzzerBtn");
   btn.classList.remove("ready");
   btn.classList.add("won");
-  document.getElementById("buzzerTitle").textContent = "تم إرسال ضغطتك!";
-  document.getElementById("buzzerSub").textContent = "بانتظار رد المضيف...";
+  document.getElementById("buzzerTitle").textContent = TFS.t('sent');
+  document.getElementById("buzzerSub").textContent = TFS.t('waitingHost');
 }
 
 function syncPlayerBuzzerUI() {
@@ -601,12 +601,12 @@ function syncPlayerBuzzerUI() {
   const sub = document.getElementById("buzzerSub");
   if (!state.buzzLocked) {
     btn.className = "mega-buzzer ready";
-    title.textContent = "اضغط للإجابة!";
-    sub.textContent = "جاهز وسريع الاستجابة";
+    title.textContent = TFS.t('pressAnswer');
+    sub.textContent = TFS.t('readyFast');
   } else {
     btn.className = "mega-buzzer lost";
-    title.textContent = `الأسرع: ${state.buzzWinner}`;
-    sub.textContent = "تم قفل الجرس لهذه الجولة";
+    title.textContent = TFS.t('fastestTitle', { name: state.buzzWinner });
+    sub.textContent = TFS.t('locked');
   }
 }
 
@@ -627,7 +627,7 @@ function renderBoardView() {
 
   const buzzAlert = document.getElementById("tvBuzzAlert");
   if (state.buzzLocked && state.buzzWinner) {
-    buzzAlert.textContent = `🚨 الأسرع: ${state.buzzWinner}`;
+    buzzAlert.textContent = TFS.t('fastest', { name: state.buzzWinner });
     buzzAlert.classList.remove("hidden");
   } else {
     buzzAlert.classList.add("hidden");
@@ -664,7 +664,7 @@ function renderHostView() {
 
   const buzzAlert = document.getElementById("hostBuzzAlert");
   if (state.buzzLocked && state.buzzWinner) {
-    document.getElementById("hostBuzzText").textContent = `🚨 الأسرع: ${state.buzzWinner}`;
+    document.getElementById("hostBuzzText").textContent = TFS.t('fastest', { name: state.buzzWinner });
     buzzAlert.classList.remove("hidden");
   } else {
     buzzAlert.classList.add("hidden");
@@ -678,7 +678,7 @@ function renderHostView() {
     btn.className = "host-ans-btn" + (isShown ? " shown" : "");
     btn.innerHTML = `
       <span class="ans-main">${idx + 1}. ${ans[0]} <span class="ans-pts-tag">(${ans[1]})</span></span>
-      <span class="badge-state">${isShown ? "ظاهرة ✓" : "كشف"}</span>
+      <span class="badge-state">${isShown ? TFS.t('shown') : TFS.t('reveal')}</span>
     `;
     btn.addEventListener("click", () => {
       const pos = state.revealed.indexOf(idx);
@@ -712,6 +712,7 @@ function setQuestion(index) {
 // -------------------- تفعيل الدور --------------------
 function activateRole(selectedRole) {
   role = selectedRole;
+  document.body.classList.add('in-game');
   document.getElementById("role-gate").classList.add("hidden");
 
   if (role === "host") {
@@ -744,7 +745,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("confirmHostPinBtn").addEventListener("click", () => {
     const val = document.getElementById("hostPinInput").value.trim();
     if (val === HOST_PIN || val === "") activateRole("host");
-    else alert("الرمز غير صحيح!");
+    else alert(TFS.t('pinWrong'));
   });
 
   document.getElementById("hostTeamAName").addEventListener("input", (e) => {
@@ -916,7 +917,7 @@ function renderBankItems(filter) {
     if (qStr && !item.q.includes(qStr)) return;
     const row = document.createElement("div");
     row.className = "bank-row";
-    row.innerHTML = `<span><strong>${idx + 1}.</strong> ${item.q}</span><button class="btn small primary">اختيار</button>`;
+    row.innerHTML = `<span><strong>${idx + 1}.</strong> ${escapeHtmlText(item.q)}</span><button class="btn small primary">${TFS.t('choose')}</button>`;
     row.querySelector("button").addEventListener("click", () => {
       setQuestion(idx);
       document.getElementById("bankModal").classList.add("hidden");
@@ -924,3 +925,26 @@ function renderBankItems(filter) {
     box.appendChild(row);
   });
 }
+
+
+// Text that is not translated by the page itself (counts, team names, status) is redrawn when the language changes.
+function escapeHtmlText(text) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  return span.innerHTML;
+}
+
+TFS.onLang(() => {
+  if (!role) {
+    state.teamAName = TFS.t('teamA');
+    state.teamBName = TFS.t('teamB');
+  }
+  const badge = document.getElementById('hostConnBadge');
+  if (badge && !/[1-9]/.test(badge.textContent)) badge.textContent = TFS.t('connected', { n: 0 });
+  const list = document.getElementById('connectedList');
+  if (list && !/[1-9]/.test(list.textContent)) list.textContent = TFS.t('devices', { n: 0 });
+  const bank = document.getElementById('bankTitle');
+  if (bank) bank.textContent = TFS.t('bank', { n: DEFAULT_QUESTIONS_BANK.length });
+  if (role === 'host') renderHostView();
+  else if (role === 'board') renderBoardView();
+});

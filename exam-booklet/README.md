@@ -1,4 +1,4 @@
-# تجهيز الاختبار للطباعة (Exam print)
+# Exam booklet (تجهيز الاختبار للطباعة)
 
 Turns a 3 or 4 page exam PDF into a folded Arabic A3 booklet, entirely in the browser:
 a blank 4th page, Arabic (right-to-left) or English (left-to-right) booklets, optional page

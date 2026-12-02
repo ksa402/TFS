@@ -13,12 +13,33 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Theme Toggle
-function toggleTheme() {
-    const current = document.documentElement.getAttribute('data-theme') || 'light';
-    const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('rasterizer_theme', next);
+// Messages from the server arrive as codes ("done|12|3.4"), so they can be shown in the chosen language.
+function serverMessage(raw) {
+    const [code, ...parts] = String(raw || '').split('|');
+    const keys = {
+        queued: () => TFS.t('m_queued'),
+        cancelled: () => TFS.t('m_cancelled'),
+        merging: () => TFS.t('m_merging'),
+        done: () => TFS.t('m_done', { s: parts[0], p: parts[1] }),
+        progress: () => TFS.t('m_progress', { a: parts[0], b: parts[1], c: parts[2] }),
+        error: () => TFS.t('m_error', { x: parts.join('|') }),
+        cancel_sent: () => TFS.t('stopping'),
+    };
+    return keys[code] ? keys[code]() : String(raw || '');
 }
+
+function serverError(code, fallback) {
+    const key = 'e_' + code;
+    const text = TFS.t(key);
+    return text === key ? (fallback || code) : text;
+}
+
+TFS.onLang(() => {
+    fetchSystemInfo();
+    if (typeof renderQueue === 'function' && fileQueue.length) {
+        renderQueue();
+    }
+});
 
 // Fetch System Info
 async function fetchSystemInfo() {
@@ -27,7 +48,8 @@ async function fetchSystemInfo() {
         const data = await res.json();
         const cpuText = document.getElementById('cpuCountText');
         if (cpuText) {
-            cpuText.textContent = `معالج متوازي: ${data.cpu_count} أنوية`;
+            cpuText.removeAttribute('data-i18n');
+            cpuText.textContent = TFS.t('cpu', { n: data.cpu_count });
         }
     } catch (e) {
         console.warn('System info check failed:', e);
@@ -110,11 +132,11 @@ async function handleFilesSelected(files) {
 
     const pdfFiles = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.pdf'));
     if (pdfFiles.length === 0) {
-        showToast('يرجى اختيار ملفات PDF فقط', 'warning');
+        showToast(TFS.t('pdfOnly'), 'warning');
         return;
     }
 
-    showToast(`جاري فحص ورفع ${pdfFiles.length} ملف...`, 'info');
+    showToast(TFS.t('uploading', { n: pdfFiles.length }), 'info');
 
     const formData = new FormData();
     pdfFiles.forEach(f => formData.append('files', f));
@@ -127,7 +149,7 @@ async function handleFilesSelected(files) {
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-            showToast(data.error || 'حدث خطأ أثناء رفع الملفات', 'danger');
+            showToast(serverError(data.error, TFS.t('uploadErr')), 'danger');
             return;
         }
 
@@ -141,17 +163,17 @@ async function handleFilesSelected(files) {
                     format: globalFormat,
                     status: 'ready',
                     progress_percent: 0,
-                    message: 'جاهز للتحويل',
+                    message: 'ready',
                     hasCustomDpi: false
                 });
             }
         });
 
         renderQueue();
-        showToast(`تمت إضافة ${data.count} ملفات إلى قائمة التحويل`);
+        showToast(TFS.t('addedN', { n: data.count }));
     } catch (e) {
         console.error(e);
-        showToast('تعذر رفع الملفات إلى السيرفر', 'danger');
+        showToast(TFS.t('uploadFail'), 'danger');
     }
 }
 
@@ -172,7 +194,7 @@ function renderQueue() {
     actionsBar.style.display = 'flex';
     const totalPages = fileQueue.reduce((acc, f) => acc + (f.pages || 0), 0);
     const totalSizeMB = (fileQueue.reduce((acc, f) => acc + (f.size || 0), 0) / (1024 * 1024)).toFixed(2);
-    summaryText.textContent = `${fileQueue.length} ملفات جاهزة (${totalPages} صفحة إجمالية - ${totalSizeMB} MB)`;
+    summaryText.textContent = TFS.t('summary', { files: fileQueue.length, pages: totalPages, size: totalSizeMB });
 
     list.innerHTML = '';
 
@@ -195,7 +217,7 @@ function renderQueue() {
                     <div class="file-names">
                         <span class="file-title">${escapeHtml(item.original_name)}</span>
                         <div class="file-meta-row">
-                            <span>📄 ${item.pages} صفحة</span>
+                            <span>📄 ${TFS.t('pages', { n: item.pages })}</span>
                             <span>⚖️ ${sizeMB} MB</span>
                             <span id="output-meta-${item.file_id}" style="color:var(--success); font-weight:700;"></span>
                         </div>
@@ -207,18 +229,17 @@ function renderQueue() {
                     <select id="dpi-select-${item.file_id}" class="file-dpi-select" onchange="handleItemDpiChange('${item.file_id}', this.value)" ${item.status === 'processing' ? 'disabled' : ''}>
                         <option value="72" ${item.dpi == 72 ? 'selected' : ''}>72 DPI</option>
                         <option value="150" ${item.dpi == 150 ? 'selected' : ''}>150 DPI</option>
-                        <option value="200" ${item.dpi == 200 ? 'selected' : ''}>200 DPI (افتراضي)</option>
+                        <option value="200" ${item.dpi == 200 ? 'selected' : ''}>${TFS.t('defaultDpi', { n: 200 })}</option>
                         <option value="300" ${item.dpi == 300 ? 'selected' : ''}>300 DPI</option>
                         <option value="400" ${item.dpi == 400 ? 'selected' : ''}>400 DPI</option>
                         <option value="600" ${item.dpi == 600 ? 'selected' : ''}>600 DPI</option>
                     </select>
 
                     <button type="button" id="dl-btn-${item.file_id}" class="btn btn-success" style="display: ${item.status === 'completed' ? 'inline-flex' : 'none'}; padding:0.45rem 0.85rem; font-size:0.82rem;" onclick="downloadSingle('${item.file_id}')">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        تحميل
+                        ${TFS.t('download')}
                     </button>
 
-                    <button type="button" class="btn-icon" title="حذف من القائمة" onclick="removeItem('${item.file_id}')" ${item.status === 'processing' ? 'disabled' : ''}>
+                    <button type="button" class="btn-icon" title="${TFS.t('delete')}" onclick="removeItem('${item.file_id}')" ${item.status === 'processing' ? 'disabled' : ''}>
                         ✕
                     </button>
                 </div>
@@ -229,7 +250,7 @@ function renderQueue() {
                     <div class="progress-bar-fill" id="bar-${item.file_id}" style="width: ${item.progress_percent || 0}%;"></div>
                 </div>
                 <div class="progress-info-row">
-                    <span id="msg-${item.file_id}">${item.message || 'جاهز للتحويل'}</span>
+                    <span id="msg-${item.file_id}">${serverMessage(item.message || 'ready')}</span>
                     <span id="pct-${item.file_id}" style="font-weight:700;">${item.progress_percent || 0}%</span>
                 </div>
             </div>
@@ -293,17 +314,17 @@ async function startProcessingAll() {
 
         const data = await res.json();
         if (!res.ok || !data.success) {
-            showToast(data.error || 'تعذر بدء عملية التحويل', 'danger');
+            showToast(serverError(data.error, TFS.t('startFail')), 'danger');
             resetUiButtons();
             return;
         }
 
         currentJobId = data.job_id;
-        showToast('بدأت المعالجة المتوازية للملفات...');
+        showToast(TFS.t('started'));
         listenToJobProgress(currentJobId);
     } catch (e) {
         console.error(e);
-        showToast('خطأ في الاتصال بالسيرفر', 'danger');
+        showToast(TFS.t('connError'), 'danger');
         resetUiButtons();
     }
 }
@@ -323,15 +344,15 @@ function listenToJobProgress(jobId) {
 
             if (job.status === 'completed') {
                 eventSource.close();
-                showToast('🎉 اكتمل تحويل جميع الملفات بنجاح!', 'success');
+                showToast(TFS.t('allDone'), 'success');
                 onJobFinished(true);
             } else if (job.status === 'cancelled') {
                 eventSource.close();
-                showToast('تم إلغاء التحويل', 'warning');
+                showToast(TFS.t('cancelledToast'), 'warning');
                 onJobFinished(false);
             } else if (job.status === 'error') {
                 eventSource.close();
-                showToast('حدث خطأ أثناء معالجة بعض الملفات', 'danger');
+                showToast(TFS.t('someErr'), 'danger');
                 onJobFinished(false);
             }
         } catch (err) {
@@ -396,13 +417,13 @@ function updateJobUi(job) {
             pct.textContent = `${jf.progress_percent}%`;
         }
         if (msg) {
-            msg.textContent = jf.message || '';
+            msg.textContent = serverMessage(jf.message);
         }
         if (jf.status === 'completed') {
             if (dlBtn) dlBtn.style.display = 'inline-flex';
             if (outMeta && jf.output_size) {
                 const outMB = (jf.output_size / (1024 * 1024)).toFixed(2);
-                outMeta.textContent = `✓ حجم جديد: ${outMB} MB`;
+                outMeta.textContent = TFS.t('newSize', { n: outMB });
             }
         }
     });
@@ -425,7 +446,7 @@ async function cancelJob() {
     if (!currentJobId) return;
     try {
         await fetch(`/api/cancel/${currentJobId}`, { method: 'POST' });
-        showToast('جاري إيقاف المعالجة...');
+        showToast(TFS.t('stopping'));
     } catch (e) {
         console.error(e);
     }

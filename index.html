@@ -1,109 +1,68 @@
-<!DOCTYPE html>
-<html lang="ar">
+<!doctype html>
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>اختر الأداة</title>
-<link rel="icon" href="assets/icon.png" type="image/png">
-<style>
-    body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #121212;
-        color: #ffffff;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        margin: 0;
-    }
-    .container {
-        background-color: #333333;
-        border-radius: 16px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
-        padding: 40px;
-        max-width: 90%;
-        text-align: center;
-        position: relative;
-        transition: box-shadow 0.2s ease;
-    }
-    h1 {
-        font-size: 28px;
-        margin-bottom: 25px;
-        color: #ffffff;
-    }
-    .button {
-        background-color: #007bff;
-        color: #ffffff;
-        padding: 18px;
-        font-size: 20px;
-        margin: 15px 0;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        text-decoration: none;
-        display: block;
-        transition: background-color 0.3s ease, box-shadow 0.2s ease;
-    }
-    .button:hover {
-        background-color: #0056b3;
-    }
-    .button.secondary {
-        background-color: #28a745;
-    }
-    .button.secondary:hover {
-        background-color: #1e7e34;
-    }
-    .button.cutter {
-        background-color: #ff9800;
-    }
-    .button.cutter:hover {
-        background-color: #e68a00;
-    }
-    .button.price-calculator {
-        background-color: #6f42c1;
-    }
-    .button.price-calculator:hover {
-        background-color: #5a35a3;
-    }
-
-    /* Neon effect on mouse hover */
-    .container:hover {
-        box-shadow: 0 0 20px rgba(58, 150, 255, 0.6), 0 0 30px rgba(58, 150, 255, 0.4), 0 0 40px rgba(58, 150, 255, 0.3);
-    }
-
-    /* Responsive design for smaller screens */
-    @media (max-width: 600px) {
-        .container {
-            padding: 20px;
-            max-width: 100%;
-        }
-        h1 {
-            font-size: 20px;
-        }
-        .button {
-            font-size: 16px;
-            padding: 12px;
-        }
-    }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TFS</title>
+  <meta name="description" content="Tools for print shops">
+  <link rel="icon" href="assets/img/icon.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+  <script src="assets/js/shell.js"></script>
+  <script src="assets/locales/home.js"></script>
 </head>
-<body>
+<body data-home="true">
+  <main class="page page--wide">
+    <div class="brand">
+      <img class="brand__mark" src="assets/img/icon.png" alt="" width="56" height="56">
+      <div>
+        <h1 class="page-title">TFS</h1>
+        <p class="muted" data-i18n="tagline"></p>
+      </div>
+    </div>
 
-<div class="container">
-    <h1>
-        <img src="assets/icon.png" alt="Icon" style="width: 24px; height: 24px; vertical-align: middle;">
-        اختر الأداة
-    </h1>
-    <a href="tools/free-cutter.html" class="button cutter">أداة القص الحر</a>
-    <a href="tools/invert-colors.html" class="button secondary">أداة عكس الألوان</a>
-    <a href="tools/exams-a4-to-a3.html" class="button secondary">أداة الاختبارات</a>
-    <a href="exam-print/index.html" class="button secondary">تجهيز الاختبار للطباعة</a>
-    <a href="tools/print-price-calculator.html" class="button price-calculator">حاسبة أسعار مراكز النسخ والطباعة</a>
-    <a href="https://drive.google.com/drive/folders/1VF1eskqJpM4VSRLbNyjpwdum4BSv_qdd?usp=sharing" class="button price-calculator">الكتب والمذكرات</a>
-</div>
-    
+    <h2 class="subheading" data-i18n="groupWeb"></h2>
+    <div class="tools">
+      <a class="tool" href="exam-booklet/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#file"/></svg></span>
+        <span class="tool__text"><b data-i18n="examName"></b><small data-i18n="examText"></small></span>
+      </a>
+      <a class="tool" href="price-calculator/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#calculator"/></svg></span>
+        <span class="tool__text"><b data-i18n="priceName"></b><small data-i18n="priceText"></small></span>
+      </a>
+      <a class="tool" href="catalog/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#book"/></svg></span>
+        <span class="tool__text"><b data-i18n="catalogName"></b><small data-i18n="catalogText"></small></span>
+      </a>
+      <a class="tool" href="color-inverter/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#contrast"/></svg></span>
+        <span class="tool__text"><b data-i18n="invertName"></b><small data-i18n="invertText"></small></span>
+      </a>
+      <a class="tool" href="audio-player/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#music"/></svg></span>
+        <span class="tool__text"><b data-i18n="audioName"></b><small data-i18n="audioText"></small></span>
+      </a>
+      <a class="tool" href="family-feud/">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#gamepad"/></svg></span>
+        <span class="tool__text"><b data-i18n="feudName"></b><small data-i18n="feudText"></small></span>
+      </a>
+    </div>
 
+    <h2 class="subheading" data-i18n="groupApps"></h2>
+    <div class="tools">
+      <a class="tool" href="https://github.com/ksa402/TFS/tree/main/excel-to-pdf" target="_blank" rel="noopener">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#table"/></svg></span>
+        <span class="tool__text"><b data-i18n="excelName"></b><small data-i18n="excelText"></small></span>
+        <svg class="icon icon--sm tool__out"><use href="assets/img/icons.svg#external"/></svg>
+      </a>
+      <a class="tool" href="https://github.com/ksa402/TFS/tree/main/pdf-rasterizer" target="_blank" rel="noopener">
+        <span class="tool__icon"><svg class="icon"><use href="assets/img/icons.svg#image"/></svg></span>
+        <span class="tool__text"><b data-i18n="rasterName"></b><small data-i18n="rasterText"></small></span>
+        <svg class="icon icon--sm tool__out"><use href="assets/img/icons.svg#external"/></svg>
+      </a>
+    </div>
+  </main>
 </body>
 </html>
-
-

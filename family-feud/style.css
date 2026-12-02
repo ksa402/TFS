@@ -120,7 +120,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 12px;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
 }
 .role-option:hover { border-color: var(--gold); }
@@ -423,7 +423,7 @@ html, body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -666,3 +666,12 @@ html, body {
   gap: 8px;
   font-size: 0.82rem;
 }
+
+/* Language and home links (the shared footer); shown on the start screen only */
+.foot { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 16px 10px 24px; color: var(--muted); font-size: .85rem; }
+.foot a { color: var(--muted); text-decoration: underline; }
+.foot .select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; font: inherit; }
+.foot__theme { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.in-game .foot { display: none; }
+html, body { font-family: "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, "Segoe UI", "Nirmala UI", Tahoma, sans-serif; }

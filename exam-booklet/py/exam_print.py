@@ -1,6 +1,6 @@
 """Prepare a 3 or 4 page exam PDF for printing as a folded Arabic booklet.
 
-Runs in the browser with Pyodide (features/exam-print.worker.js) on top of pypdf.
+Runs in the browser with Pyodide (js/engine.worker.js) on top of pypdf.
 Pages are placed as vector Form XObjects, so text and drawings are never
 rasterised, and extra copies reuse the same objects.
 

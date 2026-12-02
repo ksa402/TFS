@@ -1,4 +1,4 @@
-const CACHE_NAME = "family-feud-qr-upload-v6";
+const CACHE_NAME = "family-feud-i18n-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,8 @@ const ASSETS = [
   "./questions.js",
   "./app.js",
   "./manifest.json",
+  "../assets/js/shell.js",
+  "../assets/locales/family-feud.js",
   "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
   "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"

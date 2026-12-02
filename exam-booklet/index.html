@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Exam booklet · TFS</title>
+  <meta name="description" content="">
+  <link rel="icon" href="../assets/img/icon.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="../assets/js/shell.js"></script>
+  <script src="../assets/locales/exam-booklet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main class="page exam-page">
+    <h1 class="page-title" data-i18n="title"></h1>
+    <p class="notice notice--info small"><svg class="icon icon--sm"><use href="../assets/img/icons.svg#info"/></svg><span data-i18n="intro"></span></p>
+
+    <section class="dropzone" id="dropzone" tabindex="0" role="button">
+      <svg class="icon icon--lg"><use href="../assets/img/icons.svg#file"/></svg>
+      <div class="dropzone__title" id="file-name" data-i18n="dropTitle"></div>
+      <div class="dropzone__hint" data-i18n="dropHint"></div>
+    </section>
+
+    <div class="card exam-status" id="status" role="status" hidden><span class="spinner"></span><span id="status-text"></span></div>
+
+    <div class="exam-editor" id="editor" hidden>
+      <p class="notice small"><svg class="icon icon--sm"><use href="../assets/img/icons.svg#check"/></svg><span id="file-info"></span></p>
+      <p class="notice notice--warning small" id="size-warning" hidden><svg class="icon icon--sm"><use href="../assets/img/icons.svg#alert"/></svg><span data-i18n="sizeWarning"></span></p>
+
+      <section class="card stack">
+        <div class="field">
+          <span class="field__label" data-i18n="examLang"></span>
+          <div class="segmented" role="radiogroup" data-i18n-attr="aria-label:examLang">
+            <label class="segmented__option"><input type="radio" name="direction" value="rtl"><span data-i18n="dirRtl"></span></label>
+            <label class="segmented__option"><input type="radio" name="direction" value="ltr"><span data-i18n="dirLtr"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <div class="field">
+          <span class="field__label" data-i18n="numbering"></span>
+          <div class="segmented" role="radiogroup" data-i18n-attr="aria-label:numbering">
+            <label class="segmented__option"><input type="radio" name="digits" value="none"><span data-i18n="none"></span></label>
+            <label class="segmented__option"><input type="radio" name="digits" value="arabic"><span data-i18n="digitsArabic"></span></label>
+            <label class="segmented__option"><input type="radio" name="digits" value="western"><span data-i18n="digitsWestern"></span></label>
+          </div>
+        </div>
+        <div class="stack" id="number-options" hidden>
+          <div class="field">
+            <span class="field__label" data-i18n="position"></span>
+            <div class="segmented exam-positions" role="radiogroup" data-i18n-attr="aria-label:position">
+              <label class="segmented__option"><input type="radio" name="position" value="top-right"><span data-i18n="posTopRight"></span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="top-center"><span data-i18n="posTopCenter"></span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="top-left"><span data-i18n="posTopLeft"></span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-right"><span data-i18n="posBottomRight"></span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-center"><span data-i18n="posBottomCenter"></span></label>
+              <label class="segmented__option"><input type="radio" name="position" value="bottom-left"><span data-i18n="posBottomLeft"></span></label>
+            </div>
+            <span class="field__hint" data-i18n="positionHint"></span>
+          </div>
+          <div class="field">
+            <span class="field__label" data-i18n="sizeLabel"></span>
+            <div class="segmented" role="radiogroup" data-i18n-attr="aria-label:sizeLabel">
+              <label class="segmented__option"><input type="radio" name="size" value="small"><span data-i18n="small"></span></label>
+              <label class="segmented__option"><input type="radio" name="size" value="medium"><span data-i18n="medium"></span></label>
+              <label class="segmented__option"><input type="radio" name="size" value="large"><span data-i18n="large"></span></label>
+            </div>
+          </div>
+          <label class="field">
+            <span class="field__label" data-i18n="start"></span>
+            <input class="input input--center exam-start" id="start-number" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+          </label>
+          <label class="check" id="blank-option" hidden><input type="checkbox" id="number-blank"><span data-i18n="numberBlank"></span></label>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <div class="field">
+          <span class="field__label" data-i18n="frame"></span>
+          <div class="segmented" role="radiogroup" data-i18n-attr="aria-label:frame">
+            <label class="segmented__option"><input type="radio" name="frame" value="none"><span data-i18n="none"></span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99"><span>99%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99.5"><span>99.5%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="99.8"><span>99.8%</span></label>
+            <label class="segmented__option"><input type="radio" name="frame" value="custom"><span data-i18n="custom"></span></label>
+          </div>
+        </div>
+        <label class="field" id="custom-frame-field" hidden>
+          <span class="field__hint"><span data-i18n="frameSize"></span> <strong class="num ltr" id="custom-frame-value"></strong></span>
+          <input class="exam-range" id="custom-frame" type="range" min="99" max="99.9" step="0.1" dir="ltr">
+        </label>
+        <span class="field__hint" id="frame-hint"></span>
+        <p class="notice notice--warning small" id="frame-warning" hidden><svg class="icon icon--sm"><use href="../assets/img/icons.svg#alert"/></svg><span data-i18n="frameWarning"></span></p>
+      </section>
+
+      <section class="stack">
+        <h2 class="subheading" data-i18n="previewPages"></h2>
+        <div class="exam-grid" id="pages-preview"></div>
+      </section>
+
+      <section class="card stack">
+        <span class="field__label" data-i18n="method"></span>
+        <span class="field__hint" data-i18n="methodHint"></span>
+        <div class="stack" role="radiogroup" data-i18n-attr="aria-label:method">
+          <strong class="small" data-i18n="groupSheets"></strong>
+          <div class="exam-modes">
+            <label class="exam-mode"><input type="radio" name="mode" value="sheets-long"><span><b data-i18n="flipLong"></b><small>Long edge</small></span></label>
+            <label class="exam-mode"><input type="radio" name="mode" value="sheets-short"><span><b data-i18n="flipShort"></b><small>Short edge</small></span></label>
+          </div>
+          <strong class="small" data-i18n="groupPages"></strong>
+          <div class="exam-modes">
+            <label class="exam-mode"><input type="radio" name="mode" value="pages-long"><span><b data-i18n="flipLong"></b><small>Long edge</small></span></label>
+            <label class="exam-mode"><input type="radio" name="mode" value="pages-short"><span><b data-i18n="flipShort"></b><small>Short edge</small></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <label class="field__label center" for="copies" data-i18n="copiesLabel"></label>
+        <div class="exam-copies" dir="ltr">
+          <button class="btn" type="button" id="copies-less" data-i18n-attr="aria-label:copiesLess"><svg class="icon"><use href="../assets/img/icons.svg#minus"/></svg></button>
+          <input class="input input--center input--lg num" id="copies" type="text" inputmode="numeric" maxlength="3" value="1" autocomplete="off">
+          <button class="btn" type="button" id="copies-more" data-i18n-attr="aria-label:copiesMore"><svg class="icon"><use href="../assets/img/icons.svg#plus"/></svg></button>
+        </div>
+        <span class="field__hint center" id="summary"></span>
+      </section>
+
+      <button class="btn btn--primary btn--block exam-download" type="button" id="download">
+        <svg class="icon"><use href="../assets/img/icons.svg#download"/></svg><span data-i18n="downloadBtn"></span>
+      </button>
+
+      <section class="stack">
+        <h2 class="subheading" data-i18n="outputTitle"></h2>
+        <div class="exam-grid" id="output-preview"></div>
+      </section>
+
+      <section class="card stack">
+        <span class="field__label center" data-i18n="afterFold"></span>
+        <div class="exam-booklet" id="booklet-preview"></div>
+      </section>
+    </div>
+
+    <section class="card stack" id="guide">
+      <span class="field__label" data-i18n="guideHead"></span>
+      <span class="field__hint"><span data-i18n="guideFor"></span> <strong id="guide-title"></strong></span>
+      <div class="segmented" role="radiogroup" data-i18n-attr="aria-label:guideProgram">
+        <label class="segmented__option"><input type="radio" name="program" value="chrome"><span>Chrome</span></label>
+        <label class="segmented__option"><input type="radio" name="program" value="edge"><span>Edge</span></label>
+        <label class="segmented__option"><input type="radio" name="program" value="pxc"><span>PDF-XChange</span></label>
+      </div>
+      <div class="exam-settings" id="guide-settings"></div>
+      <div class="stack" id="guide-shots"></div>
+      <div class="notice notice--warning small">
+        <svg class="icon icon--sm"><use href="../assets/img/icons.svg#alert"/></svg>
+        <div>
+          <strong data-i18n="testPrint"></strong>
+          <ul class="exam-checks">
+            <li id="check-cover"></li>
+            <li id="check-inside"></li>
+            <li data-i18n="checkFlip"></li>
+            <li data-i18n="checkNoBooklet"></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

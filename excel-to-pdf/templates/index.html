@@ -1,98 +1,55 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Excel to PDF Converter</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f0f2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-        .card {
-            background-color: white;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-            text-align: center;
-            max-width: 400px;
-            width: 100%;
-        }
-        h2 { color: #107c41; margin-bottom: 10px; }
-        p { color: #555; margin-bottom: 30px; font-size: 14px; }
-        
-        .file-upload-wrapper {
-            position: relative;
-            border: 2px dashed #107c41;
-            border-radius: 8px;
-            padding: 40px 20px;
-            background-color: #f8fdfa;
-            cursor: pointer;
-            transition: background 0.3s ease;
-        }
-        .file-upload-wrapper:hover { background-color: #eaf6ee; }
-        .file-upload-wrapper input[type="file"] {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0; cursor: pointer;
-        }
-        .btn-submit {
-            background-color: #107c41;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 6px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 20px;
-            width: 100%;
-            transition: background 0.3s ease;
-        }
-        .btn-submit:hover { background-color: #0b5c30; }
-        #loading { display: none; margin-top: 15px; color: #107c41; font-weight: bold; }
-    </style>
+    <title>Excel to PDF</title>
+    <meta name="description" content="">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/shell.js"></script>
+    <script src="/static/locales.js"></script>
 </head>
-<body>
+<body data-home="true">
+<main>
+    <div class="card">
+        <h1 data-i18n="title"></h1>
+        <p class="lead" data-i18n="lead"></p>
 
-<div class="card">
-    <h2>Excel to PDF</h2>
-    <p>Upload your .xlsx file. All sheets will be auto-fitted to A4 size and centered on their own page.</p>
-    
-    <form id="uploadForm" action="/convert" method="POST" enctype="multipart/form-data">
-        <div class="file-upload-wrapper" id="drop-zone">
-            <span id="file-name">Click or Drag & Drop Excel File Here</span>
-            <input type="file" name="file" id="file" accept=".xls,.xlsx,.csv" required>
-        </div>
-        <button type="submit" class="btn-submit">Convert to PDF</button>
-    </form>
-    
-    <div id="loading">Converting... Please wait (this may take a few seconds)</div>
-</div>
+        <form id="uploadForm" action="/convert" method="POST" enctype="multipart/form-data">
+            <label class="drop" id="drop">
+                <span class="drop__name" id="fileName" data-i18n="drop"></span>
+                <span class="drop__hint" data-i18n="formats"></span>
+                <input type="file" name="file" id="file" accept=".xls,.xlsx,.csv" required>
+            </label>
+            <button type="submit" class="btn" data-i18n="convert"></button>
+        </form>
+
+        <div class="status" id="status" role="status" data-i18n="working"></div>
+    </div>
+</main>
 
 <script>
-    const fileInput = document.getElementById('file');
-    const fileNameDisplay = document.getElementById('file-name');
-    const form = document.getElementById('uploadForm');
-    const loading = document.getElementById('loading');
+    const input = document.getElementById('file');
+    const nameEl = document.getElementById('fileName');
+    const drop = document.getElementById('drop');
+    const status = document.getElementById('status');
 
-    fileInput.addEventListener('change', function() {
-        if (this.files && this.files.length > 0) {
-            fileNameDisplay.textContent = this.files[0].name;
-        }
+    input.addEventListener('change', () => {
+        if (input.files.length) nameEl.textContent = input.files[0].name;
+    });
+    for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, () => drop.classList.add('over'));
+    for (const type of ['dragleave', 'drop']) drop.addEventListener(type, () => drop.classList.remove('over'));
+
+    document.getElementById('uploadForm').addEventListener('submit', () => {
+        status.classList.add('show');
+        setTimeout(() => status.classList.remove('show'), 8000); // the download starts by then
     });
 
-    form.addEventListener('submit', function() {
-        loading.style.display = 'block';
-        // Hide loading after a timeout assuming download starts
-        setTimeout(() => { loading.style.display = 'none'; }, 8000); 
+    // The file name replaces the hint, so put the hint back when the language changes and nothing is chosen.
+    TFS.onLang(() => {
+        if (!input.files.length) nameEl.textContent = TFS.t('drop');
     });
 </script>
-
 </body>
 </html>

@@ -1,0 +1,32 @@
+/* Shared palette and footer (same values as the TFS site design). */
+:root {
+  --font: "IBM Plex Sans Arabic", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, "Segoe UI", "Nirmala UI", Tahoma, sans-serif;
+  --primary: #1d4ed8; --primary-hover: #1a43bd; --primary-light: #e8efff;
+  --primary-gradient: #1d4ed8; --accent-gradient: #1d4ed8;
+  --success: #0f8a5f; --success-light: #e3f5ee; --warning: #b45309; --warning-light: #fdf1e1; --danger: #c8312b; --danger-light: #fdeceb;
+  --bg-main: #f5f6f8; --bg-card: #ffffff; --bg-alt: #f0f2f5; --bg-input: #ffffff;
+  --text-primary: #0f172a; --text-secondary: #475467; --text-muted: #667085;
+  --border-color: #e2e5ea; --border-hover: #cfd4dc; --border-focus: #1d4ed8;
+  --shadow-md: 0 1px 2px rgb(16 24 40 / .06); --shadow-lg: 0 8px 24px rgb(16 24 40 / .08); --shadow-xl: 0 24px 64px rgb(16 24 40 / .18);
+}
+:root[data-theme="dark"] {
+  --primary: #6d9dff; --primary-hover: #86afff; --primary-light: #1a2944;
+  --primary-gradient: #6d9dff; --accent-gradient: #6d9dff;
+  --success: #3ecf96; --success-light: #11291f; --warning: #f0a54a; --warning-light: #2d2113; --danger: #ff7a72; --danger-light: #331816;
+  --bg-main: #0d1117; --bg-card: #151b24; --bg-alt: #1b232e; --bg-input: #0d1117;
+  --text-primary: #e8edf4; --text-secondary: #a5b0c0; --text-muted: #8592a6;
+  --border-color: #252f3c; --border-hover: #354152; --border-focus: #6d9dff;
+}
+body { font-family: var(--font); }
+.hero-card { background: var(--bg-card); }
+.hero-card h1 .highlight { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
+.btn-primary, .btn-success, .btn-danger { color: #fff; }
+:root[data-theme="dark"] .btn-primary { color: #0a1222; }
+.foot { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px 40px; color: var(--text-secondary); }
+.foot .select { background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 12px; font: inherit; }
+.foot__theme { background: none; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; }
+.foot__theme .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.foot__theme .moon { display: none; }
+.foot__theme[aria-pressed="true"] .sun { display: none; }
+.foot__theme[aria-pressed="true"] .moon { display: inline; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

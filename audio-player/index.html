@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Audio player · TFS</title>
+  <meta name="description" content="">
+  <link rel="icon" href="../assets/img/icon.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="../assets/js/shell.js"></script>
+  <script src="../assets/locales/audio-player.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page page--audio">
+    <h1 class="page-title" data-i18n="title"></h1>
+
+    <section class="card stack player">
+      <div class="player__head">
+        <strong id="np-title" class="player__title"></strong>
+        <span class="badge badge--accent" id="np-badge" hidden></span>
+      </div>
+      <p class="muted small" id="np-desc"></p>
+      <small class="faint" id="np-file"></small>
+      <div class="player__controls" dir="ltr">
+        <button class="btn btn--primary player__play" type="button" id="play" data-i18n-attr="aria-label:play">
+          <svg class="icon"><use id="play-icon" href="../assets/img/icons.svg#play"/></svg>
+        </button>
+        <div class="player__bar">
+          <input type="range" id="seek" min="0" max="100" step="0.1" value="0" data-i18n-attr="aria-label:seek">
+          <div class="player__times num"><span id="time-now">00:00</span><span id="time-left">-00:00</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2 class="subheading" data-i18n="playlist"></h2>
+      <div class="stack" id="playlist"></div>
+    </section>
+
+    <section class="card stack" id="editor">
+      <h2 class="heading" id="editor-title"></h2>
+      <label class="dropzone" id="dropzone" tabindex="0">
+        <svg class="icon icon--lg"><use href="../assets/img/icons.svg#upload"/></svg>
+        <span class="dropzone__title" data-i18n="dropMp3"></span>
+        <input type="file" id="file-input" accept=".mp3,audio/mpeg" hidden>
+      </label>
+      <div class="row row--between">
+        <span class="small accent" id="file-note"></span>
+        <button class="btn btn--danger btn--sm" type="button" id="remove-audio" hidden data-i18n="removeAudio"></button>
+      </div>
+      <label class="field"><span class="field__label" data-i18n="nameLabel"></span>
+        <input class="input" id="track-name" type="text" data-i18n-attr="placeholder:namePh"></label>
+      <label class="field"><span class="field__label" data-i18n="descLabel"></span>
+        <textarea class="textarea" id="track-desc" rows="3" data-i18n-attr="placeholder:descPh"></textarea></label>
+      <label class="field"><span class="field__label" data-i18n="priorityLabel"></span>
+        <input class="input" id="track-priority" type="number" min="0" value="0" inputmode="numeric">
+        <span class="field__hint" data-i18n="priorityHint"></span></label>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="button" id="save"></button>
+        <button class="btn" type="button" id="cancel-edit" hidden data-i18n="cancelEdit"></button>
+      </div>
+    </section>
+
+    <section class="card stack">
+      <div class="btn-group">
+        <button class="btn" type="button" id="export"><svg class="icon"><use href="../assets/img/icons.svg#download"/></svg><span id="export-text"></span></button>
+        <button class="btn" type="button" id="import"><svg class="icon"><use href="../assets/img/icons.svg#upload"/></svg><span id="import-text"></span></button>
+        <button class="btn btn--danger" type="button" id="clear" data-i18n="clearAll"></button>
+      </div>
+      <input type="file" id="import-input" accept=".zip,application/zip" hidden>
+    </section>
+  </main>
+</body>
+</html>
