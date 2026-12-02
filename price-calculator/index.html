@@ -19,7 +19,7 @@
   <main class="page page--calc">
   <div class="calc-layout">
     <div class="calc-side">
-      <aside class="card calc-total">
+      <aside class="card calc-total" id="total-card">
         <input class="input" id="record-name" type="text" maxlength="60" data-i18n-attr="placeholder:recordName" aria-label="record name">
         <div class="calc-total__line"><span data-i18n="grand"></span><b id="grand">0</b></div>
         <div class="btn-group">
@@ -55,6 +55,9 @@
       <div class="stack" id="files" aria-live="polite"></div>
     </div>
   </div>
+  <button class="to-total" id="to-total" type="button" data-i18n-attr="aria-label:goTotal;title:goTotal">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
   </main>
 </body>
 </html>

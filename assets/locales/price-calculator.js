@@ -1,5 +1,6 @@
 TFS.add({
   en: {
+    goTotal: 'Go to the grand total',
     pageTitle: 'Print price calculator', pageDescription: 'Count the pages of your files and work out the printing price. Runs in your browser.',
     title: 'Print price calculator', intro: 'Drop your files to count their pages, then set the printing options. Files stay on your device.',
     drop: 'Drop files here or tap to choose', dropHint: 'PDF, Word (.docx), PowerPoint (.pptx) and images',
@@ -13,6 +14,7 @@ TFS.add({
     confirmReset: 'Remove all files?', unreadable: 'Could not read this file: {name}',
   },
   ar: {
+    goTotal: 'الذهاب إلى المجموع الكلي',
     pageTitle: 'حاسبة أسعار الطباعة', pageDescription: 'احسب عدد صفحات الملفات وسعر طباعتها. تعمل داخل المتصفح.',
     title: 'حاسبة أسعار الطباعة', intro: 'اسحب ملفاتك ليُحسب عدد صفحاتها، ثم اضبط خيارات الطباعة. الملفات تبقى على جهازك.',
     drop: 'اسحب الملفات هنا أو اضغط للاختيار', dropHint: 'PDF وWord (‎.docx) وPowerPoint (‎.pptx) وصور',
@@ -26,6 +28,7 @@ TFS.add({
     confirmReset: 'حذف كل الملفات؟', unreadable: 'تعذّرت قراءة هذا الملف: {name}',
   },
   hi: {
+    goTotal: 'कुल योग पर जाएँ',
     pageTitle: 'प्रिंट कीमत कैलकुलेटर', pageDescription: 'फ़ाइलों के पेज गिनें और छपाई की कीमत निकालें। ब्राउज़र में ही चलता है।',
     title: 'प्रिंट कीमत कैलकुलेटर', intro: 'फ़ाइलें यहाँ डालें, उनके पेज गिन लिए जाएँगे। फिर प्रिंट के विकल्प चुनें। फ़ाइलें आपके डिवाइस पर ही रहती हैं।',
     drop: 'फ़ाइलें यहाँ डालें या चुनने के लिए दबाएँ', dropHint: 'PDF, Word (.docx), PowerPoint (.pptx) और इमेज',
@@ -39,6 +42,7 @@ TFS.add({
     confirmReset: 'सभी फ़ाइलें हटाएँ?', unreadable: 'यह फ़ाइल पढ़ी नहीं जा सकी: {name}',
   },
   bn: {
+    goTotal: 'মোট যোগফলে যান',
     pageTitle: 'প্রিন্ট মূল্য ক্যালকুলেটর', pageDescription: 'ফাইলের পাতা গুনে ছাপার দাম হিসাব করুন। ব্রাউজারেই চলে।',
     title: 'প্রিন্ট মূল্য ক্যালকুলেটর', intro: 'ফাইল এখানে ছাড়ুন, পাতা গোনা হয়ে যাবে। তারপর প্রিন্টের অপশন ঠিক করুন। ফাইল আপনার ডিভাইসেই থাকে।',
     drop: 'ফাইল এখানে ছাড়ুন বা বাছাই করতে চাপুন', dropHint: 'PDF, Word (.docx), PowerPoint (.pptx) ও ছবি',
@@ -52,6 +56,7 @@ TFS.add({
     confirmReset: 'সব ফাইল মুছবেন?', unreadable: 'এই ফাইলটি পড়া যায়নি: {name}',
   },
   ur: {
+    goTotal: 'کل مجموعے پر جائیں',
     pageTitle: 'پرنٹ قیمت کیلکولیٹر', pageDescription: 'فائلوں کے صفحے گنیں اور پرنٹنگ کی قیمت نکالیں۔ براؤزر ہی میں چلتا ہے۔',
     title: 'پرنٹ قیمت کیلکولیٹر', intro: 'فائلیں یہاں ڈالیں، ان کے صفحے گن لیے جائیں گے۔ پھر پرنٹ کے اختیارات چنیں۔ فائلیں آپ کے ڈیوائس ہی پر رہتی ہیں۔',
     drop: 'فائلیں یہاں ڈالیں یا چننے کے لیے دبائیں', dropHint: 'PDF، Word (.docx)، PowerPoint (.pptx) اور تصویریں',

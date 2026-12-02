@@ -460,4 +460,10 @@
     renderAll();
     renderHistory();
   });
+
+  /* The corner arrow: shown while the total card is off screen, scrolls to it. */
+  const totalCard = $('total-card');
+  const toTotal = $('to-total');
+  toTotal.addEventListener('click', () => totalCard.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  new IntersectionObserver(([entry]) => { toTotal.hidden = entry.isIntersecting; }).observe(totalCard);
 })();
