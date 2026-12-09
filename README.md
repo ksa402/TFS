@@ -20,6 +20,7 @@ All pages share one design and are available in **Arabic, English, Hindi, Bengal
 | [Color inverter](https://ksa402.github.io/TFS/color-inverter/) | Invert image colors and download the results as a ZIP |
 | [Excel to PDF](https://ksa402.github.io/TFS/excel-to-pdf/) | Turn an Excel file into a PDF: fit to width, height or one page, A4 or A3, portrait or landscape. Close to Excel's own output, but drawn as images |
 | [PDF Rasterizer](https://ksa402.github.io/TFS/pdf-rasterizer/) | Flatten PDF pages into images and rebuild a print-safe PDF, JPEG or lossless PNG, all in the browser |
+| [Invoices](https://alnasikh-invoices.web.app/) | Create and print invoices (separate site, opens in a new tab) |
 
 ### Computer apps (Python, Windows)
 

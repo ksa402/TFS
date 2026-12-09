@@ -10,6 +10,7 @@ TFS.add({
     rasterName: 'PDF to images', rasterText: 'Flatten PDF files into images and rebuild them as a print-safe PDF.',
     excelAppName: 'Excel to PDF for Windows', excelAppText: 'Exact result using Microsoft Excel itself. Download the zip from Releases.',
     rasterAppName: 'PDF Rasterizer for Windows', rasterAppText: 'Python app for very large files. Download the zip from Releases.',
+    invoiceName: 'Invoices', invoiceText: 'Create and print invoices for your shop.',
   },
   ar: {
     pageTitle: 'أدوات مراكز الطباعة', pageDescription: 'أدوات مجانية لمراكز النسخ والطباعة.',
@@ -22,6 +23,7 @@ TFS.add({
     rasterName: 'تحويل PDF إلى صور', rasterText: 'حوّل ملفات PDF إلى صور وأعد بناءها كملف PDF آمن للطباعة.',
     excelAppName: 'Excel إلى PDF لويندوز', excelAppText: 'نتيجة مطابقة تمامًا باستخدام Microsoft Excel نفسه. حمّل الملف المضغوط من Releases.',
     rasterAppName: 'محوّل PDF إلى صور لويندوز', rasterAppText: 'برنامج بايثون للملفات الكبيرة جدًا. حمّل الملف المضغوط من Releases.',
+    invoiceName: 'الفواتير', invoiceText: 'أنشئ فواتير لمحلك واطبعها.',
   },
   hi: {
     pageTitle: 'प्रिंट शॉप टूल', pageDescription: 'कॉपी और प्रिंट शॉप के लिए मुफ़्त टूल।',
@@ -34,6 +36,7 @@ TFS.add({
     rasterName: 'PDF से इमेज', rasterText: 'PDF को इमेज में बदलकर प्रिंट के लिए सुरक्षित PDF फिर से बनाएँ।',
     excelAppName: 'Windows के लिए Excel से PDF', excelAppText: 'Microsoft Excel से बिल्कुल सटीक नतीजा। Releases से zip डाउनलोड करें।',
     rasterAppName: 'Windows के लिए PDF रास्टराइज़र', rasterAppText: 'बहुत बड़ी फ़ाइलों के लिए Python ऐप। Releases से zip डाउनलोड करें।',
+    invoiceName: 'इनवॉइस', invoiceText: 'अपनी दुकान के लिए इनवॉइस बनाएँ और प्रिंट करें।',
   },
   bn: {
     pageTitle: 'প্রিন্ট শপের টুল', pageDescription: 'কপি ও প্রিন্ট শপের জন্য বিনামূল্যের টুল।',
@@ -46,6 +49,7 @@ TFS.add({
     rasterName: 'PDF থেকে ছবি', rasterText: 'PDF-কে ছবিতে বদলে প্রিন্টের জন্য নিরাপদ PDF আবার তৈরি করুন।',
     excelAppName: 'Windows-এর জন্য Excel থেকে PDF', excelAppText: 'Microsoft Excel দিয়েই হুবহু ফলাফল। Releases থেকে zip নামান।',
     rasterAppName: 'Windows-এর জন্য PDF রাস্টারাইজার', rasterAppText: 'খুব বড় ফাইলের জন্য Python অ্যাপ। Releases থেকে zip নামান।',
+    invoiceName: 'ইনভয়েস', invoiceText: 'আপনার দোকানের জন্য ইনভয়েস তৈরি ও প্রিন্ট করুন।',
   },
   ur: {
     pageTitle: 'پرنٹ شاپ ٹولز', pageDescription: 'کاپی اور پرنٹ شاپس کے لیے مفت ٹولز۔',
@@ -58,5 +62,6 @@ TFS.add({
     rasterName: 'PDF سے تصویریں', rasterText: 'PDF کو تصویروں میں بدل کر پرنٹ کے لیے محفوظ PDF دوبارہ بنائیں۔',
     excelAppName: 'ونڈوز کے لیے Excel سے PDF', excelAppText: 'خود Microsoft Excel سے بالکل درست نتیجہ۔ Releases سے zip ڈاؤن لوڈ کریں۔',
     rasterAppName: 'ونڈوز کے لیے PDF رااسٹرائزر', rasterAppText: 'بہت بڑی فائلوں کے لیے Python ایپ۔ Releases سے zip ڈاؤن لوڈ کریں۔',
+    invoiceName: 'انوائسز', invoiceText: 'اپنی دکان کے لیے انوائس بنائیں اور پرنٹ کریں۔',
   },
 });
