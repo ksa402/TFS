@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الثقافة الإسلامية 301 | أخلاقيات العمل في الإسلام</title>
+  <!-- Google Fonts: Tajawal & Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'Cairo', 'sans-serif'],
+            display: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            bgMain: '#090e1a',
+            cardDark: '#111827',
+            cardLight: '#1e293b',
+            borderSubtle: '#334155',
+            accentEmerald: '#10b981',
+            accentGold: '#f59e0b',
+            accentSky: '#38bdf8',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Dark Mode & 3D Flip Styling */
+    body {
+      background-color: #090e1a;
+      color: #f1f5f9;
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090e1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Subtle animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    /* Glass effect for sticky header */
+    .glass-nav {
+      background: rgba(9, 14, 26, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo & Title -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('home')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-base sm:text-lg text-white leading-tight">الثقافة الإسلامية <span class="text-emerald-400">301</span></h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">أخلاقيات العمل في الإسلام • الهيئة الملكية بينبع</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+          <button onclick="switchView('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">الرئيسية</button>
+          <button onclick="switchView('curriculum')" id="nav-curriculum" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">المنهج التفاعلي</button>
+          <button onclick="switchView('flashcards')" id="nav-flashcards" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">الفلاش كاردز</button>
+          <button onclick="switchView('quiz')" id="nav-quiz" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">بنك الأسئلة والاختبار</button>
+        </nav>
+
+        <!-- Reset Progress Button -->
+        <div class="flex items-center gap-2">
+          <button onclick="openResetModal()" title="إعادة ضبط التقدم" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="app-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-12">
+    <!-- Dynamic Views Render Here -->
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass-nav border-t border-slate-800 px-2 py-2">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchView('home')" id="mnav-home" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button onclick="switchView('curriculum')" id="mnav-curriculum" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>المنهج</span>
+      </button>
+      <button onclick="switchView('flashcards')" id="mnav-flashcards" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>الفلاش كاردز</span>
+      </button>
+      <button onclick="switchView('quiz')" id="mnav-quiz" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span>الاختبار</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Custom Reset Modal (Replaces confirm/alert) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-cardDark border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg text-white">إعادة ضبط التقدم</h3>
+      </div>
+      <p class="text-slate-300 text-sm leading-relaxed mb-6">هل أنت متأكد من رغبتك في مسح جميع بيانات التقدم المحفوظة (المباحث المذاكرة، البطاقات المتقنة، ونتائج الاختبارات)؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      <div class="flex items-center justify-end gap-3">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-sm font-semibold transition-colors">إلغاء</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 text-sm font-semibold transition-colors">نعم، امسح التقدم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-800 border border-emerald-500/40 text-emerald-300 text-sm font-semibold shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & LOCAL STORAGE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'islm301_progress_v1';
+
+    let state = {
+      currentView: 'home',
+      activeChapter: 1,
+      searchQuery: '',
+      readSections: [],
+      masteredCards: [],
+      bestScore: 0,
+      quizzesTaken: 0,
+      // Flashcards state
+      fcFilter: 'all',
+      fcList: [],
+      fcIndex: 0,
+      fcFlipped: false,
+      // Quiz state
+      quizMode: null, // null = setup screen, 'running', 'results'
+      quizQuestions: [],
+      quizIndex: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      quizSelectedOption: null,
+      quizWrongAnswers: []
+    };
+
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.readSections = Array.isArray(parsed.readSections) ? parsed.readSections : [];
+          state.masteredCards = Array.isArray(parsed.masteredCards) ? parsed.masteredCards : [];
+          state.bestScore = typeof parsed.bestScore === 'number' ? parsed.bestScore : 0;
+          state.quizzesTaken = typeof parsed.quizzesTaken === 'number' ? parsed.quizzesTaken : 0;
+        }
+      } catch (e) {
+        console.error('Error loading progress:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          readSections: state.readSections,
+          masteredCards: state.masteredCards,
+          bestScore: state.bestScore,
+          quizzesTaken: state.quizzesTaken
+        }));
+      } catch (e) {
+        console.error('Error saving progress:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+      document.getElementById('reset-modal').classList.add('flex');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+      document.getElementById('reset-modal').classList.remove('flex');
+    }
+
+    function confirmResetProgress() {
+      state.readSections = [];
+      state.masteredCards = [];
+      state.bestScore = 0;
+      state.quizzesTaken = 0;
+      saveProgress();
+      closeResetModal();
+      showToast('تم إعادة ضبط جميع بيانات التقدم بنجاح');
+      render();
+    }
+
+    // =========================================================================
+    // 2. COMPLETE CURRICULUM DATA (ALL 4 CHAPTERS, 17 SECTIONS)
+    // =========================================================================
+    const CHAPTERS = [
+      {
+        id: 1,
+        title: 'الفصل الأول: النظام الأخلاقي في الإسلام',
+        shortTitle: 'الفصل 1: النظام الأخلاقي',
+        color: 'emerald',
+        desc: 'مفهوم الأخلاق، المصطلحات ذات الصلة، الأهمية والخصائص، علاقتها بالنظم الإسلامية، وآثارها على الفرد والمجتمع.',
+        sections: [
+          {
+            id: 'c1s1',
+            title: 'المبحث الأول: مفهوم الأخلاق وطرق اكتسابها',
+            keywords: 'لغة اصطلاحا الطبع السجية الجرجاني الغزالي ابن منظور القرطبي فطرية مكتسبة اكتساب الأخلاق الدعاء المجاهدة الإعلام',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <div class="bg-cardLight/60 border border-slate-700/80 rounded-xl p-4">
+                  <h4 class="font-bold text-emerald-400 mb-2 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>أولاً: تعريف الأخلاق لغةً</h4>
+                  <ul class="space-y-2 text-sm text-slate-300 leading-relaxed">
+                    <li><strong class="text-white">المعنى اللغوي:</strong> الخُلُق (بضم اللام وسكونها) هو <span class="text-emerald-300 font-semibold">الطبع والسجية، والمروءة والدين</span>.</li>
+                    <li><strong class="text-white">ابن منظور:</strong> حقيقته أنه لصورة الإنسان الباطنة (نفسه وأوصافها) بمنزلة <span class="text-amber-300">الخَلْق</span> لصورته الظاهرة.</li>
+                    <li><strong class="text-white">القرطبي:</strong> ما يأخذ الإنسان به نفسه من الأدب.</li>
+                  </ul>
+                </div>
+                <div class="bg-cardLight/60 border border-slate-700/80 rounded-xl p-4">
+                  <h4 class="font-bold text-sky-400 mb-2 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sky-400"></span>ثانياً: تعريف الأخلاق اصطلاحاً</h4>
+                  <p class="text-sm text-slate-300 leading-relaxed mb-2">أصح التعاريف (الشريف <strong class="text-white">الجرجاني</strong> والإمام <strong class="text-white">الغزالي</strong>):</p>
+                  <div class="bg-slate-900/90 border-r-4 border-sky-400 p-3 rounded-lg text-sm text-sky-100 font-semibold">
+                    "هيئة للنفس راسخة تصدر عنها الأفعال بسهولة ويسر من غير حاجة إلى فكر وروية."
+                  </div>
+                  <p class="text-xs text-slate-400 mt-2">إن صدرت عنها الأفعال الجميلة عقلاً وشرعاً فهي خُلق حسن، وإن صدرت القبيحة فهي خُلق سيئ.</p>
+                </div>
+              </div>
+
+              <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-4 mb-5">
+                <h5 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2">الاستخدام الشرعي للفظ الخُلُق في القرآن</h5>
+                <div class="space-y-2 text-sm text-slate-200">
+                  <p>1. ﴿ إِنْ هَٰذَا إِلَّا خُلُقُ الْأَوَّلِينَ ﴾ [الشعراء: 137] ← أي <strong class="text-emerald-300">دينهم وعادتهم ومذهبهم</strong>.</p>
+                  <p>2. ﴿ وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمٍ ﴾ [القلم: 4] ← أي <strong class="text-emerald-300">دين عظيم (الإسلام)</strong> أو <strong class="text-emerald-300">طبع كريم</strong>.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <div class="bg-slate-900/70 border border-slate-700/70 rounded-xl p-4">
+                  <h4 class="font-bold text-amber-400 text-sm mb-2">خصائص مستفادة من التعريف الاصطلاحي</h4>
+                  <ol class="list-decimal list-inside space-y-1.5 text-sm text-slate-300">
+                    <li><strong class="text-white">الأخلاق غير الفعل (السلوك):</strong> فقد يكون خلقه السخاء ولا يبذل لعدم المال، أو البخل ويبذل للرياء (إنما الأعمال بالنيات).</li>
+                    <li><strong class="text-white">السلوك نتيجة عفوية للأخلاق:</strong> تصدر بسهولة ويسر بلا تكلف إلا في النادر.</li>
+                    <li><strong class="text-white">الأخلاق في كل إنسان نوعان (حالتان).</strong></li>
+                  </ol>
+                </div>
+                <div class="bg-slate-900/70 border border-slate-700/70 rounded-xl p-4">
+                  <h4 class="font-bold text-amber-400 text-sm mb-2">حالات الأخلاق في الإنسان</h4>
+                  <div class="space-y-2 text-sm">
+                    <div class="p-2.5 rounded-lg bg-cardLight/80 border border-slate-700">
+                      <span class="text-emerald-400 font-bold">1. أخلاق فطرية:</span> مزاجية، جبلّية، غريزية (قديمة).
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-cardLight/80 border border-slate-700">
+                      <span class="text-sky-400 font-bold">2. أخلاق مكتسبة:</span> تُستفاد بالعادة والتدريب والرياضة النفسية (جديدة/متخلقة).
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-cardLight/50 border border-slate-700 rounded-xl p-4">
+                <h4 class="font-bold text-white text-sm mb-3">ثالثاً: طرق اكتساب الأخلاق الحميدة (11 طريقة + الإعلام)</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm text-slate-300">
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-emerald-500/30"><span class="text-emerald-400 font-bold">1.</span> معرفة الأحكام الشرعية والحلال والحرام <span class="text-xs text-emerald-300">(الوسيلة الأهم)</span></div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">2.</span> التدريب العملي والرياضة النفسية</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">3.</span> الحياة في بيئة صالحة</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">4.</span> القدوة الحسنة</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">5.</span> سلطان الدولة المسلمة</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">6.</span> التعرف على القواعد الأخلاقية وأهميتها</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">7.</span> التعرض لتربية المربين</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">8.</span> اتخاذ أخ صالح ناصح</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">9.</span> الدعاء ("اللهم اهدني لأحسن الأخلاق...")</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">10.</span> التفكر في الآثار والثمرات الحسنة</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">11.</span> المجاهدة ﴿ وَالَّذِينَ جَاهَدُوا فِينَا ﴾</div>
+                  <div class="p-2.5 rounded-lg bg-slate-900/80 border border-sky-500/30"><span class="text-sky-400 font-bold">12.</span> الإعلام الهادف (أُضيف في المحاضرات)</div>
+                </div>
+              </div>
+            `
+          },
+          {
+            id: 'c1s2',
+            title: 'المبحث الثاني: مصطلحات ذات الصلة بالأخلاق',
+            keywords: 'التقاليد العادات الأعراف القيم ابن أمير الحاج لفظي عملي التخلي التحلي سلبية إيجابية',
+            html: `
+              <div class="overflow-x-auto rounded-xl border border-slate-700 mb-5">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-slate-800/90 text-emerald-300">
+                    <tr>
+                      <th class="p-3.5 font-bold border-b border-slate-700">المصطلح</th>
+                      <th class="p-3.5 font-bold border-b border-slate-700">التعريف اللغوي</th>
+                      <th class="p-3.5 font-bold border-b border-slate-700">التعريف الاصطلاحي</th>
+                      <th class="p-3.5 font-bold border-b border-slate-700">ملاحظات وفروقات هامة</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800 bg-slate-900/60 text-slate-300">
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="p-3.5 font-bold text-white">التقاليد</td>
+                      <td class="p-3.5">العادات المتوارثة التي يقلد فيها الخلف السلف.</td>
+                      <td class="p-3.5">محاكاة شخص لسلوك معين سواء باقتناع أو بدون اقتناع (التقليد الأعمى).</td>
+                      <td class="p-3.5"><span class="text-amber-300 font-semibold">أعم وأشمل من الأخلاق</span>؛ لأنها تشمل الأديان والمهن والمعاملات والسلوكيات.</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="p-3.5 font-bold text-white">العادات</td>
+                      <td class="p-3.5">من (العود): تكرير الفعل حتى يصير سهلاً كالطبع ("العادة طبيعة ثانية").</td>
+                      <td class="p-3.5"><strong class="text-sky-300">ابن أمير الحاج:</strong> "الأمر المتكرر من غير علاقة عقلية".</td>
+                      <td class="p-3.5">تشمل: عادات الفرد (نومه وأكله)، عادات الجماعات، والحوادث المتكررة (طبيعية كالأمطار، أو عن أهواء، أو حادث خاص).</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="p-3.5 font-bold text-white">الأعراف</td>
+                      <td class="p-3.5">كل ما تعرفه النفس من الخير وتأنس به وتطمئن إليه.</td>
+                      <td class="p-3.5">"عادة جمهور قوم في قول أو فعل"، وهو نوع من العادة.</td>
+                      <td class="p-3.5">ينقسم إلى <span class="text-emerald-300 font-semibold">لفظي وعملي</span>، ولا يُسمى عرفاً إلا إذا انبعث عن <strong class="text-white">تفكير واختيار</strong>.</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="p-3.5 font-bold text-white">القيم</td>
+                      <td class="p-3.5">ثمن الشيء؛ وأبرز معانيها: الثبات، الدوام، الاستقامة، القدر.</td>
+                      <td class="p-3.5">المبادئ والمعايير والقواعد التي يحددها الوحي لتنظيم سلوك الإنسان تنظيماً خيّراً.</td>
+                      <td class="p-3.5">فضائل حظيت بقبول واسع ويمارسها الفرد باقتناع، وقد تصبح عرفاً بعامل الزمن إذا لم تخالف الشرع.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-rose-950/25 border border-rose-500/30 rounded-xl p-4">
+                  <h5 class="font-bold text-rose-400 text-sm mb-1.5">1. القيم السلبية (قيم التخلّي)</h5>
+                  <p class="text-sm text-slate-300">تتجلى في هجر ما نهى الله عنه من شرور وموبقات؛ كشرب الخمر، الزنا، الكذب، والسرقة.</p>
+                </div>
+                <div class="bg-emerald-950/25 border border-emerald-500/30 rounded-xl p-4">
+                  <h5 class="font-bold text-emerald-400 text-sm mb-1.5">2. القيم الإيجابية (قيم التحلّي)</h5>
+                  <p class="text-sm text-slate-300">ما كُلّف المسلم بالتحلي به؛ كالصدق، الأمانة، الرحمة، صلة الرحم، الكرم، وحسن الجوار. والمسلم مطالب بالنوعين معاً.</p>
+                </div>
+              </div>
+            `
+          },
+          {
+            id: 'c1s3',
+            title: 'المبحث الثالث: أهمية الأخلاق وخصائصها',
+            keywords: 'بعثة النبي أكمل المؤمنين الميزان الصائم القائم البر بقاء الأمم الوعيد الشديد',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">1. الغاية من بعثة النبي ﷺ:</strong> «إنما بُعثت لأتمم مكارم الأخلاق».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">2. أعظم روابط الإيمان وأعلى درجاته:</strong> «أكمل المؤمنين إيماناً أحسنهم خُلقاً».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">3. أساس الخيرية والتفاضل يوم القيامة:</strong> «إن من أحبكم إليّ وأقربكم مني مجلساً يوم القيامة أحاسنكم أخلاقاً».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">4. يجعل المسلم من خيار الناس مطلقاً:</strong> «إن من خياركم أحسنكم أخلاقاً».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">5. أثقل شيء في الميزان:</strong> «ما شيء أثقل في ميزان المؤمن يوم القيامة من خُلق حسن».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">6. يدرك به درجة الصائم القائم:</strong> «إن الله ليبلغ العبد بحسن خلقه درجة الصوم والصلاة».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">7. خير من الدنيا وما فيها (الأربع):</strong> حفظ أمانة، صدق حديث، حسن خليقة، وعفة في طعمة.</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">8. جوامع الخيرات والبركات:</strong> «البر حسن الخلق».</div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700/80"><strong class="text-emerald-400">9. وصية النبي ﷺ لجميع المسلمين:</strong> «...وخالق الناس بخلق حسن».</div>
+                <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30"><strong class="text-amber-400">10. أساس بقاء الأمم أو انهيارها:</strong> ﴿ وَإِذَا أَرَدْنَا أَن نُّهْلِكَ قَرْيَةً أَمَرْنَا مُتْرَفِيهَا فَفَسَقُوا فِيهَا... ﴾ [الإسراء: 16]، وصاحب الخلق السيئ تحت الوعيد الشديد.</div>
+              </div>
+            `
+          },
+          {
+            id: 'c1s4',
+            title: 'المبحث الرابع: علاقة الأخلاق بالنظم الإسلامية',
+            keywords: 'السياسة الاقتصاد الأسرة الفنون التعاملات الشخصية الربا الاحتكار العدل الحدود بر الوالدين',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-sky-400 mb-2">أ- مجال السياسة</h4>
+                  <ul class="space-y-1.5 text-sm text-slate-300 list-disc list-inside">
+                    <li>إقامة الصلاة وإيتاء الزكاة والأمر بالمعروف والنهي عن المنكر [الحج: 41].</li>
+                    <li>أداء الأمانات والحكم بالعدل [النساء: 58].</li>
+                    <li>المساواة في إقامة الحدود بلا تمييز بين شريف ووضيع: «لو أن فاطمة فعلت ذلك لقطعت يدها».</li>
+                  </ul>
+                </div>
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-emerald-400 mb-2">ب- مجال الاقتصاد</h4>
+                  <ul class="space-y-1.5 text-sm text-slate-300 list-disc list-inside">
+                    <li>تحريم الكسب الخبيث، والربا (لعن آكله وموكله وكاتبه وشاهديه)، والميسر، والظلم.</li>
+                    <li>النهي عن الاحتكار: «لا يحتكر إلا خاطئ».</li>
+                    <li>الاعتدال والتوسط في الاستهلاك والنهي عن السرف والتبذير [الإسراء: 29، الأعراف: 31].</li>
+                  </ul>
+                </div>
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-amber-400 mb-2">ج- مجال الأسرة</h4>
+                  <ul class="space-y-1.5 text-sm text-slate-300 list-disc list-inside">
+                    <li>بر الوالدين والإحسان إليهما [الإسراء: 23-24].</li>
+                    <li>المودة والرحمة والمعاشرة بالمعروف.</li>
+                    <li>تحمل المسؤولية: «كلكم راع وكلكم مسؤول عن رعيته».</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-lg p-3">
+                <strong class="text-slate-200">ملاحظة إضافية (من العرض):</strong> تشمل علاقة الأخلاق بالنظم الإسلامية أيضاً <span class="text-sky-300">الفنون</span> و<span class="text-sky-300">التعاملات الشخصية</span>.
+              </div>
+            `
+          },
+          {
+            id: 'c1s5',
+            title: 'المبحث الخامس: آثار الأخلاق على الفرد والمجتمع',
+            keywords: 'رضا الله قوة الإرادة الإنتاج الجرائم الأمن الوظيفي روح الفريق المال العام تكامل الشخصية',
+            html: `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm text-slate-300">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">1.</span> كسب المرء رضا الله وثوابه [الرعد: 22].</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">2.</span> اكتساب قوة الإرادة وسلوك الطريق القويم.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">3.</span> إنجاز الأعمال وزيادة الإنتاج (النظام والأمانة والصدق).</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">4.</span> خير وسيلة للقضاء على ازدياد الجرائم والانحرافات.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">5.</span> إتقان العمل واستثمار الوقت فيما خُصص له.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">6.</span> سيادة روح الفريق الواحد نتيجة للتواضع.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">7.</span> تحقيق الأمن الوظيفي لإعطاء كل ذي حق حقه.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">8.</span> الدعوة العملية للإسلام وتحقيق المجتمع المنشود.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">9.</span> التكامل في الشخصية المسلمة.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">10.</span> القضاء على الأمراض السلوكية في المجتمع.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">11.</span> توفير المال العام نتيجة للنزاهة في المستحقات والنفقات.</div>
+              </div>
+            `
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: 'الفصل الثاني: أخلاقيات المهنة في الإسلام',
+        shortTitle: 'الفصل 2: أخلاقيات المهنة',
+        color: 'sky',
+        desc: 'مفهوم أخلاقيات المهنة وأهميتها، المصطلحات ذات الصلة بالعمل، مصادرها العشرة، والضوابط الإسلامية للعمل المهني.',
+        sections: [
+          {
+            id: 'c2s1',
+            title: 'المبحث الأول: مفهوم أخلاقيات المهنة وأهميتها',
+            keywords: 'المفهوم العام الخاص عاطف أبو هربيد العامل صاحب العمل المستفيد المجتمع الميكنة',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-emerald-400 text-sm mb-1.5">المفهوم العام</h4>
+                  <p class="text-sm text-slate-300 leading-relaxed">مجموعة من السلوكيات والسمات التي ينميها الفرد أو يكتسبها أثناء أدائه لعمله ولها تأثير واضح على العملية الوظيفية سلباً وإيجاباً.</p>
+                </div>
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-sky-400 text-sm mb-1.5">المفهوم الخاص</h4>
+                  <p class="text-sm text-slate-300 leading-relaxed">مجموعة القواعد المتعلقة بالسلوك المهني التي وضعتها مهنة منظمة لكافة أعضائها، وتراقب تطبيقها وتسهر على احترامها.</p>
+                </div>
+                <div class="bg-cardLight/60 border border-slate-700 rounded-xl p-4">
+                  <h4 class="font-bold text-amber-400 text-sm mb-1.5">تعريف د. عاطف أبو هربيد</h4>
+                  <p class="text-sm text-slate-300 leading-relaxed">القواعد المنظمة لسلوك الإنسان، وتعكس مدى اهتمام الفرد بمهنته، ولا بد من تنميتها باستمرار حتى لا يطغى الركون.</p>
+                </div>
+              </div>
+
+              <h4 class="font-bold text-white text-sm mb-3">أهمية دراسة والتزام أخلاقيات المهنة (العناصر الأربعة):</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-emerald-400 block mb-1">1. العامل:</strong>
+                  <span class="text-slate-300">ازدادت حاجته لخلق <strong class="text-white">الرحمة والإحسان والرعاية</strong>؛ بسبب نظام الميكنة والآلات الخطرة وهجرة العمل والابتعاد عن الأهل.</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-sky-400 block mb-1">2. صاحب العمل:</strong>
+                  <span class="text-slate-300">ازدادت حاجته لخلق <strong class="text-white">الصدق والأمانة والمبادرة</strong>؛ ملاحقةً للتطور السريع فلا مكان لمتكاسل.</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-amber-400 block mb-1">3. المستفيد:</strong>
+                  <span class="text-slate-300">ازدادت حاجته لخلق <strong class="text-white">الإتقان والنصح واللياقة</strong>؛ لتعدد المنتجات وتشابه أشكالها وتفاوت قيمها.</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-purple-400 block mb-1">4. المجتمع:</strong>
+                  <span class="text-slate-300">ازدادت حاجته لخلق <strong class="text-white">التعاون والعلم وحسن السمعة</strong>؛ لارتباط نسبة الصادرات بحسن السمعة الإنتاجية والإتقان.</span>
+                </div>
+              </div>
+            `
+          },
+          {
+            id: 'c2s2',
+            title: 'المبحث الثاني: مصطلحات ذات الصلة بأخلاقيات المهنة',
+            keywords: 'العمل المهنة الحرفة الوظيفة قانون العمل النشاط الإنتاج الحذق الاحتراف القاعدة الجامعة',
+            html: `
+              <div class="overflow-x-auto rounded-xl border border-slate-700 mb-4">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-slate-800/90 text-sky-300">
+                    <tr>
+                      <th class="p-3.5 font-bold border-b border-slate-700">المصطلح</th>
+                      <th class="p-3.5 font-bold border-b border-slate-700">لغةً</th>
+                      <th class="p-3.5 font-bold border-b border-slate-700">اصطلاحاً</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800 bg-slate-900/60 text-slate-300">
+                    <tr>
+                      <td class="p-3.5 font-bold text-white">العمل</td>
+                      <td class="p-3.5">المهنة والفعل (وأعمل ذهنه: تدبره).</td>
+                      <td class="p-3.5">
+                        <strong class="text-emerald-300">عام:</strong> كل فعل يقوم به الإنسان عن قصد.<br>
+                        <strong class="text-sky-300">خاص (المقصود):</strong> كل نشاط جسمي أو عقلي يؤدى في وقت محدد بهدف الإنتاج في مؤسسة أو حرفة أو مهنة.<br>
+                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-xs font-bold">قانون العمل = النشاط + الإنتاج</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="p-3.5 font-bold text-white">المهنة</td>
+                      <td class="p-3.5">الحذق بالخدمة والعمل ونحوه.</td>
+                      <td class="p-3.5">
+                        <strong class="text-emerald-300">عام:</strong> بذل النفس في صنعة ولو بدون مقابل.<br>
+                        <strong class="text-sky-300">خاص:</strong> النشاط الحياتي لكسب المعاش.<br>
+                        <strong class="text-amber-300">التعريف المختار:</strong> عمل يشغله العامل بعد <span class="text-white font-semibold">دراسة نظرية كافية وتدريب عملي طويل</span> (كالطب والهندسة والتعليم).
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="p-3.5 font-bold text-white">الحرفة</td>
+                      <td class="p-3.5">من الاحتراف وهو الاكتساب وطلب المال.</td>
+                      <td class="p-3.5">نشاط يدوي وبدني <span class="text-white font-semibold">لا يحتاج إلى دراسة نظرية أو تخصص</span>، ويُكتسب بتكرار المشاهدة والتجربة (كالورش والمصانع).</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3.5 font-bold text-white">الوظيفة</td>
+                      <td class="p-3.5">ما يُقدّر من عمل أو طعام أو رزق في زمن معين.</td>
+                      <td class="p-3.5">مجموعة واجبات ومسؤوليات تحددها سلطة مختصة، يؤديها الموظف في القطاع العام أو الخاص مقابل راتب محدد.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3.5 text-sm text-emerald-200 font-semibold">
+                القاعدة الجامعة: كل وظيفة عمل، وكل حرفة عمل، وكل مهنة عمل؛ وإذا التحق صاحب المهنة أو الحرفة بسلك وظيفي أصبح النشاط وظيفة.
+              </div>
+            `
+          },
+          {
+            id: 'c2s3',
+            title: 'المبحث الثالث: مصادر أخلاقيات المهنة (10 مصادر)',
+            keywords: 'المصدر الديني الثقافة العربية التشريعات العادات الأدب التربوي المؤسسات التعليمية التكوين الاجتماعي الخبرة الخدمة المدنية لوائح آداب المهنة',
+            html: `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-300">
+                <div class="p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/30"><strong class="text-emerald-400">1. المصدر الديني:</strong> أهم مصدر (الإسلام: القرآن والسنة؛ الوفاء بالعقود وأداء الأمانات).</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">2. الثقافة العربية الإسلامية:</strong> سبق العرب والمسلمون غيرهم في التأليف في أخلاقيات مهنة التعليم وغيرها.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">3. التشريعات والقوانين والأنظمة:</strong> دستور الدولة والقوانين المنبثقة عنه التي تحدد الواجبات.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">4. العادات والتقاليد والقيم:</strong> تأثير المجتمع المدني على علاقات الموظف بزملائه والمستفيدين.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">5. الأدب التربوي الحديث:</strong> يركز على الإخلاص، احترام الآخرين، الهدوء، التواضع، والعفو.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">6. المؤسسات التعليمية:</strong> إعداد الطلبة لسوق العمل وتنمية سلوك المسؤولية والانتماء.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">7. التكوين الاجتماعي:</strong> الأسرة (أهم مؤسسة) والمدرسة في غرس الآداب والسلوكيات.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">8. الخبرة المتراكمة:</strong> ما يستفيده الفرد من تجاربه وتفاعلاته مع البيئة العملية والاجتماعية.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">9. تشريعات الخدمة المدنية:</strong> اللوائح التي تضبط الإدارة وتحدد واجبات ومحظورات الوظيفة.</div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-sky-400">10. لوائح آداب المهنة:</strong> تصدرها المؤسسات الوظيفية لضبط السلوك تجاه العملاء والزملاء والمرؤوسين.</div>
+              </div>
+            `
+          },
+          {
+            id: 'c2s4',
+            title: 'المبحث الرابع: الضوابط الإسلامية للعمل المهني',
+            keywords: 'مباحا نافعا محرم تولية الأكفاء العقد الشاطبي المادة 63 المادة 1 المادة 60 المادة 61 أجرة الحقوق تفويض السلطة احترام العامل',
+            html: `
+              <h4 class="font-bold text-emerald-400 text-base mb-3">أولاً: الضوابط الشرعية العامة للمهنة (5 ضوابط)</h4>
+              <div class="space-y-3 mb-6 text-sm text-slate-300">
+                <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-white">1. أن يكون مباحاً:</strong> الأصل في العبادات التوقيف، و<span class="text-emerald-300 font-semibold">الأصل في العادات الإباحة (قاعدة الشاطبي)</span>.
+                  <div class="mt-2 p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs">
+                    <strong>نظام العمل (المادة 63):</strong> منع دخول أي مادة محرمة شرعاً إلى أماكن العمل، وتطبيق العقوبة النظامية مع عدم الإخلال بالعقوبة الشرعية.
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-white">2. أن يكون نافعاً:</strong> لحديث «لا ضرر ولا ضرار». ويحرم العمل إذا تضمن ضرراً متيقناً، وأنواع الضرر ثلاثة:
+                  <span class="text-amber-300">معنوي/عقائدي</span> (تشكيك بالعقيدة)، <span class="text-amber-300">أخلاقي</span> (إعلام فاضح وإباحية)، <span class="text-amber-300">حسي/صحي</span> (تدخين، خمور، مخدرات، أدوية مغشوشة).
+                </div>
+                <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-white">3. ألا يؤدي فعله إلى محرم:</strong> مثل البيع بعد أذان الجمعة الثاني، بيع العنب لمن يجعله خمراً، وبيع السلاح لمن يحارب المسلمين.
+                </div>
+                <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-white">4. تولية الأكفاء:</strong> قصة يوسف ﴿ إِنِّي حَفِيظٌ عَلِيمٌ ﴾، وطالوت ﴿ بَسْطَةً فِي الْعِلْمِ وَالْجِسْمِ ﴾، وحديث: «إذا أُسند الأمر إلى غير أهله فانتظر الساعة».
+                  <div class="mt-2 p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs">
+                    <strong>نظام الخدمة المدنية (المادة 1):</strong> الجدارة هي الأساس في اختيار الموظفين لشغل الوظيفة العامة.
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-white">5. إبرام العقد والوفاء به:</strong> ﴿ أَوْفُوا بِالْعُقُودِ ﴾، وتوثيقه كتابةً، وبطلان كل شرط يخالف الشرع. ويجب أن يشمل العقد: (1) بيان نوع العمل وحجمه، (2) المدة المشروطة، (3) ألا يشكل خطراً على حياته أو صحته.
+                  <div class="mt-2 p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs">
+                    <strong>نظام العمل (المادة 60):</strong> لا يجوز تكليف العامل بعمل يختلف اختلافاً جوهرياً عن المتفق عليه بغير موافقته الكتابية إلا لضرورة عارضة وبمدة لا تتجاوز <strong class="text-white">30 يوماً في السنة</strong>.
+                  </div>
+                </div>
+              </div>
+
+              <h4 class="font-bold text-amber-400 text-base mb-3">ثانياً: الضوابط المتعلقة بطبيعة العمل والمهنة (4 ضوابط)</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-slate-300">
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-white block mb-1">1. تحديد أجرة العمل:</strong> إعطاؤه بلا مماطلة؛ حديث الثلاثة الذين الله خصمهم يوم القيامة (منهم من استأجر أجيراً ولم يعطه أجره)، وقصة أصحاب الغار.
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-white block mb-1">2. تحديد الحقوق والواجبات:</strong> بوضوح لتسهيل المساءلة والمحاسبة الفردية ﴿ كُلُّ نَفْسٍ بِمَا كَسَبَتْ رَهِينَةٌ ﴾.
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-white block mb-1">3. تفويض السلطة:</strong> لأن طاقة الإنسان محدودة ﴿ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ﴾؛ كفعل النبي ﷺ والخلفاء.
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <strong class="text-white block mb-1">4. احترام العامل ومعاملته معاملة لائقة:</strong> تجنب السخرية والاحتقار والتجسس (خدمة أنس 10 سنوات).
+                  <span class="block mt-1.5 text-sky-300 text-xs"><strong>المادة 61 (فقرة 1) نظام العمل:</strong> معاملة العمال بالاحترام اللائق والامتناع عما يمس كرامتهم أو دينهم.</span>
+                </div>
+              </div>
+            `
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: 'الفصل الثالث: الجوانب التطبيقية لأخلاقيات المهنة',
+        shortTitle: 'الفصل 3: الجوانب التطبيقية',
+        color: 'amber',
+        desc: 'وسائل الترسيخ التسع، التحديات التسع، الأخلاقيات الإيجابية والسلبية (الانحرافات)، وأخلاقيات المهنة تجاه المرأة.',
+        sections: [
+          {
+            id: 'c3s1',
+            title: 'المبحث الأول: وسائل ترسيخ أخلاقيات المهنة (9 وسائل)',
+            keywords: 'الرقابة الذاتية الراعي عمر الأنظمة المادة 9 القدوة أبو بكر الفهم الديني المحاسبة التقييم المادة 36 اللوائح التطوير التقدير المكافآت',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-slate-300">
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">1. تنمية الرقابة الذاتية:</strong> مراقبة الله قبل المسؤول (مسيرات عمر الليلية، وقصة الراعي مع ابن عمر: «فأين الله؟!»).
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">2. وضع الأنظمة الدقيقة:</strong> لمنع الاجتهادات الخاطئة، وتخصيص مكتب أخلاقيات ورقم ساخن.
+                  <span class="block mt-1 text-sky-300 text-xs"><strong>المادة 9 (نظام العمل):</strong> وضع النظام في مكان ظاهر بكل مؤسسة تستخدم 20 عاملاً فأكثر.</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">3. القدوة الحسنة:</strong> التزام المدير أولاً؛ قول أبي بكر الصديق: «وليتُ عليكم ولست بخيركم...».
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">4. تصحيح الفهم الديني والوطني:</strong> الاقتناع بأن العمل عبادة ووسيلة للتنمية الوطنية.
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">5. محاسبة المسؤولين والموظفين:</strong> عبر الأجهزة الرقابية؛ قول عمر: «لا، حتى أنظر في عمله».
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">6. التقييم المستمر للموظفين:</strong> وسيلة للتحفيز والتطوير لا هدفاً بحد ذاته.
+                  <span class="block mt-1 text-sky-300 text-xs"><strong>المادة 36 (نظام الخدمة المدنية):</strong> تقارير دورية وفق لائحة تقويم الأداء الوظيفي (1404هـ).</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">7. عمل لوائح أخلاقية وتوزيعها:</strong> وتعيين لجنة متابعة معتمدة على الشريعة الإسلامية.
+                </div>
+                <div class="p-3.5 rounded-xl bg-cardLight/60 border border-slate-700">
+                  <strong class="text-emerald-400">8. تطوير مهارات العاملين:</strong> عبر الدورات التدريبية لتجديد الإبداع ومنع الإحباط.
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 md:col-span-2">
+                  <strong class="text-amber-400">9. توطين الأخلاقيات بالتقدير والمكافآت:</strong>
+                  عنصران: <strong class="text-white">معنوي (التقدير)</strong> كعبارات الثناء غير المتكلف، و<strong class="text-white">مادي (المكافآت)</strong> كالترقيات والعلاوات والإجازات والانتدابات.
+                </div>
+              </div>
+            `
+          },
+          {
+            id: 'c3s2',
+            title: 'المبحث الثاني: التحديات التي تواجه تطبيق أخلاقيات المهنة (9 تحديات)',
+            keywords: 'تحديات عقبات ضعف الحس غياب القدوة فقدان التعاون العقوبات الربح غموض الشعارات الرؤية التغذية المرتدة',
+            html: `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm text-slate-300">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">1.</span> ضعف الحس الديني والوطني.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">2.</span> غياب القدوة الحسنة.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">3.</span> فقدان روح التعاون والتفاهم بين الموظفين والمسؤول.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">4.</span> عدم تطبيق العقوبات (العقوبة لتقويم السلوك لا لذاتها).</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">5.</span> إعطاء قيمة عالية للربح والنجاح الاقتصادي على حساب الأخلاق.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">6.</span> غموض نظام أخلاقيات المهنة مما يدفع للالتفاف عليه.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">7.</span> ضعف ثقافة التطبيق والاكتفاء بالشعارات والتنظير.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">8.</span> عدم وضوح الرؤية والرسالة والأهداف والخطط.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-rose-400 font-bold">9.</span> عدم وجود نظام معلومات فعال للتغذية المرتدة.</div>
+              </div>
+            `
+          },
+          {
+            id: 'c3s3',
+            title: 'المبحث الثالث: أمثلة للأخلاقيات الإيجابية والسلبية',
+            keywords: 'الإخلاص الأمانة العدل الإتقان الشفافية الكفاءة المبادرة وقت العمل أسرار العمل الشورى المراجعين انحرافات تنظيمية سلوكية مالية جنائية المحسوبية الوساطة المداهنة المداراة فرض المغارم',
+            html: `
+              <h4 class="font-bold text-emerald-400 text-base mb-3">أولاً: الأخلاقيات الإيجابية (3 أقسام)</h4>
+              <div class="space-y-4 mb-6 text-sm">
+                <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30">
+                  <h5 class="font-bold text-emerald-300 mb-2">أ) صفات عامة للموظف المسلم بغض النظر عن مهنته (3):</h5>
+                  <ul class="space-y-1.5 text-slate-300">
+                    <li><strong class="text-white">• الإخلاص:</strong> إفراد الله بالقصد في الطاعة (ابن القيم: النية رأس الأمر وروحه).</li>
+                    <li><strong class="text-white">• الأمانة:</strong> الوظيفة تكليف لا تشريف (حديث أبي ذر: «إنها أمانة وإنها حسرة وندامة...»).</li>
+                    <li><strong class="text-white">• العدل:</strong> وضع كل شيء في موضعه بلا زيادة ولا نقصان. له <span class="text-emerald-300 font-semibold">4 جوانب</span>: (1) الرئيس مع مرؤوسيه، (2) الموظفون مع رئيسهم، (3) الموظفون فيما بينهم، (4) الموظف مع المستفيدين.</li>
+                  </ul>
+                </div>
+
+                <div class="p-4 rounded-xl bg-sky-950/20 border border-sky-500/30">
+                  <h5 class="font-bold text-sky-300 mb-2">ب) صفات مرتبطة بالمهنة مستمدة من العمل الصالح (6):</h5>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-slate-300">
+                    <div><strong class="text-white">1. العمل عبادة:</strong> ﴿ وَقُلِ اعْمَلُوا فَسَيَرَى اللَّهُ عَمَلَكُمْ ﴾.</div>
+                    <div><strong class="text-white">2. الإتقان:</strong> الأداء المتكامل لشخص محترف في أي مجال.</div>
+                    <div><strong class="text-white">3. الشفافية:</strong> الصدق والوضوح وتطبيق مبدأ «من أين لك هذا؟» (تحفظ المال العام وتسهل المساءلة وتنمي الثقة).</div>
+                    <div><strong class="text-white">4. الكفاءة:</strong> تركيبة من معارف ومهارات وخبرة وسلوكيات (شروط موسى في هارون: الفصاحة وسعة الصدر والثقة).</div>
+                    <div><strong class="text-white">5. المبادرة:</strong> اقتراح والقيام بالعمل قبل الآخرين (صورها: الذكاء العاطفي، الحلول المبتكرة، المشاركة بصنع القرار).</div>
+                    <div><strong class="text-white">6. الحفاظ على وقت العمل:</strong> عدم التأخر أو تضييعه بالمجاملات، والنهي عن احتجاب الراعي عن الرعية.</div>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30">
+                  <h5 class="font-bold text-amber-300 mb-2">ج) صفات ترتبط بمهن دون بعض (3):</h5>
+                  <ul class="space-y-1.5 text-slate-300">
+                    <li><strong class="text-white">1. المحافظة على أسرار العمل:</strong> خاصة بالطب والقضاء والمناصب العليا (قصة أنس بن مالك)؛ ويُستثنى إفشاؤها لمنع جريمة أو ضرر.</li>
+                    <li><strong class="text-white">2. الشورى:</strong> تتأكد في الوظائف الإدارية ﴿ وَشَاوِرْهُمْ فِي الْأَمْرِ ﴾.</li>
+                    <li><strong class="text-white">3. حسن التعامل مع المراجعين:</strong> باللطف والرفق («إن الرفق لا يكون في شيء إلا زانه»).</li>
+                  </ul>
+                </div>
+              </div>
+
+              <h4 class="font-bold text-rose-400 text-base mb-3">ثانياً: الأخلاقيات السلبية / الانحرافات الوظيفية (4 أقسام)</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-slate-300 mb-4">
+                <div class="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30">
+                  <strong class="text-rose-300 block mb-1.5">1. الانحرافات التنظيمية:</strong>
+                  الامتناع عن أداء العمل، التراخي والانعزالية والسلبية، عدم الالتزام بأوامر الرؤساء، عدم تحمل المسؤولية.
+                </div>
+                <div class="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30">
+                  <strong class="text-rose-300 block mb-1.5">2. الانحرافات السلوكية:</strong>
+                  عدم حفظ كرامة الوظيفة، سوء استعمال السلطة (التعسف)، <strong class="text-white">المحسوبية</strong> (قرابة/مصلحة على حساب النظام)، <strong class="text-white">الوساطة</strong> (الشفاعة السيئة بتقديم غير المؤهل)، و<strong class="text-white">المداهنة</strong> (المجاملة وتجميل الباطل؛ حديث ذي الوجهين).
+                </div>
+                <div class="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30">
+                  <strong class="text-rose-300 block mb-1.5">3. الانحرافات المالية:</strong>
+                  الرشوة والاختلاس والتزوير، <strong class="text-white">فرض المغارم</strong> (فرض رسوم غير مطلوبة أو استغلال العمال لأمور شخصية)، والإسراف في المال العام.
+                </div>
+                <div class="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30">
+                  <strong class="text-rose-300 block mb-1.5">4. الانحرافات الجنائية:</strong>
+                  الاعتداء المعنوي (السب والشتم والقذف)، والاعتداء الحسي (الضرب)، والتعدي على الممتلكات.
+                </div>
+              </div>
+
+              <div class="bg-slate-900/90 border border-amber-500/40 rounded-xl p-3.5 text-sm">
+                <strong class="text-amber-400">فرق هام عند ابن القيم:</strong>
+                <span class="text-emerald-300 font-semibold">المداراة</span> هي التلطف بالإنسان لتستخرج منه الحق أو ترده عن الباطل (ممدوحة)، أما <span class="text-rose-300 font-semibold">المداهنة</span> فهي التلطف به لتقره على باطله وتتركه على هواه (مذمومة).
+              </div>
+            `
+          },
+          {
+            id: 'c3s4',
+            title: 'المبحث الرابع: أخلاقيات المهنة تجاه المرأة (8 جوانب)',
+            keywords: 'المرأة النفقة الابتزاز العدالة الوظيفية الفسيولوجية إجازات الولادة الأمومة المناصب القيادية المناخ الإسلامي',
+            html: `
+              <p class="text-sm text-slate-300 mb-4 leading-relaxed">كرّم الإسلام المرأة وخصّها بسورتي النساء ومريم، وهي غير مطالبة بالنفقة شرعاً، لكن الإسلام أباح لها العمل بضوابط شرعية. ومن أهم جوانب المسؤولية الأخلاقية تجاهها:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-300">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">1.</span> مراعاة خصائصها الفطرية وتكوينها النفسي والجسماني (حجم ووقت العمل).</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">2.</span> مكافحة كافة أشكال استغلال المرأة وابتزازها في مكان العمل.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">3.</span> تحقيق العدالة الوظيفية (أجور، تقاعد، ترقيات) عند تكافؤ المؤهلات وتساوي العمل.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">4.</span> مراعاة الخصوصية الفسيولوجية وتوفير أماكن مناسبة لاحتياجاتها.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">5.</span> كفالة إجازات مدفوعة أثناء الولادة والأمومة.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">6.</span> فسح المجال للوصول للمناصب القيادية والترقية وفق المؤهلات.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">7.</span> توفير المناخ الإسلامي لعمل المرأة واحترام لباسها المحتشم.</div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-emerald-400 font-bold">8.</span> التزام المرأة الموظفة بكافة أخلاقيات العمل العامة والخاصة والأنظمة.</div>
+              </div>
+            `
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: 'الفصل الرابع: علاقة أخلاقيات المهنة ببعض العلوم الأخرى',
+        shortTitle: 'الفصل 4: علاقتها بالعلوم',
+        color: 'purple',
+        desc: 'ارتباط أخلاقيات المهنة بالإدارة، والمحاسبة، والاقتصاد، والتعليم (أخلاقيات الطلاب وأعضاء هيئة التدريس).',
+        sections: [
+          {
+            id: 'c4s1',
+            title: 'المبحث الأول: علاقة أخلاقيات المهنة بالإدارة',
+            keywords: 'الإدارة جهود جماعية الجمهور البشاشة الابتسامة تقارير الأداء',
+            html: `
+              <p class="text-sm text-slate-300 mb-3">تعني جهوداً جماعية يبذلها موظفو الأجهزة لخدمة الجمهور، وتضع أخلاقيات العمل بصمات واضحة عليها:</p>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-300">
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• الحرص على إباحة العمل وإباحة الأهداف من ورائه.</li>
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• أداء العمل بأمانة وصدق.</li>
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• الحث على العمل الجماعي المشترك والمسؤولية الجماعية.</li>
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• إشاعة العدل والإحسان عند التعامل مع الناس.</li>
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• البشاشة والابتسامة من واجبات الموظف مع المراجع.</li>
+                <li class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">• الوفاء بالوعود والصدق في تقارير تقييم الأداء للموظفين.</li>
+              </ul>
+            `
+          },
+          {
+            id: 'c4s2',
+            title: 'المبحث الثاني: علاقة أخلاقيات المهنة بالمحاسبة',
+            keywords: 'المحاسبة الثواب والعقاب الرقابة المالية كشف الخلل خطأ انحراف',
+            html: `
+              <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700 text-sm text-slate-300 leading-relaxed space-y-2">
+                <p>• يتحقق <strong class="text-white">الثواب والعقاب</strong> بناءً على معايير أخلاقية دقيقة يتبعها المحاسب عند تقييم الجوانب المالية لأي نشاط حكومي أو تجاري.</p>
+                <p>• الممارسة المحاسبية الدقيقة <strong class="text-emerald-300">تكشف الخلل</strong> في سلوك الموظفين (رؤساء ومرؤوسين) سواء كان الخلل <span class="text-amber-300">خطأً أم انحرافاً</span>.</p>
+                <p>• كلما كانت المحاسبة موضوعية وأخلاقية أصبحت <strong class="text-sky-300">الرقابة المالية والإدارية والفنية فعالة</strong> وذات آثار إيجابية على القرارات الإدارية.</p>
+              </div>
+            `
+          },
+          {
+            id: 'c4s3',
+            title: 'المبحث الثالث: علاقة أخلاقيات المهنة بالاقتصاد',
+            keywords: 'الاقتصاد سوق المدينة الاحتكار الغش الربا الزكاة التوازن شح إسراف',
+            html: `
+              <div class="p-4 rounded-xl bg-cardLight/60 border border-slate-700 text-sm text-slate-300 leading-relaxed space-y-3">
+                <p>العلوم الاجتماعية ومنها <strong class="text-amber-300">الاقتصاد تصبح زائفة إذا تجردت من الأخلاق</strong>.</p>
+                <div class="p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/30">
+                  <strong class="text-emerald-400 block mb-1">نموذج سوق المدينة النبوية:</strong>
+                  أقام النبي ﷺ سوقاً للمسلمين وحماه من الشبهات والاحتكار والغش والتدليس والربا، وشجع المشاركة بين العمل ورأس المال، وجمع الزكاة لمستحقيها، واستصلاح الأراضي، وشجع الذكور والإناث على التجارة والصناعة، وأمر بإعطاء العمال أجورهم.
+                </div>
+                <p>• تهتم أخلاقيات الاقتصاد بالبحث عن أحسن طرق الكسب الحلال وإنفاقه وتنميته مع <strong class="text-white">التوازن الاقتصادي (فلا شح ولا إسراف)</strong>.</p>
+              </div>
+            `
+          },
+          {
+            id: 'c4s4',
+            title: 'المبحث الرابع: علاقة أخلاقيات المهنة بالتعليم',
+            keywords: 'التعليم الجامعي الطلاب أعضاء هيئة التدريس النية الغش الحقوق الفكرية النقد البناء التواضع القدوة العدل',
+            html: `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div class="p-4 rounded-xl bg-sky-950/20 border border-sky-500/30">
+                  <h5 class="font-bold text-sky-400 mb-2.5">أخلاقيات العمل الخاصة بالطلاب (5):</h5>
+                  <ol class="list-decimal list-inside space-y-1.5 text-slate-300">
+                    <li>عقد النية الصالحة في طلب العلم («من سلك طريقاً يلتمس فيه علماً...»).</li>
+                    <li>حسن الاستماع والمتابعة في المحاضرة وحسن السؤال.</li>
+                    <li>المحافظة على الهدوء والمناقشة المنظمة احتراماً للزملاء والوقت.</li>
+                    <li>المحافظة على <strong class="text-white">أمانة التعليم</strong> (عدم الغش واحترام الحقوق الفكرية في البحوث).</li>
+                    <li>التعاون مع الزملاء والاحترام المتبادل.</li>
+                  </ol>
+                </div>
+                <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30">
+                  <h5 class="font-bold text-emerald-400 mb-2.5">أخلاقيات أعضاء هيئة التدريس (5):</h5>
+                  <ol class="list-decimal list-inside space-y-1.5 text-slate-300">
+                    <li>قصد وجه الله بالتعليم واستحضار أنه من <strong class="text-white">آكد العبادات</strong>.</li>
+                    <li>تحمل النقد البناء ومواجهة المواقف الصعبة بحسن تصرف.</li>
+                    <li>التواضع وخفض الجناح ولين الجانب.</li>
+                    <li>القدوة الصالحة (أنجح وسيلة في إعداد المتعلم خلقياً).</li>
+                    <li>تحري العدل والمساواة والبعد عن التحيز (لقبيلة أو لون أو منطقة).</li>
+                  </ol>
+                </div>
+              </div>
+            `
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. FLASHCARDS DATA (40 CARDS - 10 PER CHAPTER)
+    // =========================================================================
+    const FLASHCARDS = [
+      // Chapter 1 (10)
+      { id: 1, ch: 1, q: 'ما تعريف الأخلاق لغةً، وما الفرق بين الخُلُق والخَلْق عند ابن منظور؟', a: 'لغةً: الطبع والسجية والمروءة والدين. والخُلُق لصورة الإنسان الباطنة (نفسه وأوصافها)، بينما الخَلْق لصورته الظاهرة.' },
+      { id: 2, ch: 1, q: 'ما التعريف الاصطلاحي للأخلاق عند الجرجاني والغزالي؟', a: 'هيئة للنفس راسخة تصدر عنها الأفعال بسهولة ويسر من غير حاجة إلى فكر وروية.' },
+      { id: 3, ch: 1, q: 'ما حالتا الأخلاق في كل إنسان؟', a: '1) أخلاق فطرية (مزاجية، جبلية، غريزية). 2) أخلاق مكتسبة بالتدريب والعادة والرياضة النفسية.' },
+      { id: 4, ch: 1, q: 'ما أهم وسيلة من وسائل اكتساب الأخلاق الحميدة؟', a: 'معرفة الأحكام الشرعية في المعاملات وأحكام الأخلاق واستحضار وجوب الواجب وحرمة الحرام.' },
+      { id: 5, ch: 1, q: 'ما الفرق بين الأخلاق والتقاليد؟', a: 'التقاليد أعم وأشمل من الأخلاق؛ لأن الناس قد يقلدون أسلافهم في الأخلاق أو الأديان أو المهن أو المعاملات، وقد تكون باقتناع أو بدون اقتناع (تقليد أعمى).' },
+      { id: 6, ch: 1, q: 'ما تعريف العادة اصطلاحاً عند ابن أمير الحاج؟', a: 'الأمر المتكرر من غير علاقة عقلية (وتشمل عادات الفرد، الجماعات، والحوادث الطبيعية والأهواء).' },
+      { id: 7, ch: 1, q: 'ما تعريف العُرف اصطلاحاً وما قسماه؟', a: 'عادة جمهور قوم في قول أو فعل. وينقسم إلى: لفظي وعملي، ولا يسمى عرفاً إلا إذا انبعث عن تفكير واختيار.' },
+      { id: 8, ch: 1, q: 'ما نوعا القيم الإسلامية؟', a: '1) قيم سلبية (قيم التخلّي): هجر المنهيات كالكذب والسرقة. 2) قيم إيجابية (قيم التحلّي): فعل المأمورات كالصدق والأمانة.' },
+      { id: 9, ch: 1, q: 'ما الأربع خصال التي هي خير من الدنيا وما فيها في حديث عبد الله بن عمرو؟', a: 'حفظ أمانة، وصدق حديث، وحسن خليقة، وعفة في طعمة.' },
+      { id: 10, ch: 1, q: 'كيف تظهر علاقة الأخلاق بالنظام الاقتصادي الإسلامي؟', a: 'بتحريم الكسب الخبيث والربا والميسر والاحتكار ("لا يحتكر إلا خاطئ")، والدعوة للاعتدال والتوسط والنهي عن السرف والتبذير.' },
+
+      // Chapter 2 (10)
+      { id: 11, ch: 2, q: 'ما الفرق بين المفهوم العام والخاص لأخلاقيات المهنة؟', a: 'العام: سلوكيات وسمات ينميها الفرد أثناء عمله وتؤثر سلباً وإيجاباً. الخاص: القواعد السلوكية التي تضعها مهنة منظمة لكافة أعضائها وتراقب تطبيقها.' },
+      { id: 12, ch: 2, q: 'ما العناصر الأربعة التي تتجلى فيها أهمية التزام أخلاقيات المهنة؟', a: '1) العامل (الرحمة والإحسان)، 2) صاحب العمل (الصدق والأمانة والمبادرة)، 3) المستفيد (الإتقان والنصح واللياقة)، 4) المجتمع (التعاون والعلم وحسن السمعة).' },
+      { id: 13, ch: 2, q: 'ما تعريف العمل اصطلاحاً (المفهوم الخاص) وما قانونه؟', a: 'كل نشاط جسمي أو عقلي يقوم به الإنسان في وقت محدد بهدف الإنتاج في مؤسسة أو حرفة أو مهنة. وقانونه: العمل = النشاط + الإنتاج.' },
+      { id: 14, ch: 2, q: 'ما الفرق بين المهنة والحرفة؟', a: 'المهنة تتطلب دراسة نظرية كافية وتدريباً عملياً طويلاً (كالطب والهندسة)، بينما الحرفة عمل يدوي/بدني لا يحتاج لدراسة أو تخصص ويُكتسب بالمشاهدة والتجربة.' },
+      { id: 15, ch: 2, q: 'ما القاعدة الجامعة بين العمل والمهنة والحرفة والوظيفة؟', a: 'كل وظيفة عمل، وكل حرفة عمل، وكل مهنة عمل؛ وإذا التحق صاحب المهنة أو الحرفة بسلك وظيفي أصبح النشاط وظيفة.' },
+      { id: 16, ch: 2, q: 'ما قاعدة الإمام الشاطبي في العبادات والعادات؟', a: 'الأصل في العبادات ألا يُشرع فيها إلا ما شرعه الله (التوقيف)، والأصل في العادات ألا يُحظر منها إلا ما حظره الله (الإباحة).' },
+      { id: 17, ch: 2, q: 'ما الذي تنص عليه المادة (63) من نظام العمل السعودي؟', a: 'منع دخول أي مادة محرمة شرعاً إلى أماكن العمل، وتطبيق العقوبات النظامية بحق المخالف مع عدم الإخلال بالعقوبات الشرعية.' },
+      { id: 18, ch: 2, q: 'ما أنواع الضرر الثلاثة التي تحرّم العمل إذا تضمنها؟', a: '1) الضرر المعنوي (العقائدي والفكري)، 2) الضرر الأخلاقي (إفساد الأخلاق)، 3) الضرر الحسي (الإضرار بالجسد والصحة).' },
+      { id: 19, ch: 2, q: 'ما الذي تنص عليه المادة (1) من نظام الخدمة المدنية، والمادة (60) من نظام العمل؟', a: 'المادة 1 (خدمة مدنية): الجدارة هي الأساس في اختيار الموظفين. المادة 60 (عمل): عدم تكليف العامل بعمل مختلف جوهرياً بلا موافقة كتابية إلا لضرورة لا تتجاوز 30 يوماً بالسنة.' },
+      { id: 20, ch: 2, q: 'ما الأمور الثلاثة التي ينبغي أن يشتمل عليها عقد العمل، وما نص المادة (61/1)؟', a: 'يشمل العقد: نوع العمل وحجمه، المدة المشروطة، وألا يشكل خطراً على حياته أو صحته. والمادة 61/1 توجب معاملة العمال بالاحترام اللائق.' },
+
+      // Chapter 3 (10)
+      { id: 21, ch: 3, q: 'ما الذي تنص عليه المادة (9) من نظام العمل والمادة (36) من نظام الخدمة المدنية؟', a: 'المادة 9 (عمل): وضع نظام العمل في مكان ظاهر بكل مؤسسة تستخدم 20 عاملاً فأكثر. المادة 36 (خدمة مدنية): إعداد تقارير دورية لتقويم الأداء وفق لائحة 1404هـ.' },
+      { id: 22, ch: 3, q: 'ما الفرق بين التقدير والمكافآت في توطين أخلاقيات العمل؟', a: 'التقدير: عنصر معنوي كعبارات الثناء والإطراء غير المتكلف. والمكافآت: عنصر مادي كالترقيات والعلاوات والإجازات والانتدابات.' },
+      { id: 23, ch: 3, q: 'لماذا تُفرض العقوبات في بيئة العمل، وما أثر عدم تطبيقها؟', a: 'العقوبة لا تُراد لذاتها، بل لتقويم السلوك المنحرف وإعطاء صورة عن الجدية في تطبيق النظام، وعدم تطبيقها من أبرز تحديات ترسيخ الأخلاقيات.' },
+      { id: 24, ch: 3, q: 'ما الأقسام الثلاثة للأخلاقيات الإيجابية في العمل؟', a: '1) صفات عامة للموظف المسلم (الإخلاص، الأمانة، العدل)، 2) صفات مستمدة من العمل الصالح (6 صفات)، 3) صفات ترتبط بمهن دون بعض (أسرار العمل، الشورى، حسن التعامل).' },
+      { id: 25, ch: 3, q: 'ما الجوانب الأربعة للعدل في أداء الوظيفة؟', a: '1) عدل الرئيس مع مرؤوسيه، 2) عدل الموظفين مع رئيسهم، 3) العدل بين الموظفين بعضهم مع بعض، 4) عدل الموظف مع المستفيدين.' },
+      { id: 26, ch: 3, q: 'ما المقصود بالشفافية، وما المبدأ الإداري الإسلامي المرتبط بها؟', a: 'تعني الصدق والوضوح والدقة في المعلومة والأمانة في تقديم الخدمات، وترتبط بمبدأ «من أين لك هذا؟».' },
+      { id: 27, ch: 3, q: 'متى يجوز أو يجب على الموظف إفشاء بعض أسرار مؤسسته؟', a: 'عندما يكون الإفشاء مانعاً من ارتكاب جريمة أو دفعاً لضرر يلحق بالآخرين.' },
+      { id: 28, ch: 3, q: 'ما الفرق بين المداراة والمداهنة عند الإمام ابن القيم؟', a: 'المداراة: التلطف بالإنسان لتستخرج منه الحق أو ترده عن الباطل (ممدوحة). المداهنة: التلطف به لتقره على باطله وتتركه على هواه (مذمومة).' },
+      { id: 29, ch: 3, q: 'ما المقصود بـ (فرض المغارم) وتحت أي قسم من الانحرافات يندرج؟', a: 'تسخير الموظف لسلطته في فرض رسوم غير مطلوبة على الناس أو استخدام العمال الحكوميين في أموره الشخصية؛ ويندرج تحت الانحرافات المالية.' },
+      { id: 30, ch: 3, q: 'ما حكم عمل المرأة في الإسلام؟ واذكر 3 من أخلاقيات المهنة تجاهها.', a: 'غير مطالبة بالنفقة والعمل مباح لها بضوابط شرعية. من أخلاقياتها: مراعاة خصائصها الفطرية، مكافحة الاستغلال والابتزاز، العدالة الوظيفية، إجازات الولادة والأمومة، وتوفير المناخ الإسلامي.' },
+
+      // Chapter 4 (10)
+      { id: 31, ch: 4, q: 'ما أبرز بصمات أخلاقيات العمل في مجال الإدارة؟', a: 'إباحة العمل وأهدافه، الأمانة والصدق، العمل الجماعي، العدل والإحسان، البشاشة والابتسامة مع المراجع، والصدق في تقارير تقييم الأداء.' },
+      { id: 32, ch: 4, q: 'كيف تؤثر الممارسة المحاسبية الأخلاقية الدقيقة على المنظمة؟', a: 'تحقق الثواب والعقاب بدقة، وتكشف الخلل (خطأً أم انحرافاً)، وتجعل الرقابة المالية والإدارية والفنية فعالة وإيجابية على القرارات.' },
+      { id: 33, ch: 4, q: 'ماذا يحدث للعلوم الاجتماعية ومنها الاقتصاد إذا تجردت من الأخلاق؟', a: 'تصبح زائفة في أي مجتمع وبنسب متفاوتة.' },
+      { id: 34, ch: 4, q: 'اذكر أبرز المعايير الأخلاقية التي أرساها النبي ﷺ في سوق المدينة المنورة.', a: 'الحماية من الاحتكار والغش والتدليس والربا، تشجيع المشاركة، جمع الزكاة، استصلاح الأراضي، تشجيع التجارة للذكور والإناث، وإعطاء الأجور.' },
+      { id: 35, ch: 4, q: 'ما المقصود بالتوازن في السلوك الاقتصادي الإسلامي؟', a: 'البحث عن أحسن طرق الكسب الحلال وإنفاقه وتنميته بتوازن: فلا شح ولا إسراف.' },
+      { id: 36, ch: 4, q: 'لماذا يرتبط التعليم الجامعي بأخلاقيات العمل ارتباطاً وثيقاً؟', a: 'باعتبار الجامعات المرحلة التأهيلية لخوض مجالات العمل والمهنة.' },
+      { id: 37, ch: 4, q: 'اذكر أخلاقيات العمل الخمس الخاصة بالطلاب.', a: '1) عقد النية الصالحة، 2) حسن الاستماع والمتابعة والسؤال، 3) الهدوء والمناقشة المنظمة، 4) أمانة التعليم (عدم الغش واحترام الحقوق الفكرية)، 5) التعاون والاحترام المتبادل.' },
+      { id: 38, ch: 4, q: 'اذكر أخلاقيات العمل الخمس الخاصة بأعضاء هيئة التدريس.', a: '1) قصد وجه الله (التعليم آكد العبادات)، 2) تحمل النقد البناء، 3) التواضع ولين الجانب، 4) القدوة الصالحة، 5) العدل والمساواة والبعد عن التحيز.' },
+      { id: 39, ch: 4, q: 'لماذا تُعد القدوة الصالحة من أنجح الوسائل في التربية والتعليم؟', a: 'لأن المعلم هو المثل الأعلى والأسوة الصالحة في عين المتعلم، فيقلده سلوكياً ويحاكيه خلقياً من حيث يشعر أو لا يشعر.' },
+      { id: 40, ch: 4, q: 'ما المقصود بأمانة التعليم لدى الطالب الجامعي؟', a: 'ألا يغش في الاختبارات، وأن يراعي الحقوق الفكرية للمهام الدراسية كالبحوث ونحوها.' }
+    ];
+
+    // =========================================================================
+    // 4. QUIZ BANK DATA (48 QUESTIONS - 12 PER CHAPTER, MCQ + TRUE/FALSE)
+    // =========================================================================
+    const QUIZ_BANK = [
+      // Chapter 1 (12)
+      { id: 1, ch: 1, type: 'mcq', q: 'يُعد تعريف الأخلاق بأنها "هيئة للنفس راسخة تصدر عنها الأفعال بسهولة ويسر من غير حاجة إلى فكر وروية" تعريف:', options: ['الشريف الجرجاني والإمام الغزالي', 'ابن أمير الحاج', 'الإمام الشاطبي', 'د. عاطف أبو هربيد'], ans: 0, exp: 'هذا هو التعريف الاصطلاحي الأصح للأخلاق عند الجرجاني والغزالي.' },
+      { id: 2, ch: 1, type: 'mcq', q: 'المعنى المقصود بـ (خُلُق الأولين) في قوله تعالى ﴿إِنْ هَٰذَا إِلَّا خُلُقُ الْأَوَّلِينَ﴾ هو:', options: ['صورتهم الظاهرة', 'دينهم وعادتهم ومذهبهم', 'مكانتهم الاقتصادية', 'لغتهم ولسانهم'], ans: 1, exp: 'روي عن ابن عباس وقتادة وغيرهم أن خلق الأولين هنا بمعنى دينهم وعادتهم ومذهبهم.' },
+      { id: 3, ch: 1, type: 'tf', q: 'الخُلُق هو عين الفعل الظاهر، فمن بذل المال مرة واحدة يُقال إن خلقه السخاء.', options: ['صح', 'خطأ'], ans: 1, exp: 'خطأ؛ الخلق هيئة راسخة في النفس وليس مجرد الفعل العارض، فقد يبذل البخيل رياءً.' },
+      { id: 4, ch: 1, type: 'mcq', q: 'الوسيلة الأهم من بين طرق اكتساب الأخلاق الحميدة هي:', options: ['سلطان الدولة المسلمة', 'التفكر في الآثار', 'معرفة الأحكام الشرعية والحلال والحرام', 'الإعلام'], ans: 2, exp: 'معرفة الأحكام الشرعية واستحضار وجوب الواجب وحرمة الحرام هي الوسيلة الأهم.' },
+      { id: 5, ch: 1, type: 'mcq', q: 'المصطلح الذي يُعرف اصطلاحاً بأنه "الأمر المتكرر من غير علاقة عقلية" عند ابن أمير الحاج هو:', options: ['العُرف', 'العادة', 'التقليد', 'القيمة'], ans: 1, exp: 'عرف ابن أمير الحاج العادة بأنها الأمر المتكرر من غير علاقة عقلية.' },
+      { id: 6, ch: 1, type: 'tf', q: 'التقاليد أعم وأشمل من الأخلاق.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ لأن الناس قد يقلدون أسلافهم في الأخلاق أو الأديان أو المهن أو المعاملات.' },
+      { id: 7, ch: 1, type: 'mcq', q: 'لا تُسمى العادة عُرفاً إلا إذا كانت منبعثة عن:', options: ['التقليد الأعمى', 'الأهواء والشهوات', 'التفكير والاختيار', 'سبب طبيعي'], ans: 2, exp: 'العرف ينقسم إلى لفظي وعملي، ولا يكون إلا عن عقل وتفكير واختيار.' },
+      { id: 8, ch: 1, type: 'mcq', q: 'هجر ما نهى الله عنه كشرب الخمر والكذب والسرقة يُسمى:', options: ['القيم الإيجابية (التحلّي)', 'القيم السلبية (التخلّي)', 'الأعراف اللفظية', 'التقاليد المتوارثة'], ans: 1, exp: 'القيم السلبية أو قيم التخلّي هي ترك ما نهى الله عنه من الشرور والموبقات.' },
+      { id: 9, ch: 1, type: 'mcq', q: 'قال النبي ﷺ: «أكمل المؤمنين إيماناً...»:', options: ['أكثرهم مالاً', 'أحسنهم خُلقاً', 'أطولهم صلاةً', 'أكثرهم علماً'], ans: 1, exp: 'يدل الحديث على أن حسن الخلق أعظم روابط الإيمان وأعلى درجاته.' },
+      { id: 10, ch: 1, type: 'mcq', q: 'حديث «لو أن فاطمة فعلت ذلك لقطعت يدها» يدل على علاقة الأخلاق بالنظام:', options: ['الاقتصادي', 'الأسري', 'السياسي', 'التعليمي'], ans: 2, exp: 'يدل على المساواة والعدل في إقامة الحدود في المجال السياسي.' },
+      { id: 11, ch: 1, type: 'tf', q: 'من آثار الأخلاق الحميدة على المجتمع: توفير المال العام وتحقيق الأمن الوظيفي.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ نتيجة للنزاهة في النفقات وإعطاء كل ذي حق حقه.' },
+      { id: 12, ch: 1, type: 'mcq', q: 'أي مما يلي ليس من الأربع خصال التي هي خير من الدنيا وما فيها؟', options: ['حفظ أمانة', 'صدق حديث', 'كثرة التجارة', 'عفة في طعمة'], ans: 2, exp: 'الأربع هي: حفظ أمانة، صدق حديث، حسن خليقة، وعفة في طعمة.' },
+
+      // Chapter 2 (12)
+      { id: 13, ch: 2, type: 'mcq', q: 'مجموعة القواعد المتعلقة بالسلوك المهني التي وضعتها مهنة منظمة لكافة أعضائها وتراقب تطبيقها هي:', options: ['المفهوم العام لأخلاقيات المهنة', 'المفهوم الخاص لأخلاقيات المهنة', 'المفهوم اللغوي للعمل', 'تعريف الحرفة'], ans: 1, exp: 'هذا هو المفهوم الخاص لأخلاقيات المهنة.' },
+      { id: 14, ch: 2, type: 'mcq', q: 'ازدادت حاجة (العامل) لخلق الرحمة والإحسان والرعاية بسبب:', options: ['تعدد المنتجات وتشابهها', 'نظام الميكنة والآلات الخطرة والهجرة للعمل', 'ارتباط الصادرات بالسمعة', 'ملاحقة التطور السريع'], ans: 1, exp: 'العامل يحتاج للرحمة والرعاية بسبب الميكنة والآلات الخطرة وابتعاده عن أهله.' },
+      { id: 15, ch: 2, type: 'mcq', q: 'قانون العمل المذكور في المحاضرات هو:', options: ['النشاط + الإنتاج', 'الدراسة + التدريب', 'الراتب + الوقت', 'العقد + الأجر'], ans: 0, exp: 'قانون العمل = النشاط + الإنتاج.' },
+      { id: 16, ch: 2, type: 'mcq', q: 'النشاط اليدوي والبدني الذي لا يحتاج إلى دراسة نظرية أو تخصص ويُكتسب بالمشاهدة والتجربة هو:', options: ['المهنة', 'الوظيفة', 'الحرفة', 'الرسالة'], ans: 2, exp: 'الحرفة لا تحتاج لدراسة نظرية مكثفة، بخلاف المهنة.' },
+      { id: 17, ch: 2, type: 'tf', q: 'كل وظيفة عمل، وكل حرفة عمل، وكل مهنة عمل.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ هذه هي القاعدة الجامعة بين المصطلحات الأربعة.' },
+      { id: 18, ch: 2, type: 'mcq', q: 'أهم مصدر من مصادر أخلاقيات المهنة هو:', options: ['الخبرة المتراكمة', 'المصدر الديني', 'العادات والتقاليد', 'الأدب التربوي الحديث'], ans: 1, exp: 'المصدر الديني (الإسلام: القرآن والسنة) هو أهم مصادر أخلاقيات المهنة.' },
+      { id: 19, ch: 2, type: 'mcq', q: 'المادة (63) من نظام العمل السعودي تنص على:', options: ['منع دخول أي مادة محرمة شرعاً لأماكن العمل', 'الجدارة أساس اختيار الموظفين', 'إعداد تقارير الأداء الدورية', 'وضع النظام في مكان ظاهر'], ans: 0, exp: 'شددت المادة 63 على منع دخول أي مادة محرمة شرعاً لأماكن العمل.' },
+      { id: 20, ch: 2, type: 'mcq', q: 'إنتاج أفلام أو كتب تشكك في العقيدة الإسلامية يُعد مثالاً على الضرر:', options: ['الحسي', 'المعنوي', 'المالي', 'التنظيمي'], ans: 1, exp: 'الضرر المعنوي هو الإضرار بعقيدة الإنسان وفكره.' },
+      { id: 21, ch: 2, type: 'mcq', q: 'حسب المادة (60) من نظام العمل، يجوز تكليف العامل بعمل مختلف جوهرياً بلا موافقته الكتابية في حالات الضرورة لمدة لا تتجاوز:', options: ['15 يوماً في السنة', '30 يوماً في السنة', '60 يوماً في السنة', '90 يوماً في السنة'], ans: 1, exp: 'تنص المادة 60 على أن مدة الضرورة العارضة لا تتجاوز ثلاثين يوماً في السنة.' },
+      { id: 22, ch: 2, type: 'mcq', q: 'أي مما يلي يُعد من الضوابط المتعلقة بطبيعة العمل والمهنة (وليس الضوابط الشرعية العامة)؟', options: ['أن يكون مباحاً', 'تولية الأكفاء', 'تفويض السلطة', 'إبرام العقد والوفاء به'], ans: 2, exp: 'الضوابط المتعلقة بطبيعة العمل أربعة: تحديد الأجرة، تحديد الحقوق والواجبات، تفويض السلطة، واحترام العامل.' },
+      { id: 23, ch: 2, type: 'tf', q: 'المادة (1) من نظام الخدمة المدنية تجعل "الأقدمية" هي الأساس في اختيار الموظفين لشغل الوظيفة العامة.', options: ['صح', 'خطأ'], ans: 1, exp: 'خطأ؛ المادة الأولى تنص على أن "الجدارة" هي الأساس في اختيار الموظفين.' },
+      { id: 24, ch: 2, type: 'mcq', q: 'قصة الثلاثة الذين آواهم المبيت إلى غار استُشهد بها في المقرر على ضابط:', options: ['تحديد أجرة العمل والوفاء بها', 'تفويض السلطة', 'تولية الأكفاء', 'النهي عن بيع العنب للخمر'], ans: 0, exp: 'استُشهد بها على علو شأن صاحب العمل الذي يحفظ لعامله أجره وينميه له.' },
+
+      // Chapter 3 (12)
+      { id: 25, ch: 3, type: 'mcq', q: 'قصة الراعي مع عبد الله بن عمر وقوله «فأين الله؟!» مثال بارز على:', options: ['القدوة الحسنة', 'تنمية الرقابة الذاتية', 'التقييم المستمر', 'تطوير المهارات'], ans: 1, exp: 'تدل القصة على الرقابة الذاتية التي تمنع الخيانة وتعين على الأمانة.' },
+      { id: 26, ch: 3, type: 'mcq', q: 'تنص المادة (9) من نظام العمل على وجوب وضع أحكام النظام في مكان ظاهر بكل مؤسسة تستخدم:', options: ['10 عمال فأكثر', '20 عاملاً فأكثر', '50 عاملاً فأكثر', '100 عامل فأكثر'], ans: 1, exp: 'المادة 9 توجب وضعه في مكان ظاهر بكل مؤسسة تستخدم عشرين عاملاً فأكثر.' },
+      { id: 27, ch: 3, type: 'tf', q: 'تقييم الأداء الوظيفي هو هدف بحد ذاته وليس وسيلة لتطوير الموظفين.', options: ['صح', 'خطأ'], ans: 1, exp: 'خطأ؛ هو وسيلة تهدف إلى تحفيز العاملين وتعديل سلوكهم وتطوير أدائهم.' },
+      { id: 28, ch: 3, type: 'mcq', q: 'في توطين أخلاقيات العمل، تُعد عبارات الثناء والإطراء غير المتكلف من العنصر:', options: ['المادي (المكافآت)', 'المعنوي (التقدير)', 'الرقابي', 'التأديبي'], ans: 1, exp: 'التقدير هو العنصر المعنوي، بينما الترقيات والعلاوات هي العنصر المادي (المكافآت).' },
+      { id: 29, ch: 3, type: 'mcq', q: 'أي مما يلي يُصنف ضمن الصفات الأخلاقية العامة للموظف المسلم بغض النظر عن مهنته؟', options: ['الشورى', 'المحافظة على أسرار العمل', 'الإخلاص والأمانة والعدل', 'المبادرة'], ans: 2, exp: 'الصفات العامة الثلاث هي: الإخلاص، الأمانة، والعدل.' },
+      { id: 30, ch: 3, type: 'mcq', q: 'المبدأ الإداري الإسلامي «من أين لك هذا؟» يرتبط بشكل مباشر بخلق:', options: ['الشفافية', 'المبادرة', 'الشورى', 'الرفق'], ans: 0, exp: 'الشفافية لا ترسخ إلا برغبة أكيدة في تطبيق مبدأ: من أين لك هذا؟' },
+      { id: 31, ch: 3, type: 'mcq', q: 'طلب موسى عليه السلام أن يكون هارون وزيراً له لتوفر عناصر الكفاءة فيه وهي:', options: ['القوة البدنية والمال', 'الفصاحة وسعة الصدر والثقة', 'الخبرة التجارية', 'الأقدمية في السن'], ans: 1, exp: 'بيّن موسى عناصر الكفاءة: الفصاحة وسعة الصدر والثقة.' },
+      { id: 32, ch: 3, type: 'mcq', q: 'تقديم من لا يستحق لعدم توفر الكفاءة لديه على من يملك المؤهلات المطلوبة يُعرف بـ:', options: ['المداراة', 'الوساطة (الشفاعة السيئة)', 'فرض المغارم', 'الشفافية'], ans: 1, exp: 'الوساطة المنهي عنها هي الشفاعة السيئة التي فيها ظلم وتقديم لغير المؤهل.' },
+      { id: 33, ch: 3, type: 'mcq', q: 'التلطف بالإنسان لتقره على باطله وتتركه على هواه يُسمى عند ابن القيم:', options: ['المداراة', 'المداهنة', 'الشورى', 'المبادرة'], ans: 1, exp: 'المداهنة مذمومة (إقرار الباطل)، بخلاف المداراة (استخراج الحق أو الرد عن الباطل).' },
+      { id: 34, ch: 3, type: 'mcq', q: 'استخدام الموظف لعمال حكوميين في أموره الشخصية الخاصة يُسمى (فرض المغارم) وهو انحراف:', options: ['تنظيمي', 'سلوكي', 'مالي', 'جنائي'], ans: 2, exp: 'فرض المغارم يندرج تحت الانحرافات المالية.' },
+      { id: 35, ch: 3, type: 'mcq', q: 'السب والشتم والقذف أو الضرب في بيئة العمل يُصنف ضمن الانحرافات:', options: ['التنظيمية', 'السلوكية', 'المالية', 'الجنائية'], ans: 3, exp: 'الاعتداء المعنوي (سب وشتم) والحسي (ضرب) والتعدي على الممتلكات من الانحرافات الجنائية.' },
+      { id: 36, ch: 3, type: 'tf', q: 'في الإسلام، المرأة مطالبة بالنفقة كالرجل تماماً ولذلك يجب عليها العمل شرعاً.', options: ['صح', 'خطأ'], ans: 1, exp: 'خطأ؛ المرأة غير مطالبة بالنفقة شرعاً ولا يجب العمل عليها، لكن الإسلام أباح لها العمل بضوابط شرعية.' },
+
+      // Chapter 4 (12)
+      { id: 37, ch: 4, type: 'tf', q: 'البشاشة والابتسامة تُعد من واجبات الموظف العام عند تعامله مع المراجع في مجال الإدارة.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ نص المقرر على أن البشاشة والابتسامة من واجبات الموظف العام.' },
+      { id: 38, ch: 4, type: 'mcq', q: 'في مجال الإدارة، يجب أن يكون الصدق حاضراً بشكل خاص في:', options: ['تقارير تقييم الأداء للموظفين', 'الدعاية التجارية فقط', 'الإجازات فقط', 'المعاملات البنكية فقط'], ans: 0, exp: 'الوفاء بالوعود والصدق في تقارير العمل وخاصة المتعلقة بتقييم أداء الموظفين.' },
+      { id: 39, ch: 4, type: 'mcq', q: 'الممارسة المحاسبية الدقيقة تكشف عن الخلل في سلوك الموظفين سواء كان:', options: ['خطأً أم انحرافاً', 'ربحاً أم خسارة', 'حضوراً أم غياباً', 'تطوعاً أم إلزاماً'], ans: 0, exp: 'تكشف المحاسبة الدقيقة الخلل سواء كان خطأً غير مقصود أم انحرافاً مقصوداً.' },
+      { id: 40, ch: 4, type: 'tf', q: 'كلما كانت المحاسبة موضوعية وأخلاقية أصبحت الرقابة المالية والإدارية والفنية فعالة.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ وذات آثار إيجابية على القرارات الإدارية في المنظمة.' },
+      { id: 41, ch: 4, type: 'mcq', q: 'تُصبح العلوم الاجتماعية ومنها الاقتصاد (.....) إذا تجردت من الأخلاق:', options: ['أكثر ربحية', 'زائفة', 'أسرع نمواً', 'أكثر موضوعية'], ans: 1, exp: 'نص المقرر أن العلوم الاقتصادية تصبح زائفة إذا تجردت من الأخلاق.' },
+      { id: 42, ch: 4, type: 'mcq', q: 'أقام النبي ﷺ سوقاً للمسلمين في المدينة المنورة وشجع على التجارة والصناعة لـ:', options: ['الذكور فقط', 'الإناث فقط', 'الذكور والإناث', 'التجار الكبار فقط'], ans: 2, exp: 'شجع النبي ﷺ الناس ذكوراً وإناثاً على التجارة والصناعة وحمى السوق من الغش والاحتكار.' },
+      { id: 43, ch: 4, type: 'mcq', q: 'التوازن في السلوك الاقتصادي الإسلامي يعني:', options: ['الإنفاق بلا حدود', 'الإمساك التام عن الإنفاق', 'لا شح ولا إسراف', 'الاحتكار عند الحاجة'], ans: 2, exp: 'التوازن الاقتصادي يعني الاعتدال: فلا شح ولا إسراف.' },
+      { id: 44, ch: 4, type: 'mcq', q: 'مراعاة الحقوق الفكرية في البحوث وعدم الغش في الاختبارات تُعد من أخلاقيات الطلاب وتندرج تحت:', options: ['حسن الاستماع', 'أمانة التعليم', 'عقد النية', 'المناقشة المنظمة'], ans: 1, exp: 'المحافظة على أمانة التعليم تشمل عدم الغش ومراعاة الحقوق الفكرية للبحوث.' },
+      { id: 45, ch: 4, type: 'mcq', q: 'أنجح الوسائل المؤثرة في إعداد المتعلم خلقياً وتكوينه نفسياً واجتماعياً هي:', options: ['الاختبارات الصعبة', 'القدوة الصالحة للمعلم', 'كثرة الواجبات', 'الرقابة الصارمة'], ans: 1, exp: 'القدوة الصالحة للمعلم هي أنجح وسيلة لأن المتعلم يقلده ويحاكيه خلقياً.' },
+      { id: 46, ch: 4, type: 'tf', q: 'يجب على عضو هيئة التدريس أن يستحضر أن التعليم من آكد العبادات وأن يقصد به وجه الله.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ ليكون ذلك حاثاً له على تصحيح النية وصيانته من مكدراته.' },
+      { id: 47, ch: 4, type: 'mcq', q: 'أي مما يلي يُعد من أخلاقيات أعضاء هيئة التدريس (وليس من قائمة أخلاقيات الطلاب)؟', options: ['تحمل النقد البناء ومواجهة المواقف الصعبة بحسن تصرف', 'حسن الاستماع في المحاضرة', 'عدم الغش في الاختبارات', 'المناقشة المنظمة'], ans: 0, exp: 'تحمل النقد البناء والتواضع والقدوة والعدل من أخلاقيات أعضاء هيئة التدريس.' },
+      { id: 48, ch: 4, type: 'tf', q: 'يرتبط التعليم الجامعي بأخلاقيات العمل ارتباطاً وثيقاً باعتبار الجامعات المرحلة التأهيلية لخوض مجالات العمل.', options: ['صح', 'خطأ'], ans: 0, exp: 'صح؛ فالجامعة هي المرحلة التي تؤهل الطالب للانخراط في سوق العمل والمهنة.' }
+    ];
+
+    // =========================================================================
+    // 5. NAVIGATION & RENDER CONTROLLER
+    // =========================================================================
+    function switchView(view, chapterId = null) {
+      state.currentView = view;
+      if (chapterId !== null) state.activeChapter = chapterId;
+      if (view === 'flashcards' && state.fcList.length === 0) {
+        applyFlashcardFilter('all');
+      }
+      updateNavStyles();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavStyles() {
+      const views = ['home', 'curriculum', 'flashcards', 'quiz'];
+      views.forEach(v => {
+        const dBtn = document.getElementById(`nav-${v}`);
+        const mBtn = document.getElementById(`mnav-${v}`);
+        const isActive = state.currentView === v;
+        if (dBtn) {
+          dBtn.className = isActive
+            ? 'nav-btn px-4 py-2 rounded-lg text-sm font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all'
+            : 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/70 transition-all';
+        }
+        if (mBtn) {
+          mBtn.className = isActive
+            ? 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-bold text-emerald-400 bg-emerald-500/10 transition-all'
+            : 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 transition-all';
+        }
+      });
+    }
+
+    function render() {
+      const container = document.getElementById('app-container');
+      if (state.currentView === 'home') container.innerHTML = renderHome();
+      else if (state.currentView === 'curriculum') container.innerHTML = renderCurriculum();
+      else if (state.currentView === 'flashcards') container.innerHTML = renderFlashcards();
+      else if (state.currentView === 'quiz') container.innerHTML = renderQuiz();
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: HOME DASHBOARD
+    // =========================================================================
+    function renderHome() {
+      const totalSections = CHAPTERS.reduce((acc, c) => acc + c.sections.length, 0);
+      const readPct = Math.round((state.readSections.length / totalSections) * 100);
+      const fcPct = Math.round((state.masteredCards.length / FLASHCARDS.length) * 100);
+
+      return `
+        <div class="space-y-8 animate-fade-in">
+          <!-- Hero Section -->
+          <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-cardDark to-emerald-950/40 border border-slate-800 p-6 sm:p-10 shadow-2xl">
+            <div class="absolute -top-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 max-w-3xl">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold mb-4">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                الهيئة الملكية بينبع • قسم الدراسات العامة
+              </span>
+              <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-white leading-snug mb-3">
+                منصة المذاكرة التفاعلية لمقرر <span class="text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-sky-400">الثقافة الإسلامية 301</span>
+              </h2>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                أخلاقيات العمل في الإسلام — دليلك الشامل والمنظم لمذاكرة جميع الفصول الأربعة، ومراجعة أهم المفاهيم والمواد النظامية عبر الفلاش كاردز، واختبار جاهزيتك ببنك أسئلة متكامل.
+              </p>
+              <div class="flex flex-wrap gap-3">
+                <button onclick="switchView('curriculum', 1)" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+                  <span>ابدأ مذاكرة المنهج</span>
+                  <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                </button>
+                <button onclick="switchView('flashcards')" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-sm transition-all">
+                  بطاقات الفلاش كاردز (40)
+                </button>
+                <button onclick="switchView('quiz')" class="px-5 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-sm transition-all">
+                  ابدأ الاختبار الشامل (48)
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Progress Stats -->
+          <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-cardDark border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-slate-400 text-sm font-medium">تقدم المنهج</span>
+                <span class="text-emerald-400 font-bold text-sm">${state.readSections.length} / ${totalSections} مبحث</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                <div class="h-full bg-gradient-to-l from-emerald-400 to-emerald-600 rounded-full transition-all duration-500" style="width: ${readPct}%"></div>
+              </div>
+              <p class="text-xs text-slate-500">أنجزت ${readPct}% من مباحث المقرر</p>
+            </div>
+
+            <div class="bg-cardDark border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-slate-400 text-sm font-medium">إتقان الفلاش كاردز</span>
+                <span class="text-sky-400 font-bold text-sm">${state.masteredCards.length} / ${FLASHCARDS.length} بطاقة</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                <div class="h-full bg-gradient-to-l from-sky-400 to-sky-600 rounded-full transition-all duration-500" style="width: ${fcPct}%"></div>
+              </div>
+              <p class="text-xs text-slate-500">أتقنت ${fcPct}% من بطاقات المراجعة</p>
+            </div>
+
+            <div class="bg-cardDark border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-slate-400 text-sm font-medium">أعلى نتيجة اختبار</span>
+                <span class="text-amber-400 font-bold text-sm">${state.bestScore}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                <div class="h-full bg-gradient-to-l from-amber-400 to-amber-600 rounded-full transition-all duration-500" style="width: ${state.bestScore}%"></div>
+              </div>
+              <p class="text-xs text-slate-500">عدد الاختبارات المكتملة: ${state.quizzesTaken}</p>
+            </div>
+          </section>
+
+          <!-- Chapters Overview -->
+          <section>
+            <h3 class="font-display font-bold text-xl text-white mb-4">فصول المقرر الأربعة</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${CHAPTERS.map(ch => {
+                const doneCount = ch.sections.filter(s => state.readSections.includes(s.id)).length;
+                const pct = Math.round((doneCount / ch.sections.length) * 100);
+                return `
+                  <div onclick="switchView('curriculum', ${ch.id})" class="group cursor-pointer bg-cardDark hover:bg-cardLight/80 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-5 transition-all">
+                    <div class="flex items-start justify-between gap-3 mb-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400 text-xs font-bold">الفصل ${ch.id}</span>
+                      <span class="text-xs font-semibold ${doneCount === ch.sections.length ? 'text-emerald-400' : 'text-slate-400'}">${doneCount}/${ch.sections.length} مباحث</span>
+                    </div>
+                    <h4 class="font-display font-bold text-lg text-white group-hover:text-emerald-300 transition-colors mb-2">${ch.title}</h4>
+                    <p class="text-sm text-slate-400 leading-relaxed mb-4">${ch.desc}</p>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                      <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. VIEW 2: INTERACTIVE CURRICULUM
+    // =========================================================================
+    function setChapter(id) {
+      state.activeChapter = id;
+      render();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      render();
+      const input = document.getElementById('curriculum-search');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+
+    function toggleReadSection(secId) {
+      const idx = state.readSections.indexOf(secId);
+      if (idx > -1) {
+        state.readSections.splice(idx, 1);
+      } else {
+        state.readSections.push(secId);
+        showToast('أحسنت! تم تحديد المبحث كمذاكَر ✓');
+      }
+      saveProgress();
+      render();
+    }
+
+    function renderCurriculum() {
+      const q = state.searchQuery;
+      let sectionsToShow = [];
+
+      if (q) {
+        CHAPTERS.forEach(ch => {
+          ch.sections.forEach(sec => {
+            const hay = (sec.title + ' ' + sec.keywords + ' ' + sec.html).toLowerCase();
+            if (hay.includes(q)) {
+              sectionsToShow.push({ ...sec, chapterTitle: ch.shortTitle });
+            }
+          });
+        });
+      } else {
+        const ch = CHAPTERS.find(c => c.id === state.activeChapter) || CHAPTERS[0];
+        sectionsToShow = ch.sections.map(s => ({ ...s, chapterTitle: ch.shortTitle }));
+      }
+
+      return `
+        <div class="space-y-6 animate-fade-in">
+          <!-- Header & Search -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display font-bold text-2xl text-white">المنهج التفاعلي الشامل</h2>
+              <p class="text-sm text-slate-400">جميع مباحث المقرر الأربعة منظمة مع الأدلة والمواد النظامية وجداول المقارنة</p>
+            </div>
+            <div class="relative w-full md:w-80">
+              <input id="curriculum-search" type="text" value="${state.searchQuery}" oninput="handleSearch(this.value)" placeholder="ابحث في المنهج (مثل: المادة 60، المداهنة...)" class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-cardDark border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors" />
+              <svg class="w-5 h-5 text-slate-500 absolute right-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+          </div>
+
+          <!-- Chapter Tabs (hidden when searching) -->
+          ${!q ? `
+            <div class="flex items-center gap-2 overflow-x-auto pb-2">
+              ${CHAPTERS.map(ch => {
+                const active = ch.id === state.activeChapter;
+                const done = ch.sections.filter(s => state.readSections.includes(s.id)).length;
+                return `
+                  <button onclick="setChapter(${ch.id})" class="shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all flex items-center gap-2 ${active ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300' : 'bg-cardDark border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}">
+                    <span>${ch.shortTitle}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] ${done === ch.sections.length ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${done}/${ch.sections.length}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm">
+              <span class="text-slate-300">نتائج البحث عن: <strong class="text-emerald-400">"${state.searchQuery}"</strong> (${sectionsToShow.length} مبحث)</span>
+              <button onclick="handleSearch('')" class="text-xs text-rose-400 hover:underline">مسح البحث</button>
+            </div>
+          `}
+
+          <!-- Sections List -->
+          <div class="space-y-5">
+            ${sectionsToShow.length === 0 ? `
+              <div class="text-center py-12 bg-cardDark border border-slate-800 rounded-2xl">
+                <p class="text-slate-400 text-sm">لم يتم العثور على نتائج مطابقة لبحثك.</p>
+              </div>
+            ` : sectionsToShow.map(sec => {
+              const isRead = state.readSections.includes(sec.id);
+              return `
+                <article class="bg-cardDark border ${isRead ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-5 sm:p-6 shadow-lg transition-all">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800">
+                    <div>
+                      ${q ? `<span class="text-xs font-bold text-sky-400 block mb-1">${sec.chapterTitle}</span>` : ''}
+                      <h3 class="font-display font-bold text-lg sm:text-xl text-white">${sec.title}</h3>
+                    </div>
+                    <button onclick="toggleReadSection('${sec.id}')" class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${isRead ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'}">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      <span>${isRead ? 'تمت المذاكرة' : 'تحديد كمذاكَر'}</span>
+                    </button>
+                  </div>
+                  <div>${sec.html}</div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. VIEW 3: FLASHCARDS (40 CARDS WITH 3D FLIP)
+    // =========================================================================
+    function applyFlashcardFilter(filter) {
+      state.fcFilter = filter;
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      if (filter === 'all') {
+        state.fcList = [...FLASHCARDS];
+      } else if (filter === 'review') {
+        state.fcList = FLASHCARDS.filter(c => !state.masteredCards.includes(c.id));
+      } else {
+        const chNum = parseInt(filter, 10);
+        state.fcList = FLASHCARDS.filter(c => c.ch === chNum);
+      }
+      render();
+    }
+
+    function shuffleFlashcards() {
+      for (let i = state.fcList.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.fcList[i], state.fcList[j]] = [state.fcList[j], state.fcList[i]];
+      }
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      showToast('تم خلط البطاقات عشوائياً');
+      render();
+    }
+
+    function flipCard() {
+      state.fcFlipped = !state.fcFlipped;
+      const inner = document.getElementById('fc-inner');
+      if (inner) inner.classList.toggle('rotate-y-180', state.fcFlipped);
+    }
+
+    function nextCard() {
+      if (state.fcList.length === 0) return;
+      state.fcIndex = (state.fcIndex + 1) % state.fcList.length;
+      state.fcFlipped = false;
+      render();
+    }
+
+    function prevCard() {
+      if (state.fcList.length === 0) return;
+      state.fcIndex = (state.fcIndex - 1 + state.fcList.length) % state.fcList.length;
+      state.fcFlipped = false;
+      render();
+    }
+
+    function markCardMastered(isMastered) {
+      const card = state.fcList[state.fcIndex];
+      if (!card) return;
+      const idx = state.masteredCards.indexOf(card.id);
+      if (isMastered && idx === -1) {
+        state.masteredCards.push(card.id);
+      } else if (!isMastered && idx > -1) {
+        state.masteredCards.splice(idx, 1);
+      }
+      saveProgress();
+      if (state.fcFilter === 'review' && isMastered) {
+        state.fcList.splice(state.fcIndex, 1);
+        if (state.fcIndex >= state.fcList.length) state.fcIndex = 0;
+        state.fcFlipped = false;
+        render();
+      } else {
+        nextCard();
+      }
+    }
+
+    function renderFlashcards() {
+      const masteredPct = Math.round((state.masteredCards.length / FLASHCARDS.length) * 100);
+      const card = state.fcList[state.fcIndex];
+      const isMastered = card ? state.masteredCards.includes(card.id) : false;
+
+      const filters = [
+        { id: 'all', label: 'الكل (40)' },
+        { id: '1', label: 'الفصل 1' },
+        { id: '2', label: 'الفصل 2' },
+        { id: '3', label: 'الفصل 3' },
+        { id: '4', label: 'الفصل 4' },
+        { id: 'review', label: `تحتاج مراجعة (${FLASHCARDS.length - state.masteredCards.length})` }
+      ];
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-2xl text-white">بطاقات المراجعة (الفلاش كاردز)</h2>
+              <p class="text-sm text-slate-400">اضغط على البطاقة أو زر المسافة (Space) لقلبها ومعرفة الإجابة</p>
+            </div>
+            <button onclick="shuffleFlashcards()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-2 transition-colors">
+              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>خلط البطاقات</span>
+            </button>
+          </div>
+
+          <!-- Mastery Progress -->
+          <div class="bg-cardDark border border-slate-800 rounded-2xl p-4">
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-400">نسبة الإتقان الكلية</span>
+              <span class="text-emerald-400">${state.masteredCards.length} / ${FLASHCARDS.length} (${masteredPct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-l from-emerald-400 to-sky-400 rounded-full transition-all duration-500" style="width: ${masteredPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            ${filters.map(f => `
+              <button onclick="applyFlashcardFilter('${f.id}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${state.fcFilter === f.id ? 'bg-sky-500/15 border-sky-500 text-sky-300' : 'bg-cardDark border-slate-800 text-slate-400 hover:text-white'}">
+                ${f.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Card Area -->
+          ${!card ? `
+            <div class="bg-cardDark border border-emerald-500/30 rounded-3xl p-10 text-center space-y-3">
+              <div class="text-4xl">🎉</div>
+              <h3 class="font-display font-bold text-xl text-emerald-400">ممتاز! أتقنت جميع البطاقات في هذه القائمة</h3>
+              <button onclick="applyFlashcardFilter('all')" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">عرض جميع البطاقات</button>
+            </div>
+          ` : `
+            <div class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer select-none" onclick="flipCard()">
+              <div id="fc-inner" class="relative w-full h-full transform-style-3d ${state.fcFlipped ? 'rotate-y-180' : ''}">
+                <!-- Front -->
+                <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-cardDark to-cardLight border-2 ${isMastered ? 'border-emerald-500/50' : 'border-slate-700'} rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-lg bg-slate-800 text-sky-400 text-xs font-bold">الفصل ${card.ch} • بطاقة ${state.fcIndex + 1} من ${state.fcList.length}</span>
+                    ${isMastered ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">متقنة ✓</span>' : '<span class="text-xs text-slate-500">السؤال</span>'}
+                  </div>
+                  <div class="text-center px-2">
+                    <p class="font-display font-bold text-lg sm:text-2xl text-white leading-relaxed">${card.q}</p>
+                  </div>
+                  <div class="text-center text-xs text-slate-400">اضغط لقلب البطاقة وإظهار الإجابة ↻</div>
+                </div>
+
+                <!-- Back -->
+                <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-emerald-950/60 via-cardDark to-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">الإجابة النموذجية</span>
+                    <span class="text-xs text-slate-400">الفصل ${card.ch}</span>
+                  </div>
+                  <div class="text-center px-2 overflow-y-auto">
+                    <p class="text-base sm:text-xl text-emerald-100 font-medium leading-relaxed">${card.a}</p>
+                  </div>
+                  <div class="text-center text-xs text-emerald-400/80">اضغط للعودة للسؤال ↺</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <button onclick="prevCard()" class="px-4 py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-bold transition-colors">السابقة</button>
+                <button onclick="nextCard()" class="px-4 py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-bold transition-colors">التالية</button>
+              </div>
+              <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                <button onclick="markCardMastered(false)" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-sm font-bold transition-colors">تحتاج مراجعة ↻</button>
+                <button onclick="markCardMastered(true)" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold transition-colors">متقنة ✓</button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. VIEW 4: QUIZ BANK & EXAM ENGINE (48 QUESTIONS)
+    // =========================================================================
+    function startQuiz(mode) {
+      let pool = [];
+      if (mode === 'all') {
+        pool = [...QUIZ_BANK];
+      } else if (mode === 'quick') {
+        pool = [...QUIZ_BANK].sort(() => Math.random() - 0.5).slice(0, 15);
+      } else {
+        const chNum = parseInt(mode, 10);
+        pool = QUIZ_BANK.filter(q => q.ch === chNum);
+      }
+      // Shuffle questions
+      pool.sort(() => Math.random() - 0.5);
+
+      state.quizMode = 'running';
+      state.quizQuestions = pool;
+      state.quizIndex = 0;
+      state.quizScore = 0;
+      state.quizAnswered = false;
+      state.quizSelectedOption = null;
+      state.quizWrongAnswers = [];
+      render();
+    }
+
+    function selectAnswer(optIdx) {
+      if (state.quizAnswered) return;
+      state.quizAnswered = true;
+      state.quizSelectedOption = optIdx;
+      const q = state.quizQuestions[state.quizIndex];
+      if (optIdx === q.ans) {
+        state.quizScore++;
+      } else {
+        state.quizWrongAnswers.push({ q, chosen: optIdx });
+      }
+      render();
+    }
+
+    function nextQuestion() {
+      if (state.quizIndex + 1 < state.quizQuestions.length) {
+        state.quizIndex++;
+        state.quizAnswered = false;
+        state.quizSelectedOption = null;
+        render();
+      } else {
+        // Finish quiz
+        state.quizMode = 'results';
+        const pct = Math.round((state.quizScore / state.quizQuestions.length) * 100);
+        state.quizzesTaken++;
+        if (pct > state.bestScore) state.bestScore = pct;
+        saveProgress();
+        render();
+      }
+    }
+
+    function exitQuiz() {
+      state.quizMode = null;
+      render();
+    }
+
+    function renderQuiz() {
+      // 1. Setup Screen
+      if (!state.quizMode) {
+        return `
+          <div class="max-w-4xl mx-auto space-y-6 animate-fade-in">
+            <div class="text-center max-w-2xl mx-auto">
+              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white mb-2">بنك الأسئلة والاختبارات الشاملة</h2>
+              <p class="text-sm text-slate-400">48 سؤالاً دقيقاً (اختيار من متعدد + صح/خطأ) تغطي كامل المنهج مع تصحيح فوري وتفسير لكل إجابة</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div onclick="startQuiz('all')" class="cursor-pointer group bg-gradient-to-br from-emerald-950/50 to-cardDark border border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-6 transition-all">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">موصى به قبل الاختبار</span>
+                  <span class="text-emerald-400 font-bold text-sm">48 سؤالاً</span>
+                </div>
+                <h3 class="font-display font-bold text-xl text-white group-hover:text-emerald-300 mb-1.5">اختبار شامل للمنهج كله</h3>
+                <p class="text-sm text-slate-400">يغطي جميع الفصول الأربعة، التعاريف، الأدلة، والمواد النظامية.</p>
+              </div>
+
+              <div onclick="startQuiz('quick')" class="cursor-pointer group bg-gradient-to-br from-amber-950/40 to-cardDark border border-amber-500/40 hover:border-amber-400 rounded-2xl p-6 transition-all">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">مراجعة سريعة</span>
+                  <span class="text-amber-400 font-bold text-sm">15 سؤالاً</span>
+                </div>
+                <h3 class="font-display font-bold text-xl text-white group-hover:text-amber-300 mb-1.5">اختبار سريع عشوائي</h3>
+                <p class="text-sm text-slate-400">15 سؤالاً عشوائياً منتقاة من جميع فصول المقرر.</p>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-display font-bold text-base text-slate-300 mb-3">أو اختر اختباراً مخصصاً لفصل محدد (12 سؤالاً لكل فصل):</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                ${CHAPTERS.map(ch => `
+                  <button onclick="startQuiz('${ch.id}')" class="text-right p-4 rounded-2xl bg-cardDark hover:bg-cardLight border border-slate-800 hover:border-sky-500/50 transition-all">
+                    <span class="text-xs font-bold text-sky-400 block mb-1">الفصل ${ch.id}</span>
+                    <span class="font-bold text-sm text-white block mb-2">${ch.shortTitle.replace(`الفصل ${ch.id}: `, '')}</span>
+                    <span class="text-xs text-slate-400">12 سؤالاً ←</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. Running Screen
+      if (state.quizMode === 'running') {
+        const q = state.quizQuestions[state.quizIndex];
+        const total = state.quizQuestions.length;
+        const pct = Math.round(((state.quizIndex + (state.quizAnswered ? 1 : 0)) / total) * 100);
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-5 animate-fade-in">
+            <!-- Top Bar -->
+            <div class="flex items-center justify-between gap-4 bg-cardDark border border-slate-800 rounded-2xl p-4">
+              <button onclick="exitQuiz()" class="text-xs font-bold text-slate-400 hover:text-rose-400 transition-colors">✕ إنهاء الاختبار</button>
+              <div class="text-xs font-bold text-slate-300">سؤال <span class="text-sky-400">${state.quizIndex + 1}</span> من ${total}</div>
+              <div class="text-xs font-bold text-emerald-400">النتيجة: ${state.quizScore}</div>
+            </div>
+
+            <!-- Progress -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-l from-emerald-400 to-sky-400 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-cardDark border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
+              <div class="flex items-center gap-2 mb-4">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400 text-xs font-bold">الفصل ${q.ch}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-xs font-bold">${q.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'}</span>
+              </div>
+              <h3 class="font-display font-bold text-lg sm:text-xl text-white leading-relaxed mb-6">${q.q}</h3>
+
+              <div class="space-y-3">
+                ${q.options.map((opt, i) => {
+                  let cls = 'bg-slate-900/80 border-slate-700 text-slate-200 hover:border-sky-500/60 hover:bg-slate-800';
+                  if (state.quizAnswered) {
+                    if (i === q.ans) {
+                      cls = 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold';
+                    } else if (i === state.quizSelectedOption && i !== q.ans) {
+                      cls = 'bg-rose-500/20 border-rose-500 text-rose-200';
+                    } else {
+                      cls = 'bg-slate-900/40 border-slate-800 text-slate-500 opacity-60';
+                    }
+                  }
+                  return `
+                    <button onclick="selectAnswer(${i})" ${state.quizAnswered ? 'disabled' : ''} class="w-full text-right p-4 rounded-xl border text-sm sm:text-base transition-all flex items-center justify-between gap-3 ${cls}">
+                      <span>${opt}</span>
+                      ${state.quizAnswered && i === q.ans ? '<span class="text-emerald-400 font-bold">✓</span>' : ''}
+                      ${state.quizAnswered && i === state.quizSelectedOption && i !== q.ans ? '<span class="text-rose-400 font-bold">✕</span>' : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${state.quizAnswered ? `
+                <div class="mt-6 p-4 rounded-xl ${state.quizSelectedOption === q.ans ? 'bg-emerald-950/40 border-emerald-500/40' : 'bg-rose-950/40 border-rose-500/40'} border animate-fade-in">
+                  <p class="text-xs font-bold ${state.quizSelectedOption === q.ans ? 'text-emerald-400' : 'text-rose-400'} mb-1">
+                    ${state.quizSelectedOption === q.ans ? 'إجابة صحيحة! أحسنت' : 'إجابة غير صحيحة'}
+                  </p>
+                  <p class="text-sm text-slate-200 leading-relaxed">${q.exp}</p>
+                </div>
+                <div class="mt-5 flex justify-end">
+                  <button onclick="nextQuestion()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all">
+                    ${state.quizIndex + 1 < total ? 'السؤال التالي ←' : 'عرض النتيجة النهائية'}
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. Results Screen
+      const total = state.quizQuestions.length;
+      const pct = Math.round((state.quizScore / total) * 100);
+      let grade = 'يحتاج مراجعة';
+      let gradeColor = 'text-rose-400';
+      if (pct >= 90) { grade = 'ممتاز 🏆'; gradeColor = 'text-emerald-400'; }
+      else if (pct >= 80) { grade = 'جيد جداً 🌟'; gradeColor = 'text-sky-400'; }
+      else if (pct >= 70) { grade = 'جيد 👍'; gradeColor = 'text-amber-400'; }
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
+          <div class="bg-cardDark border border-slate-800 rounded-3xl p-8 text-center shadow-2xl">
+            <p class="text-sm text-slate-400 mb-2">نتيجة الاختبار النهائية</p>
+            <div class="font-display font-extrabold text-5xl sm:text-6xl ${gradeColor} mb-2">${pct}%</div>
+            <p class="font-display font-bold text-xl text-white mb-4">${grade}</p>
+            <p class="text-sm text-slate-300 mb-6">أجبت بشكل صحيح على <strong class="text-emerald-400">${state.quizScore}</strong> من أصل <strong class="text-white">${total}</strong> سؤالاً</p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <button onclick="exitQuiz()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all">اختبار جديد</button>
+              <button onclick="switchView('curriculum')" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-sm transition-all">العودة للمنهج</button>
+            </div>
+          </div>
+
+          ${state.quizWrongAnswers.length > 0 ? `
+            <div class="space-y-3">
+              <h3 class="font-display font-bold text-lg text-rose-400">مراجعة الأسئلة الخاطئة (${state.quizWrongAnswers.length})</h3>
+              ${state.quizWrongAnswers.map(item => `
+                <div class="bg-cardDark border border-rose-500/30 rounded-2xl p-5 text-sm space-y-2">
+                  <p class="font-bold text-white">${item.q.q}</p>
+                  <p class="text-rose-400">إجابتك: ${item.q.options[item.chosen]}</p>
+                  <p class="text-emerald-400 font-semibold">الإجابة الصحيحة: ${item.q.options[item.q.ans]}</p>
+                  <p class="text-slate-400 text-xs pt-1 border-t border-slate-800">${item.q.exp}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-6 text-center text-emerald-300 font-bold">
+              عمل رائع! لم ترتكب أي خطأ في هذا الاختبار 🎉
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. KEYBOARD SHORTCUTS (FOR FLASHCARDS) & INIT
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      if (state.currentView !== 'flashcards') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.code === 'ArrowLeft') {
+        nextCard();
+      } else if (e.code === 'ArrowRight') {
+        prevCard();
+      }
+    });
+
+    // Initialize Application
+    loadProgress();
+    applyFlashcardFilter('all');
+    updateNavStyles();
+    render();
+  </script>
+</body>
+</html>
