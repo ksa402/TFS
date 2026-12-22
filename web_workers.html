@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مختبر Web Workers وفحص مانعات الإعلانات</title>
+  <!-- خط Cairo العربي العصري -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              950: '#0a0f1d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+    }
+    .font-mono-ltr {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    /* شريط تمرير مخصص لسجل الأحداث */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- خلفية جمالية خفيفة -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -right-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -left-40 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-0 right-1/3 w-96 h-96 bg-sky-600/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <!-- الترويسة -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          أداة تشخيص تفاعلية
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          مختبر Web Workers وفحص مانعات الإعلانات
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base">
+          تأكد مما إذا كان متصفحك أو إضافات الحماية تسمح بتشغيل الـ Web Workers أو تحظرها، وجرّب التحويل التلقائي (Fallback) للخيط الرئيسي.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <span class="text-xs text-slate-400 bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-xl font-mono-ltr" id="browserBadge">
+          جارٍ الكشف...
+        </span>
+      </div>
+    </header>
+
+    <!-- بطاقة الحالة الرئيسية الكبيرة -->
+    <section id="mainStatusCard" class="rounded-3xl border border-slate-800 bg-slate-900/80 backdrop-blur-xl p-6 sm:p-8 shadow-2xl transition-all duration-300">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex items-start gap-4 sm:gap-5">
+          <!-- أيقونة الحالة -->
+          <div id="mainStatusIcon" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">النتيجة النهائية للفحص</p>
+            <h2 id="mainStatusTitle" class="text-xl sm:text-2xl font-bold text-white">
+              جاهز لبدء الاختبار
+            </h2>
+            <p id="mainStatusDesc" class="text-sm text-slate-300 max-w-2xl leading-relaxed">
+              اضغط على زر "بدء الاختبار الآن" لفحص دعم المتصفح، واختبار إنشاء Worker عبر Blob URL و Data URL، والتحقق من سلوك مانع الإعلانات تجاه الأسماء الشائعة للتتبع.
+            </p>
+          </div>
+        </div>
+
+        <!-- عداد سلاسة الواجهة (FPS / استجابة) -->
+        <div class="flex items-center gap-4 bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4 shrink-0">
+          <div class="relative w-11 h-11 flex items-center justify-center">
+            <div id="uiSpinner" class="w-9 h-9 rounded-full border-4 border-slate-700 border-t-indigo-400 animate-spin"></div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">مؤشر سلاسة الواجهة</div>
+            <div class="text-sm font-bold text-emerald-400" id="uiStatusText">الواجهة متجاوبة (60 FPS)</div>
+            <div class="text-[11px] text-slate-500">يراقب ما إذا تجمدت الصفحة أثناء الحساب</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط التحكم -->
+      <div class="mt-6 pt-6 border-t border-slate-800/80 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- اختيار حجم العملية -->
+          <div class="flex items-center gap-1 bg-slate-950/80 border border-slate-800 rounded-2xl p-1">
+            <span class="text-xs text-slate-400 px-2.5 font-medium">حجم العملية:</span>
+            <button type="button" data-size="light" class="size-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
+              خفيف
+            </button>
+            <button type="button" data-size="medium" class="size-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow">
+              متوسط
+            </button>
+            <button type="button" data-size="heavy" class="size-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
+              ثقيل
+            </button>
+          </div>
+
+          <!-- خيار محاكاة الحظر القسري -->
+          <label class="inline-flex items-center gap-2.5 cursor-pointer bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 rounded-2xl px-3.5 py-2 transition-colors">
+            <input type="checkbox" id="simulateBlockToggle" class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+            <span class="text-xs font-semibold text-amber-300">محاكاة الحظر القسري (تفعيل Fallback)</span>
+          </label>
+        </div>
+
+        <!-- زر بدء الاختبار -->
+        <button id="runTestsBtn" type="button" class="inline-flex items-center justify-center gap-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base px-6 py-3 rounded-2xl shadow-lg shadow-indigo-600/25 transition-all">
+          <svg id="runBtnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <span id="runBtnText">بدء الاختبار الآن</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- شبكة بطاقات الاختبارات الفردية -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- بطاقة 1: دعم Worker في المتصفح -->
+      <article id="card-support" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 flex flex-col justify-between gap-4 transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="font-bold text-white text-base">1. دعم Web Worker</h3>
+            <span id="badge-support" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 shrink-0">بانتظار الفحص</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            التحقق من وجود واجهة <code class="font-mono-ltr text-indigo-300 bg-slate-800/80 px-1.5 py-0.5 rounded">window.Worker</code> وقدرة المتصفح الأساسية على إنشائها.
+          </p>
+        </div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">الزمن المستغرق:</span>
+            <span id="time-support" class="font-mono-ltr text-slate-300">—</span>
+          </div>
+          <div id="msg-support" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-2.5 min-h-[2.75rem]">
+            لم يتم التشغيل بعد.
+          </div>
+        </div>
+      </article>
+
+      <!-- بطاقة 2: Inline Blob Worker -->
+      <article id="card-blob" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 flex flex-col justify-between gap-4 transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="font-bold text-white text-base">2. Inline Blob Worker</h3>
+            <span id="badge-blob" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 shrink-0">بانتظار الفحص</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            إنشاء Worker من <code class="font-mono-ltr text-indigo-300 bg-slate-800/80 px-1.5 py-0.5 rounded">Blob URL</code> وتشغيل عملية حسابية في الخلفية مع <code class="font-mono-ltr text-indigo-300">try/catch</code> و <code class="font-mono-ltr text-indigo-300">onerror</code>.
+          </p>
+        </div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">الزمن المستغرق:</span>
+            <span id="time-blob" class="font-mono-ltr text-slate-300">—</span>
+          </div>
+          <div id="msg-blob" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-2.5 min-h-[2.75rem]">
+            لم يتم التشغيل بعد.
+          </div>
+        </div>
+      </article>
+
+      <!-- بطاقة 3: Data URL Worker -->
+      <article id="card-data" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 flex flex-col justify-between gap-4 transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="font-bold text-white text-base">3. Data URL Worker</h3>
+            <span id="badge-data" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 shrink-0">بانتظار الفحص</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            اختبار إنشاء Worker عبر <code class="font-mono-ltr text-indigo-300 bg-slate-800/80 px-1.5 py-0.5 rounded">data:text/javascript</code> والذي غالباً ما تمنعه سياسات CSP وإضافات الحماية.
+          </p>
+        </div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">الزمن المستغرق:</span>
+            <span id="time-data" class="font-mono-ltr text-slate-300">—</span>
+          </div>
+          <div id="msg-data" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-2.5 min-h-[2.75rem]">
+            لم يتم التشغيل بعد.
+          </div>
+        </div>
+      </article>
+
+      <!-- بطاقة 4: اختبار Fallback التلقائي -->
+      <article id="card-fallback" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 flex flex-col justify-between gap-4 transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="font-bold text-white text-base">4. آلية الـ Fallback</h3>
+            <span id="badge-fallback" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 shrink-0">بانتظار الفحص</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            يتحقق من انتقال الكود تلقائياً للخيط الرئيسي عند حدوث خطأ أو عند تفعيل خيار "محاكاة الحظر القسري".
+          </p>
+        </div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">الزمن المستغرق:</span>
+            <span id="time-fallback" class="font-mono-ltr text-slate-300">—</span>
+          </div>
+          <div id="msg-fallback" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-2.5 min-h-[2.75rem]">
+            لم يتم التشغيل بعد.
+          </div>
+        </div>
+      </article>
+
+      <!-- بطاقة 5: محاكاة رابط باسم حساس (tracker-worker.js) -->
+      <article id="card-tracker" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 flex flex-col justify-between gap-4 md:col-span-2 lg:col-span-2 transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="font-bold text-white text-base">5. فحص اسم ملف حساس (محاكاة فلتر مانع الإعلانات)</h3>
+            <span id="badge-tracker" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 shrink-0">بانتظار الفحص</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            يقوم هذا الفحص بطلب رابط وهمي باسم <code class="font-mono-ltr text-amber-300 bg-slate-800/80 px-1.5 py-0.5 rounded">/tracker-worker.js?ads=1&amp;analytics=true</code> عبر <code class="font-mono-ltr text-indigo-300">fetch</code> لملاحظة ما إذا كان مانع الإعلانات يعترض المسار فوراً (خطأ شبكة/عميل) بسبب الكلمات الشائعة للتتبع.
+            <span class="text-slate-500 block mt-1">ملاحظة: إذا لم يُحظر الطلب فسيعود عادةً بـ 404 من الخادم وهذا يعني أن الفلتر لم يعترض الاسم.</span>
+          </p>
+        </div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">الزمن المستغرق:</span>
+            <span id="time-tracker" class="font-mono-ltr text-slate-300">—</span>
+          </div>
+          <div id="msg-tracker" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-2.5 min-h-[2.75rem]">
+            لم يتم التشغيل بعد.
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- سجل الأحداث المباشر + شرح النتائج -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <!-- سجل الأحداث (Console داخل الصفحة) -->
+      <section class="lg:col-span-3 rounded-2xl border border-slate-800 bg-slate-900/85 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/50">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            <h3 class="text-sm font-bold text-slate-200 mr-2">سجل الأحداث المباشر (Console Log)</h3>
+          </div>
+          <button id="clearLogBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 transition-colors">
+            مسح السجل
+          </button>
+        </div>
+        <div id="logContainer" class="p-4 space-y-2 h-72 overflow-y-auto custom-scroll font-sans text-xs bg-slate-950/70">
+          <div class="text-slate-500 italic">اضغط "بدء الاختبار الآن" لمتابعة تفاصيل كل خطوة هنا...</div>
+        </div>
+      </section>
+
+      <!-- قسم تفسير النتائج والنصائح -->
+      <section class="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 space-y-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          ماذا تعني النتائج؟
+        </h3>
+
+        <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <strong class="text-emerald-300 block mb-0.5">إذا ظهر "يعمل بنجاح":</strong>
+            المتصفح وإضافات الحماية لديك يسمحون بتشغيل الـ Web Workers في الخلفية بشكل طبيعي، مما يحافظ على سلاسة الواجهة أثناء العمليات الثقيلة.
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <strong class="text-amber-300 block mb-0.5">إذا ظهر "محظور" أو "تحويل للـ Fallback":</strong>
+            قد يكون مانع الإعلانات، أو إضافة خصوصية (مثل uBlock Origin / Brave Shields)، أو سياسة أمان (CSP) قد منعت إنشاء الـ Worker. هنا يعمل الـ Fallback تلقائياً لمنع توقف موقعك.
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70 space-y-1.5">
+            <strong class="text-white block">أفضل الممارسات لمطوّري الويب:</strong>
+            <ul class="list-disc list-inside space-y-1 text-slate-300">
+              <li>استضف ملف الـ Worker على نفس النطاق (<span class="font-mono-ltr text-indigo-300">Same-Origin</span>).</li>
+              <li>اختر أسماء محايدة للملف مثل <span class="font-mono-ltr text-indigo-300">calc-worker.js</span> وتجنب كلمات مثل <span class="font-mono-ltr text-rose-300">ads</span> أو <span class="font-mono-ltr text-rose-300">tracker</span>.</li>
+              <li>استخدم دائماً <span class="font-mono-ltr text-indigo-300">try/catch</span> مع <span class="font-mono-ltr text-indigo-300">worker.onerror</span> ووفر بديلاً في الخيط الرئيسي.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. إعدادات الحالة والعناصر
+    // =========================================================
+    const TASK_SIZES = {
+      light: { iterations: 5_000_000, label: 'خفيف (5 مليون عملية)' },
+      medium: { iterations: 35_000_000, label: 'متوسط (35 مليون عملية)' },
+      heavy: { iterations: 120_000_000, label: 'ثقيل (120 مليون عملية)' },
+    };
+
+    let selectedSize = 'medium';
+    let isRunning = false;
+
+    const elements = {
+      browserBadge: document.getElementById('browserBadge'),
+      mainStatusCard: document.getElementById('mainStatusCard'),
+      mainStatusIcon: document.getElementById('mainStatusIcon'),
+      mainStatusTitle: document.getElementById('mainStatusTitle'),
+      mainStatusDesc: document.getElementById('mainStatusDesc'),
+      runTestsBtn: document.getElementById('runTestsBtn'),
+      runBtnText: document.getElementById('runBtnText'),
+      simulateBlockToggle: document.getElementById('simulateBlockToggle'),
+      logContainer: document.getElementById('logContainer'),
+      clearLogBtn: document.getElementById('clearLogBtn'),
+      uiStatusText: document.getElementById('uiStatusText'),
+    };
+
+    // كشف مختصر للمتصفح لعرضه في الترويسة
+    function detectBrowserLabel() {
+      const ua = navigator.userAgent;
+      if (ua.includes('Firefox')) return 'Firefox';
+      if (ua.includes('Edg/')) return 'Edge';
+      if (ua.includes('Brave')) return 'Brave';
+      if (ua.includes('Chrome')) return 'Chrome / Chromium';
+      if (ua.includes('Safari')) return 'Safari';
+      return 'Browser';
+    }
+    elements.browserBadge.textContent = `${detectBrowserLabel()} • ${navigator.onLine ? 'Online' : 'Offline'}`;
+
+    // مراقب بسيط لتجمد الواجهة (لتوضيح أثر الـ Worker مقابل الخيط الرئيسي)
+    let lastFrameTime = performance.now();
+    function monitorUI(now) {
+      const delta = now - lastFrameTime;
+      lastFrameTime = now;
+      if (delta > 120) {
+        elements.uiStatusText.textContent = `تباطؤ لحظي (${Math.round(delta)}ms)`;
+        elements.uiStatusText.className = 'text-sm font-bold text-amber-400';
+      } else {
+        elements.uiStatusText.textContent = 'الواجهة متجاوبة (سلسة)';
+        elements.uiStatusText.className = 'text-sm font-bold text-emerald-400';
+      }
+      requestAnimationFrame(monitorUI);
+    }
+    requestAnimationFrame(monitorUI);
+
+    // أزرار اختيار حجم العملية
+    document.querySelectorAll('.size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedSize = btn.dataset.size;
+        document.querySelectorAll('.size-btn').forEach((b) => {
+          b.className = 'size-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white';
+        });
+        btn.className = 'size-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow';
+        addLog('info', `تم ضبط حجم العملية الحسابية إلى: ${TASK_SIZES[selectedSize].label}`);
+      });
+    });
+
+    // زر مسح السجل
+    elements.clearLogBtn.addEventListener('click', () => {
+      elements.logContainer.innerHTML = '<div class="text-slate-500 italic">تم مسح السجل.</div>';
+    });
+
+    // =========================================================
+    // 2. دوال مساعدة للواجهة والسجل
+    // =========================================================
+    function addLog(type, message) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const styles = {
+        info: 'text-sky-300 border-sky-500/30 bg-sky-500/5',
+        success: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/5',
+        warn: 'text-amber-300 border-amber-500/30 bg-amber-500/5',
+        error: 'text-rose-300 border-rose-500/30 bg-rose-500/5',
+      };
+      const labels = {
+        info: 'معلومات',
+        success: 'نجاح',
+        warn: 'تحذير',
+        error: 'خطأ/حظر',
+      };
+
+      // إزالة رسالة البداية إذا كانت موجودة
+      const firstChild = elements.logContainer.firstElementChild;
+      if (firstChild && firstChild.classList.contains('italic')) {
+        elements.logContainer.innerHTML = '';
+      }
+
+      const row = document.createElement('div');
+      row.className = `flex items-start gap-2.5 p-2 rounded-lg border ${styles[type] || styles.info}`;
+      row.innerHTML = `
+        <span class="font-mono-ltr text-[11px] text-slate-400 shrink-0 mt-0.5">${timeStr}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900/80 shrink-0">${labels[type] || 'سجل'}</span>
+        <span class="leading-relaxed break-words">${escapeHtml(message)}</span>
+      `;
+      elements.logContainer.appendChild(row);
+      elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function setCardState(id, status, badgeText, timeMs, message) {
+      const card = document.getElementById(`card-${id}`);
+      const badge = document.getElementById(`badge-${id}`);
+      const timeEl = document.getElementById(`time-${id}`);
+      const msgEl = document.getElementById(`msg-${id}`);
+
+      const cardBorders = {
+        idle: 'border-slate-800',
+        running: 'border-indigo-500/60',
+        pass: 'border-emerald-500/40',
+        warn: 'border-amber-500/40',
+        fail: 'border-rose-500/40',
+      };
+
+      const badgeStyles = {
+        idle: 'bg-slate-800 text-slate-400',
+        running: 'bg-indigo-500/20 text-indigo-300 animate-pulse',
+        pass: 'bg-emerald-500/20 text-emerald-300',
+        warn: 'bg-amber-500/20 text-amber-300',
+        fail: 'bg-rose-500/20 text-rose-300',
+      };
+
+      const baseCard = id === 'tracker'
+        ? 'rounded-2xl border bg-slate-900/75 p-5 flex flex-col justify-between gap-4 md:col-span-2 lg:col-span-2 transition-all'
+        : 'rounded-2xl border bg-slate-900/75 p-5 flex flex-col justify-between gap-4 transition-all';
+
+      card.className = `${baseCard} ${cardBorders[status] || cardBorders.idle}`;
+      badge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badgeStyles[status] || badgeStyles.idle}`;
+      badge.textContent = badgeText;
+      timeEl.textContent = typeof timeMs === 'number' ? `${timeMs.toFixed(1)} ms` : '—';
+      msgEl.textContent = message;
+    }
+
+    function setMainStatus(state, title, desc) {
+      const config = {
+        running: {
+          card: 'rounded-3xl border border-indigo-500/50 bg-slate-900/85 backdrop-blur-xl p-6 sm:p-8 shadow-2xl transition-all duration-300',
+          iconWrap: 'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300',
+          svg: '<svg class="w-8 h-8 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>',
+        },
+        pass: {
+          card: 'rounded-3xl border border-emerald-500/45 bg-slate-900/85 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/30 transition-all duration-300',
+          iconWrap: 'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300',
+          svg: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
+        },
+        warn: {
+          card: 'rounded-3xl border border-amber-500/45 bg-slate-900/85 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-amber-950/30 transition-all duration-300',
+          iconWrap: 'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300',
+          svg: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>',
+        },
+      };
+
+      const chosen = config[state] || config.running;
+      elements.mainStatusCard.className = chosen.card;
+      elements.mainStatusIcon.className = chosen.iconWrap;
+      elements.mainStatusIcon.innerHTML = chosen.svg;
+      elements.mainStatusTitle.textContent = title;
+      elements.mainStatusDesc.textContent = desc;
+    }
+
+    // =========================================================
+    // 3. الدالة الحسابية المشتركة (تُستخدم داخل الـ Worker وفي الـ Fallback)
+    // =========================================================
+    function heavyCalculationMainThread(limit) {
+      let sum = 0;
+      for (let i = 0; i < limit; i++) {
+        sum += i;
+      }
+      return sum;
+    }
+
+    const WORKER_SCRIPT_CODE = `
+      self.onmessage = function(e) {
+        var limit = e.data;
+        var sum = 0;
+        for (var i = 0; i < limit; i++) {
+          sum += i;
+        }
+        self.postMessage({ sum: sum, source: 'worker' });
+      };
+    `;
+
+    // =========================================================
+    // 4. دوال الاختبارات الفردية
+    // =========================================================
+
+    // الاختبار 1: دعم Worker في المتصفح
+    function testWorkerSupport() {
+      const start = performance.now();
+      const supported = typeof Worker !== 'undefined' && typeof Blob !== 'undefined';
+      const elapsed = performance.now() - start;
+
+      if (supported) {
+        addLog('success', 'تم التحقق: المتصفح يدعم window.Worker و Blob.');
+        setCardState('support', 'pass', 'مدعوم', elapsed, 'واجهة Web Worker متوفرة وجاهزة للاستخدام في هذا المتصفح.');
+        return true;
+      } else {
+        addLog('error', 'المتصفح لا يدعم Web Workers أو Blob API.');
+        setCardState('support', 'fail', 'غير مدعوم', elapsed, 'المتصفح لا يوفر window.Worker؛ سيتم الاعتماد على الخيط الرئيسي.');
+        return false;
+      }
+    }
+
+    // الاختبار 2: Inline Blob Worker مع try/catch و onerror و Fallback
+    function testBlobWorker(iterations, forceBlock) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        setCardState('blob', 'running', 'جارٍ الاختبار...', null, 'يتم إنشاء Blob Worker وإرسال العملية الحسابية...');
+        addLog('info', `بدء اختبار Inline Blob Worker (${iterations.toLocaleString()} دورة)...`);
+
+        if (forceBlock) {
+          addLog('warn', 'محاكاة الحظر القسري مفعّلة! سيتم تخطي Blob Worker وتحويل المهمة للـ Fallback.');
+          const sum = heavyCalculationMainThread(iterations);
+          const elapsed = performance.now() - start;
+          setCardState('blob', 'warn', 'محاكاة حظر', elapsed, `تم تفعيل الـ Fallback قسرياً وحساب النتيجة في الخيط الرئيسي (المجموع: ${sum.toLocaleString()}).`);
+          return resolve({ ok: false, fallbackUsed: true, simulated: true });
+        }
+
+        let settled = false;
+        let worker = null;
+        let blobUrl = null;
+
+        const cleanup = () => {
+          if (worker) {
+            try { worker.terminate(); } catch (_) {}
+          }
+          if (blobUrl) {
+            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+          }
+        };
+
+        const runFallback = (reason) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          addLog('warn', `Blob Worker تعذّر (${reason}) -> تم التحويل تلقائياً إلى الخيط الرئيسي (Fallback).`);
+          const sum = heavyCalculationMainThread(iterations);
+          const elapsed = performance.now() - start;
+          setCardState('blob', 'warn', 'تم الحظر + Fallback', elapsed, `${reason}. تم الحساب عبر الخيط الرئيسي بنجاح (المجموع: ${sum.toLocaleString()}).`);
+          resolve({ ok: false, fallbackUsed: true });
+        };
+
+        if (typeof Worker === 'undefined') {
+          return runFallback('المتصفح لا يدعم Worker');
+        }
+
+        try {
+          const blob = new Blob([WORKER_SCRIPT_CODE], { type: 'application/javascript' });
+          blobUrl = URL.createObjectURL(blob);
+          worker = new Worker(blobUrl);
+          addLog('info', 'تم إنشاء Blob URL وفتح Worker بنجاح، جارٍ إرسال البيانات...');
+        } catch (err) {
+          return runFallback(`خطأ try/catch: ${err.message}`);
+        }
+
+        // مؤقت أمان في حال تعليق الـ Worker
+        const timeoutId = setTimeout(() => {
+          runFallback('انتهت المهلة دون استجابة من الـ Worker');
+        }, 4000);
+
+        worker.onmessage = (e) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeoutId);
+          cleanup();
+          const elapsed = performance.now() - start;
+          addLog('success', `استُلمت النتيجة من Blob Worker في ${elapsed.toFixed(1)} ms دون تجميد الواجهة.`);
+          setCardState('blob', 'pass', 'يعمل بنجاح', elapsed, `تم الحساب في الخلفية عبر Blob Worker بنجاح (المجموع: ${e.data.sum.toLocaleString()}).`);
+          resolve({ ok: true, fallbackUsed: false });
+        };
+
+        worker.onerror = (err) => {
+          clearTimeout(timeoutId);
+          if (err && err.preventDefault) err.preventDefault();
+          runFallback('التقاط worker.onerror (احتمال حظر Blob من المتصفح أو مانع الإعلانات)');
+        };
+
+        try {
+          worker.postMessage(iterations);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          runFallback(`فشل postMessage: ${err.message}`);
+        }
+      });
+    }
+
+    // الاختبار 3: Data URL Worker
+    function testDataUrlWorker() {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        setCardState('data', 'running', 'جارٍ الاختبار...', null, 'محاولة إنشاء Worker عبر data:text/javascript...');
+        addLog('info', 'بدء اختبار Data URL Worker...');
+
+        let settled = false;
+        let worker = null;
+
+        const finish = (ok, badge, status, msg) => {
+          if (settled) return;
+          settled = true;
+          if (worker) {
+            try { worker.terminate(); } catch (_) {}
+          }
+          const elapsed = performance.now() - start;
+          setCardState('data', status, badge, elapsed, msg);
+          resolve({ ok });
+        };
+
+        if (typeof Worker === 'undefined') {
+          addLog('error', 'Data URL Worker: المتصفح لا يدعم Worker.');
+          return finish(false, 'غير مدعوم', 'fail', 'واجهة Worker غير مدعومة في هذا المتصفح.');
+        }
+
+        try {
+          const dataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(WORKER_SCRIPT_CODE);
+          worker = new Worker(dataUrl);
+        } catch (err) {
+          addLog('warn', `Data URL Worker محظور عبر try/catch: ${err.message}`);
+          return finish(false, 'محظور (CSP/حماية)', 'warn', `رُفض إنشاء Data URL Worker: ${err.message}`);
+        }
+
+        const timeoutId = setTimeout(() => {
+          addLog('warn', 'Data URL Worker: انتهت المهلة دون استجابة.');
+          finish(false, 'لا يستجيب', 'warn', 'لم يرد Data URL Worker خلال المهلة المحددة.');
+        }, 2500);
+
+        worker.onmessage = (e) => {
+          clearTimeout(timeoutId);
+          addLog('success', `Data URL Worker يعمل بنجاح (النتيجة التجريبية: ${e.data.sum}).`);
+          finish(true, 'يعمل بنجاح', 'pass', `تم السماح بإنشاء وتشغيل Data URL Worker (النتيجة: ${e.data.sum}).`);
+        };
+
+        worker.onerror = (err) => {
+          clearTimeout(timeoutId);
+          if (err && err.preventDefault) err.preventDefault();
+          addLog('warn', 'Data URL Worker: تم التقاط خطأ worker.onerror (قد يكون محظوراً من سياسة الأمان).');
+          finish(false, 'محظور/خطأ', 'warn', 'فشل تشغيل Data URL Worker؛ بعض المتصفحات وإضافات الحماية تمنعه افتراضياً.');
+        };
+
+        try {
+          worker.postMessage(10000);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          finish(false, 'فشل الإرسال', 'warn', `تعذّر إرسال البيانات: ${err.message}`);
+        }
+      });
+    }
+
+    // الاختبار 4: عرض عمل آلية الـ Fallback بشكل صريح
+    function testFallbackMechanism(forceBlock, blobResult) {
+      const start = performance.now();
+      const miniLimit = 500_000;
+      const sum = heavyCalculationMainThread(miniLimit);
+      const elapsed = performance.now() - start;
+
+      if (forceBlock || blobResult.fallbackUsed) {
+        addLog('success', `آلية الـ Fallback تم تفعيلها فعلياً وأكملت الحساب في ${elapsed.toFixed(1)} ms دون توقف الصفحة.`);
+        setCardState('fallback', 'warn', 'مُفعّل ويعمل', elapsed, `انتقل التنفيذ تلقائياً للخيط الرئيسي وأنجز الحساب بنجاح (${sum.toLocaleString()}).`);
+      } else {
+        addLog('info', 'آلية الـ Fallback جاهزة كخط دفاع ثانٍ (لم يحتج الاختبار لتفعيلها لأن الـ Worker عمل بنجاح).');
+        setCardState('fallback', 'pass', 'جاهز للاحتياط', elapsed, `تم اختبار دالة الخيط الرئيسي بنجاح وهي جاهزة للعمل فوراً إذا حُظر الـ Worker.`);
+      }
+    }
+
+    // الاختبار 5: فحص محاكاة رابط باسم حساس عبر fetch
+    async function testTrackerNameFilter() {
+      const start = performance.now();
+      setCardState('tracker', 'running', 'جارٍ الفحص...', null, 'يتم إرسال طلب fetch لمسار وهمي باسم حساس للتتبع...');
+      const fakeUrl = `./tracker-worker.js?ads=1&analytics=true&t=${Date.now()}`;
+      addLog('info', `فحص فلتر مانع الإعلانات عبر طلب: ${fakeUrl}`);
+
+      try {
+        const res = await fetch(fakeUrl, { method: 'GET', cache: 'no-store' });
+        const elapsed = performance.now() - start;
+        addLog('info', `لم يعترض مانع الإعلانات المسار الحساس؛ استجاب الخادم بالحالة HTTP ${res.status}.`);
+        setCardState(
+          'tracker',
+          'pass',
+          'لم يُحظر الاسم',
+          elapsed,
+          `وصل الطلب إلى الخادم (حالة HTTP ${res.status} طبيعية لأن الملف وهمي). لم يقم مانع الإعلانات بإيقاف الرابط استناداً إلى اسمه.`
+        );
+        return { blocked: false };
+      } catch (err) {
+        const elapsed = performance.now() - start;
+        addLog('warn', `تم اعتراض/حظر الطلب الوهمي قبل وصوله للخادم (${err.message}) — سلوك شائع لمانعات الإعلانات!`);
+        setCardState(
+          'tracker',
+          'warn',
+          'احتمال حظر بالفلتر',
+          elapsed,
+          `فشل طلب المسار الحساس على مستوى الشبكة/العميل (${err.message}). هذا يشير غالباً إلى أن مانع الإعلانات اعترضه بسبب كلمات مثل tracker أو ads.`
+        );
+        return { blocked: true };
+      }
+    }
+
+    // =========================================================
+    // 5. تشغيل جميع الاختبارات بالتسلسل
+    // =========================================================
+    async function runAllTests() {
+      if (isRunning) return;
+      isRunning = true;
+
+      elements.runTestsBtn.disabled = true;
+      elements.runBtnText.textContent = 'جارٍ تنفيذ الاختبارات...';
+      setMainStatus('running', 'جارٍ فحص Web Workers ومانعات الإعلانات...', 'يرجى الانتظار بضع لحظات أثناء تنفيذ الاختبارات العملية ومراقبة سجل الأحداث.');
+
+      const iterations = TASK_SIZES[selectedSize].iterations;
+      const forceBlock = elements.simulateBlockToggle.checked;
+
+      addLog('info', '════════ بدء جولة اختبار جديدة ════════');
+
+      const isSupported = testWorkerSupport();
+      const blobResult = await testBlobWorker(iterations, forceBlock);
+      const dataResult = await testDataUrlWorker();
+      testFallbackMechanism(forceBlock, blobResult);
+      const trackerResult = await testTrackerNameFilter();
+
+      // تلخيص النتيجة النهائية في البطاقة الرئيسية
+      if (!isSupported) {
+        setMainStatus(
+          'warn',
+          'المتصفح لا يدعم Web Workers (يعمل بالـ Fallback)',
+          'تم التحويل تلقائياً إلى الخيط الرئيسي حتى يستمر التطبيق بالعمل بسلاسة.'
+        );
+      } else if (blobResult.fallbackUsed) {
+        setMainStatus(
+          'warn',
+          blobResult.simulated
+            ? 'تمت محاكاة الحظر وتفعيل الـ Fallback بنجاح'
+            : 'تم حظر الـ Worker والتحويل للخيط الرئيسي',
+          blobResult.simulated
+            ? 'أنت فعّلت خيار "محاكاة الحظر القسري"، وقد انتقلت العملية تلقائياً للخيط الرئيسي كما سيحدث لو حظرها مانع الإعلانات.'
+            : 'رصد المختبر تعذّر تشغيل Inline Blob Worker في متصفحك، فتم التحويل تلقائياً إلى الخيط الرئيسي (Fallback).'
+        );
+      } else if (trackerResult.blocked || !dataResult.ok) {
+        setMainStatus(
+          'pass',
+          'الـ Web Worker يعمل بنجاح (مع وجود قيود جانبية)',
+          'يعمل Blob Worker بشكل ممتاز في الخلفية! لكن تم رصد حظر محتمل للروابط ذات الأسماء الحساسة للتتبع أو لـ Data URL Worker، لذا احرص على استخدام أسماء ملفات محايدة.'
+        );
+      } else {
+        setMainStatus(
+          'pass',
+          'ممتاز! جميع اختبارات الـ Web Worker تعمل بنجاح',
+          'لم يقم المتصفح أو مانع الإعلانات بحظر الـ Web Workers، وتم تنفيذ العملية الحسابية في الخلفية دون تجميد الواجهة.'
+        );
+      }
+
+      addLog('info', '════════ اكتملت جميع الاختبارات ════════');
+      elements.runBtnText.textContent = 'إعادة الاختبار';
+      elements.runTestsBtn.disabled = false;
+      isRunning = false;
+    }
+
+    elements.runTestsBtn.addEventListener('click', runAllTests);
+  </script>
+</body>
+</html>
