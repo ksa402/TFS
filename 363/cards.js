@@ -1,0 +1,193 @@
+// Flashcards: [chapter, English term, Arabic term, Arabic definition, English definition]
+const DECK=[
+[1,'Confidentiality','السرية','المعلومة ما توصل لغير المصرح لهم.','Information is not disclosed to unauthorized people.'],
+[1,'Integrity','السلامة','التغيير يصير بس بطريقة محددة ومصرحة.','Changes happen only in a specified, authorized way.'],
+[1,'Availability','التوافر','النظام يشتغل بوقته ويخدم المصرح لهم.','Systems work promptly and serve authorized users.'],
+[1,'Authenticity','الأصالة','الشيء حقيقي ونقدر نتحقق من مصدره.','Being genuine and verifiable.'],
+[1,'Accountability','المساءلة','كل فعل ينرجع لشخص واحد محدد.','Actions trace uniquely to one entity.'],
+[1,'Vulnerability','ثغرة / ضعف','عيب في التصميم أو التنفيذ أو التشغيل.','A weakness in design, implementation or operation.'],
+[1,'Threat','تهديد','خطر محتمل ممكن يستغل ثغرة.','A potential danger that might exploit a vulnerability.'],
+[1,'Countermeasure','إجراء مضاد','أي وسيلة تقلل التهديد أو الثغرة أو الهجوم.','Any means that reduces a threat, vulnerability or attack.'],
+[1,'Risk','الخطر','احتمال إن تهديد يستغل ثغرة بنتيجة ضارة.','The probability a threat exploits a vulnerability with harm.'],
+[1,'Passive attack','هجوم سلبي','يتعلم بدون تغيير. صعب كشفه، فنمنعه.','Learns without changing; hard to detect, so prevent.'],
+[1,'Active attack','هجوم نشط','replay و masquerade و modification و DoS. صعب منعه، فنكشفه.','Replay, masquerade, modification, denial of service; hard to prevent, so detect.'],
+[1,'Usurpation','اغتصاب السيطرة','تحكم غير مصرح: misappropriation أو misuse.','Unauthorized control: misappropriation or misuse.'],
+[1,'Fail-safe defaults','المنع افتراضيا','الأصل المنع، والسماح بقاعدة صريحة.','Default is deny; allow only by explicit rule.'],
+[1,'Complete mediation','فحص كل وصول','كل وصول ينفحص كل مرة.','Every access is checked every time.'],
+[1,'Attack surface','سطح الهجوم','كل الثغرات اللي ينوصل لها: شبكة، برامج، بشر.','All reachable vulnerabilities: network, software, human.'],
+[1,'Assurance','الضمان','درجة الثقة إن الإجراءات تشتغل. ما فيه إثبات مطلق.','The degree of confidence that measures work; never absolute.'],
+[2,'ISMS','نظام إدارة أمن المعلومات','منظومة مستمرة لإدارة أمن المعلومات حسب ISO 27001.','An ongoing management system for information security, per ISO 27001.'],
+[2,'PDCA','خطط، نفذ، افحص، حسّن','Plan ثم Do ثم Check ثم Act، وتتكرر.','Plan, Do, Check, Act, repeated forever.'],
+[2,'Baseline approach','نهج الأساس','ضوابط قياسية للكل بدون تحليل خاص.','Standard controls for all with no specific analysis.'],
+[2,'Combined approach','النهج المدمج','أساس للكل، ثم تحليل مفصل للأنظمة المهمة. الموصى به.','Baseline first, then detailed analysis of critical systems; recommended.'],
+[2,'Risk appetite','شهية المخاطر','كم خطر متبقي نقبل.','How much residual risk we accept.'],
+[2,'Risk profile','ملف المخاطر','كم نحن معرضين بحسب مجالنا.','How exposed we are given our industry.'],
+[2,'Likelihood','الاحتمال','5 درجات: Rare إلى Almost Certain.','Five points: Rare to Almost Certain.'],
+[2,'Consequence','العاقبة','6 درجات: Insignificant إلى Doomsday.','Six points: Insignificant to Doomsday.'],
+[2,'Risk register','سجل المخاطر','كل خطر بدرجته وأولويته، من الأعلى للأقل.','Every risk with rating and priority, highest first.'],
+[2,'Risk avoidance','تجنب الخطر','ما نسوي النشاط أصلا.','Do not proceed with the activity.'],
+[2,'Risk transfer','نقل الخطر','نشاركه مع طرف ثالث مثل التأمين.','Share it with a third party, e.g. insurance.'],
+[2,'Risk acceptance','قبول الخطر','الإدارة تتحمله رسميا.','Management formally accepts it.'],
+[2,'IT security officer','مسؤول أمن المعلومات','شخص واحد عليه المسؤولية العامة.','One person with overall responsibility.'],
+[3,'Authentication','التحقق من الهوية','مين أنت؟','Who are you?'],
+[3,'Authorization','التفويض','وش مسموح لك؟','What may you do?'],
+[3,'Audit','التدقيق','وش سويت؟ مراجعة مستقلة للسجلات.','What did you do? Independent review of records.'],
+[3,'Subject','الفاعل','مستخدم أو عملية تطلب الوصول.','A user or process requesting access.'],
+[3,'Object','المورد','ملف أو جهاز محمي.','A protected resource such as a file.'],
+[3,'Discretionary access control','التحكم الاختياري (DAC)','المالك يقرر ويقدر يمرر الحق.','The owner decides and may pass rights on.'],
+[3,'Mandatory access control','التحكم الإلزامي','النظام يقارن label بـ clearance.','The system compares labels with clearances.'],
+[3,'Role-based access control','التحكم بالأدوار (RBAC)','الصلاحية للدور، والمستخدم ياخذ الدور.','Permissions go to roles; users get roles.'],
+[3,'Attribute-based access control','التحكم بالسمات (ABAC)','قواعد على سمات الفاعل والمورد والبيئة.','Rules over subject, object and environment attributes.'],
+[3,'Access control list','قائمة الوصول (ACL)','عمود المصفوفة: مين يوصل لهذا الملف.','A matrix column: who can reach this object.'],
+[3,'Capability ticket','تذكرة القدرة','صف المصفوفة: وش يوصل له هذا المستخدم.','A matrix row: what this subject can reach.'],
+[3,'Inode','عقدة الفهرسة','هيكل فيه صفات الملف وصلاحياته.','The structure holding a file\'s attributes and permissions.'],
+[3,'SetUID','تشغيل بهوية المالك','البرنامج يشتغل بهوية مالك الملف.','The program runs as the file\'s owner.'],
+[3,'Sticky bit','بت الثبات','بس المالك يحذف ملفه في مجلد مشترك.','Only a file\'s owner can delete it in a shared directory.'],
+[3,'Cardinality','حد العدد','حد أقصى لعدد المستخدمين أو الأدوار.','A maximum number of users or roles.'],
+[3,'Separation of duties','فصل المهام','ما يملك شخص واحد خطوتين متعارضتين.','No one person holds two conflicting steps.'],
+[4,'Usability','سهولة الاستخدام','فعالية وكفاءة وراحة في الوصول للهدف.','How effectively, efficiently and comfortably goals are reached.'],
+[4,'The 5 Es','الأبعاد الخمسة','Effective, Efficient, Engaging, Error tolerant, Easy to learn.','Effective, Efficient, Engaging, Error tolerant, Easy to learn.'],
+[4,'Desire path','الطريق المختصر','اللي يمشيه الناس فعلا بدل الطريق الرسمي.','The route people actually take instead of the official one.'],
+[4,'Psychological acceptability','القبول النفسي','الضابط لازم يكون سهل الاستخدام الصحيح.','Controls must be easy to use correctly.'],
+[4,'PEM','بريد محسن الخصوصية','1985، CA واحد، ما انتشر.','1985, a single CA, never caught on.'],
+[4,'PGP','خصوصية جيدة جدا','Zimmermann 1991، web of trust، ما يتوسع.','Zimmermann 1991, web of trust, does not scale.'],
+[4,'S/MIME','بريد آمن','أي CA معترف به، ومدمج في برامج البريد.','Any recognised CA, built into mail clients.'],
+[4,'Certificate Authority','جهة إصدار الشهادات','طرف موثوق يربط المفتاح العام بهوية.','A trusted party binding a public key to an identity.'],
+[4,'Web of trust','شبكة الثقة','المستخدمين يشهدون لبعض بدون جهة مركزية.','Users vouch for each other with no central authority.'],
+[4,'Passphrase','عبارة مرور','كلمات متتابعة، أطول وأسهل حفظا.','A sequence of words: longer and more memorable.'],
+[4,'PassPoints','كلمة مرور بالنقاط','ضغط مناطق بالترتيب على صورة.','Clicking regions of a picture in order.'],
+[4,'Cognitive password','كلمة مرور معرفية','أسئلة أسهل عليك من غيرك.','Questions easier for you than others.'],
+[4,'Key space','فضاء المفاتيح','كل القيم اللي لازم يجربها المهاجم.','Every value an attacker must search.'],
+[5,'Physical security','الأمن المادي','حماية الأنظمة والناس اللي يستخدمونها.','Protecting the systems and the people who use them.'],
+[5,'Premises security','أمن المنشأة','حماية الناس والممتلكات في الموقع كامل.','Protecting people and property across a site.'],
+[5,'Undervoltage','جهد منخفض','يوقف الخدمة بدون تلف غالبا.','Interrupts service, usually without damage.'],
+[5,'Overvoltage','جهد زايد','يتلف المعالجات والذاكرة.','Destroys processors and memory.'],
+[5,'EMI','تداخل كهرومغناطيسي','ضجيج يسبب أخطاء منطقية.','Noise that causes logical errors.'],
+[5,'UPS','مزود طاقة احتياطي','بطارية لدقائق وإيقاف آمن.','A battery for minutes and safe shutdown.'],
+[5,'Hot site','موقع ساخن','نسخة جاهزة من البيانات والتشغيل.','A ready copy of data and operations.'],
+[5,'Theft of services','سرقة الخدمات','استخدام موارد المؤسسة لمصلحة خاصة.','Using organizational resources privately.'],
+[5,'Fiduciary obligation','التزام الأمانة','المؤسسة مؤتمنة على المباني والأجهزة والبيانات.','The organization holds assets in trust.'],
+[5,'PIV','التحقق الشخصي من الهوية','بطاقة حسب FIPS 201 للباب وللدخول.','A FIPS 201 card for doors and logins.'],
+[5,'CHUID','معرف حامل البطاقة','البطاقة ترسل رقمها فقط. ضعيف.','The card just sends its identifier; weak.'],
+[5,'Exclusion area','منطقة الاستبعاد','أعلى خطر: ثلاث عوامل.','Highest risk: three factors.'],
+[6,'Identification','التعريف','الادعاء: اسم المستخدم.','The claim: a username.'],
+[6,'Verification','التحقق','الإثبات: كلمة المرور.','The proof: a password.'],
+[6,'MFA','تحقق متعدد العوامل','عاملين **مختلفين** أو أكثر.','Two or more **different** factors.'],
+[6,'Salt','الملح','قيمة عشوائية علنية تخلي كل hash مختلف.','A random public value making each hash unique.'],
+[6,'Rainbow table','جدول قوس قزح','hashes محسوبة مسبقا. الـ salt يبطلها.','Precomputed hashes; a salt defeats them.'],
+[6,'bcrypt','دالة بطيئة','تكلفتها تزيد حسب الحاجة.','A slow hash with tunable cost.'],
+[6,'Proactive password checking','فحص استباقي','نرفض الضعيفة وقت الإنشاء.','Reject weak passwords at creation.'],
+[6,'Smart card','بطاقة ذكية','كمبيوتر كامل على شريحة.','A full computer on a chip.'],
+[6,'PACE','بروتوكول البطاقة','ما تنقرأ الشريحة بدون إذن صاحبها.','The chip cannot be read without the holder\'s consent.'],
+[6,'FAR','معدل القبول الخاطئ','نقبل منتحل.','An impostor is accepted.'],
+[6,'FRR','معدل الرفض الخاطئ','نرفض صاحب الحق.','A genuine user is rejected.'],
+[6,'EER','نقطة التساوي','FAR = FRR. الأقل أفضل.','Where FAR = FRR; lower is better.'],
+[6,'Replay attack','هجوم الإعادة','يعيد إرسال تبادل قديم.','Reusing a captured exchange.'],
+[6,'Challenge-response','تحدي واستجابة','تحدي جديد كل مرة يهزم replay.','A fresh challenge each time defeats replay.'],
+[7,'Hardening','التحصين','تقليل نقاط الضعف طبقة طبقة.','Removing weaknesses layer by layer.'],
+[7,'Application whitelisting','القائمة البيضاء','بس البرامج المعتمدة تشتغل.','Only approved programs run.'],
+[7,'Backup','النسخ الاحتياطي','للاسترجاع، لفترة قصيرة.','For recovery, short term.'],
+[7,'Archive','الأرشفة','احتفاظ طويل، غالبا قانوني.','Long-term retention, often legal.'],
+[7,'chroot jail','سجن الملفات','العملية تشوف جزء من الملفات فقط.','A process sees only a subset of files.'],
+[7,'SID','المعرف الأمني','رقم لكل مستخدم ومجموعة في Windows.','An ID for each Windows user and group.'],
+[7,'UAC','التحكم بحساب المستخدم','المدير يشتغل عادي ويترفع عند الحاجة.','Admins run normally and elevate when needed.'],
+[7,'Registry','سجل Windows','قاعدة إعدادات مركزية.','A central settings database.'],
+[7,'Hypervisor','مدير الأجهزة الافتراضية','يشغل ويعزل الأنظمة الضيوف.','Runs and isolates guest systems.'],
+[7,'Native virtualization','افتراضي مباشر','على العتاد مباشرة. أأمن.','Directly on hardware; more secure.'],
+[7,'VM escape','الهروب من الجهاز الافتراضي','ضيف يخترق الـ hypervisor.','A guest breaks out via the hypervisor.'],
+[7,'Remote exploit','استغلال عن بعد','ثغرة سيرفر تنستغل من الشبكة.','A server flaw triggered over the network.'],
+[8,'Plaintext / Ciphertext','النص الواضح / المشفر','قبل التشفير / بعده.','Before / after encryption.'],
+[8,'Cryptanalysis','تحليل الشفرات','يستغل ضعف رياضي بدل تجربة المفاتيح.','Exploits mathematical weakness rather than trying keys.'],
+[8,'Computationally secure','آمن حسابيا','الكسر أغلى من المعلومة أو أطول من عمرها.','Breaking costs more than the value or outlasts it.'],
+[8,'DES','معيار تشفير قديم','بلوك 64، مفتاح 56، انكسر 1998.','64-bit block, 56-bit key, broken in 1998.'],
+[8,'AES','معيار التشفير المتقدم','بلوك 128، مفتاح 128/192/256.','128-bit block; 128/192/256-bit keys.'],
+[8,'Stream cipher','تشفير انسيابي','XOR مع keystream ما يتكرر أبدا.','XOR with a keystream never reused.'],
+[8,'ECB','كل بلوك لوحده','يسرب الأنماط.','Each block alone; leaks patterns.'],
+[8,'CBC','تسلسل البلوكات','XOR مع المشفر السابق.','XOR with the previous ciphertext.'],
+[8,'GCM','عداد مع تحقق','تشفير وتحقق مع بعض.','Encryption plus authentication.'],
+[8,'Message authentication code','رمز التحقق من الرسالة','مفتاح سري + رسالة: سلامة وأصالة.','Secret key + message: integrity and authenticity.'],
+[8,'Avalanche effect','أثر الانهيار','تغيير صغير يغير الناتج كله.','A tiny change alters the whole output.'],
+[8,'Collision resistance','مقاومة التصادم','ما تلقى أي مدخلين بنفس الـ hash.','No two inputs with the same hash can be found.'],
+[8,'Digital signature','توقيع رقمي','digest مشفر بمفتاح المرسل الخاص.','A digest encrypted with the sender\'s private key.'],
+[8,'X.509 certificate','شهادة رقمية','CA يوقع على الهوية والمفتاح العام.','A CA signs an identity and public key.'],
+[8,'Digital envelope','ظرف رقمي','AES للرسالة ومفتاحه مشفر بالمفتاح العام.','AES for the message, its key wrapped by public-key.'],
+[8,'CSPRNG','مولد عشوائي آمن','الماضي ما يكشف القادم.','Past output does not reveal the future.'],
+[9,'Firewall','جدار ناري','بوابة وحدة متحكم فيها بين شبكتين.','A single controlled gateway between networks.'],
+[9,'Packet filtering','تصفية الحزم','headers فقط، كل حزمة لوحدها.','Headers only, each packet alone.'],
+[9,'Stateful inspection','فحص الحالة','جدول اتصالات يميز الرد.','A connection table distinguishes replies.'],
+[9,'Application-level gateway','بوابة التطبيقات','Proxy يفهم الأوامر ويتحقق من المستخدم.','A proxy that understands commands and authenticates.'],
+[9,'Circuit-level gateway','بوابة الدائرة','يتأكد من الـ handshake ثم يمرر.','Validates the handshake, then relays.'],
+[9,'NGFW','جدار الجيل الجديد','كلهم + DPI + TLS inspection + IPS.','All of them + DPI, TLS inspection, IPS.'],
+[9,'Bastion host','الجهاز الحصين','محصن ومكشوف للإنترنت.','A hardened, exposed host.'],
+[9,'DMZ','المنطقة الوسطى','شبه موثوقة للسيرفرات العامة.','A semi-trusted zone for public servers.'],
+[9,'IDS','كشف التسلل','يراقب نسخة وينبه فقط.','Watches a copy and only alerts.'],
+[9,'IPS','منع التسلل','في الخط ويمنع تلقائيا.','Inline; blocks automatically.'],
+[9,'Signature detection','كشف بالتوقيع','دقيق للمعروف وأعمى عن الجديد.','Accurate for known, blind to new.'],
+[9,'Anomaly detection','كشف الشذوذ','يكشف الجديد وتنبيهاته الكاذبة أكثر.','Catches new attacks, more false alarms.'],
+[9,'Honeypot','مصيدة','نظام مكشوف لمراقبة المهاجمين.','An exposed system for observing attackers.'],
+[9,'UTM','إدارة موحدة','جهاز واحد لكل الوظائف. خطر التركيز.','One box for all functions; concentration risk.'],
+[10,'Virus','فيروس','يحتاج برنامج مضيف.','Needs a host program.'],
+[10,'Worm','دودة','مستقلة وتنتشر بدون تدخل.','Self-contained; spreads without action.'],
+[10,'Trojan horse','حصان طروادة','متنكر ببرنامج مفيد.','Disguised as useful software.'],
+[10,'Ransomware','برنامج فدية','يشفر البيانات ويطلب مبلغ.','Encrypts data and demands payment.'],
+[10,'Rootkit','أداة إخفاء','يخفي نفسه بتزوير تقارير النظام.','Hides by subverting OS reporting.'],
+[10,'APT','تهديد متقدم مستمر','حملة طويلة موجهة بأدوات مخصصة.','A long, targeted campaign with custom tools.'],
+[10,'Polymorphic virus','متعدد الأشكال','يغير كوده كل عدوى.','Mutates its code each infection.'],
+[10,'Stealth virus','فيروس متخفي','يعرض للمضاد ملفات نظيفة.','Shows anti-virus clean files.'],
+[10,'Logic bomb','قنبلة منطقية','تنفجر بتاريخ أو حدث.','Triggers on a date or event.'],
+[10,'Backdoor','باب خلفي','دخول سري يتجاوز التحقق.','Secret entry bypassing authentication.'],
+[10,'Botnet','شبكة أجهزة مصابة','تحت تحكم مهاجم واحد.','Many bots under one controller.'],
+[10,'Spear phishing','تصيد موجه','مخصص لشخص مدروس.','Aimed at a researched target.'],
+[10,'Drive-by download','تحميل خفي','إصابة من زيارة الصفحة فقط.','Infection just by visiting a page.'],
+[10,'Clickjacking','خطف الضغطة','عنصر مخفي فوق زر عادي.','An invisible element over a normal button.'],
+[10,'Generic decryption','فك عام','CPU emulator يجبر الفيروس يكشف نفسه.','A CPU emulator makes the virus reveal itself.'],
+[10,'Egress monitor','مراقب الخروج','يفحص الطالع ويكشف المصاب.','Watches outbound traffic, revealing infected hosts.'],
+[11,'Cybercrime','جريمة إلكترونية','الكمبيوتر أداة أو هدف أو مخزن.','A computer as tool, target or storage.'],
+[11,'Copyright','حقوق النشر','التعبير. تلقائي. عمر المؤلف + 70.','Expression; automatic; life + 70 years.'],
+[11,'Patent','براءة اختراع','الاختراع. تسجيل. 20 سنة.','Invention; registered; 20 years.'],
+[11,'Trademark','علامة تجارية','الهوية. تسجيل. تتجدد للأبد.','Identity; registered; renewable forever.'],
+[11,'DMCA','قانون الألفية الرقمية','يمنع تجاوز الحماية التقنية، باستثناءات.','Bans circumventing protection, with exemptions.'],
+[11,'DRM','إدارة الحقوق الرقمية','تقنيات تفرض حقوق المحتوى.','Technology that enforces content rights.'],
+[11,'PII','معلومات شخصية','أي بيانات تحدد شخص بعينه.','Any data identifying an individual.'],
+[11,'Consistency','الاتساق','الاستخدام لنفس الغرض المعلن.','Use only as announced.'],
+[11,'Onward transfer','النقل لطرف آخر','بس لمن يلتزم بنفس القواعد.','Only to those honouring equal rules.'],
+[11,'Privacy appliance','جهاز الخصوصية','جدار ناري للبيانات الشخصية.','A firewall for personal data.'],
+[11,'Whistleblowing','الإبلاغ عن المخالفات','واجب أخلاقي وآخر خطوة.','An ethical duty and the last step.'],
+[11,'Ombudsperson','أمين المظالم','قناة داخلية آمنة للشكوى.','A safe internal channel for concerns.'],
+[11,'The Rules','القواعد الخمس','مسؤولية أخلاقية عن منتجات الحوسبة.','Moral responsibility for computing artifacts.'],
+[11,'Proportionality','التناسب','أقل إجراء تدخلا يحقق الغرض.','The least intrusive measure that works.'],
+];
+let CS=null;
+function CARDS(main,lecN){
+  const box=document.createElement('div');box.className='qz';main.replaceChildren(box);
+  const known=new Set(store.get('known',[])),id=c=>c[0]+c[1];
+  const build=(l,only)=>{CS={from:lecN,l,only,q:DECK.filter(c=>(!l||c[0]===l)&&(!only||!known.has(id(c)))),i:0,b:0}};
+  if(!CS||CS.from!==lecN)build(lecN,0);
+  const all=()=>DECK.filter(c=>!CS.l||c[0]===CS.l);
+  const draw=()=>{const A=all(),k=A.filter(c=>known.has(id(c))).length,c=CS.q[CS.i];
+    box.dataset.ch=c?c[0]:'';put(box,`<h1>${t('فلاش كاردز','Flashcards')}</h1>${lecChips(CS.l,'l')}${seg([['كل البطاقات','All cards'],['اللي ما حفظتها','Not learned yet']],CS.only,'k')}<div class="stp"><span>${t(`حفظت ${k} من ${A.length}`,`Learned ${k} of ${A.length}`)}</span><span>${c?`<bdi>${CS.i+1} / ${CS.q.length}</bdi>`:''}</span></div><span class="bar"><i style="width:${k/A.length*100}%"></i></span>`+
+     (c?`<div role="button" tabindex="0" class="fc ${CS.b?'bk':''}" data-act="flip">${CS.b?`<span>${md(t(c[3],c[4]))}</span><small>${md(t(c[1]+' · '+c[2],c[1]))}</small>`:`<strong dir="ltr">${c[1]}</strong>${LANG==='ar'?`<span>${c[2]}</span>`:''}<small>${t('اضغط البطاقة لتشوف التعريف','Tap the card to see the definition')}</small>`}</div>
+     <div class="btns"><button type="button" class="btn" data-act="no">${t('أراجعها بعدين','Review later')}</button><button type="button" class="btn p" data-act="yes">${t('حفظتها','Learned')}</button><button type="button" class="btn" data-act="shuf">${t('خلط','Shuffle')}</button></div>`
+     :`<div class="out">${CS.q.length?t('خلصت هذي المجموعة.','You finished this set.'):t('ما فيه بطاقات هنا، كلها محفوظة.','No cards here; all are learned.')}</div><div class="btns"><button type="button" class="btn p" data-act="again">${t('ابدأ من جديد','Start over')}</button></div>`))};
+  const act=a=>{const c=CS.q[CS.i];
+    if(a==='flip')CS.b=1-CS.b;
+    else if(a==='yes'||a==='no'){if(!c)return;a==='yes'?known.add(id(c)):known.delete(id(c));store.set('known',[...known]);CS.i++;CS.b=0}
+    else if(a==='shuf'){CS.q=shuf(CS.q);CS.i=0;CS.b=0}
+    else if(a==='again')build(CS.l,0);
+    draw();const f=box.querySelector('.fc');if(f&&a)f.focus({preventScroll:true})};
+  box.addEventListener('click',e=>{if(e.target.closest('abbr'))return;const b=e.target.closest('[data-act],[data-l],[data-k]:not(abbr)');if(!b)return;const d=b.dataset;
+    if(d.l!==undefined){build(+d.l,CS.only);draw()}else if(d.k!==undefined){build(CS.l,+d.k);draw()}else act(d.act)});
+  box.addEventListener('keydown',e=>{if(e.target.classList.contains('fc')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('flip')}});
+  draw();
+}
+function TERMS(main){
+  const box=document.createElement('div');box.className='wrap';main.replaceChildren(box);let q='';
+  const nm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+  box.innerHTML=`<h1>${t('الاختصارات والمصطلحات','Abbreviations and terms')}</h1><p>${t('كل اختصار في المنهج: إيش هو وإيش معناه. وتحته قاموس المصطلحات.','Every abbreviation in the course with its full form, followed by a glossary.')}</p><input class="fld" type="search" placeholder="${t('ابحث: AES، جدار، …','Search: AES, firewall, …')}" aria-label="${t('بحث','Search')}"><div class="res"></div>`;
+  const draw=()=>{const f=(...x)=>!q||nm(x.join(' ')).includes(q);
+    const A=[...Object.entries(ABBR),...Object.entries(ABX).map(([k,v])=>[k.split('@')[0],[v[0],v[1]+' (شابتر '+k.split('@')[1]+')']])].sort((a,b)=>a[0].localeCompare(b[0])).filter(([k,v])=>f(k,...v)),G=DECK.filter(c=>f(...c.slice(1)));
+    box.querySelector('.res').innerHTML=(A.length?`<h2>${t('الاختصارات','Abbreviations')} (${A.length})</h2>`+cmp([['الاختصار','Abbreviation'],['الاسم الكامل','Stands for'],['المعنى','Meaning in Arabic']],A.map(([k,v])=>[`<bdi>${k}</bdi>`,`<bdi>${v[0]}</bdi>`,v[1]])):'')+
+     (G.length?`<h2>${t('قاموس المصطلحات','Glossary')} (${G.length})</h2>`+cmp([['المصطلح','Term'],['التعريف','Definition'],['الشابتر','Chapter']],G.map(c=>[LANG==='ar'?`<bdi>${c[1]}</bdi><br><small>${c[2]}</small>`:c[1],[c[3],c[4]],`<a href="#lec-${c[0]}">${c[0]}</a>`])):'')+
+     (A.length+G.length?'':`<p>${t('ما لقيت نتيجة. جرّب كلمة ثانية.','Nothing found. Try another word.')}</p>`)};
+  box.querySelector('.fld').addEventListener('input',e=>{q=nm(e.target.value.trim());draw()});draw();
+}
