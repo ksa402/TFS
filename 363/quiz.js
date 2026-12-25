@@ -194,15 +194,15 @@ const lecChips=(on,k)=>seg([['كل الشباتر','All chapters'],...LEC.filter
 let QS=null;
 function QUIZ(main,lecN){
   const box=document.createElement('div');box.className='qz';main.replaceChildren(box);
-  if(!QS||QS.from!==lecN)QS={from:lecN,st:'set',l:lecN,c:0,m:0};
-  const pool=()=>BANK.filter(q=>!QS.l||q[0]===QS.l);
+  if(!QS||QS.from!==lecN)QS={from:lecN,st:'set',l:lecN==='p'?0:lecN,c:0,m:0,p:lecN==='p'?1:0};
+  const pool=()=>(QS.p?PBANK:[...PBANK,...BANK]).filter(q=>!QS.l||q[0]===QS.l);
   const start=list=>{QS.q=list.map(q=>{const tf=typeof q[3]==='string',o=tf?[0,1]:shuf(q[3].map((_,i)=>i));return {q,tf,o,ok:tf?(q[3]==='T'?0:1):0,a:null}});QS.i=0;QS.st='run';draw()};
   const text=(x,i)=>QO(x.tf?TFO[i]:x.q[3][i]);
   const draw=()=>{
     if(QS.st==='set'){const n=pool().length;
-      put(box,`<h1>${t('أسئلة وتدريب','Practice questions')}</h1><p>${t(`${BANK.length} سؤال على الشباتر الـ11، وكل سؤال معه شرح الجواب.`,`${BANK.length} questions on the eleven chapters, each with an explanation.`)}</p><h3>${t('الشابتر','Chapter')}</h3>${lecChips(QS.l,'l')}<h3>${t('عدد الأسئلة','Number of questions')}</h3>${seg([...(n>10?['10']:[]),...(n>20?['20']:[]),[`كلها (${n})`,`All (${n})`]],Math.min(QS.c,(n>10)+(n>20)),'c')}<h3>${t('الطريقة','Mode')}</h3>${seg([['تدريب: الجواب بعد كل سؤال','Practice: answer after each question'],['اختبار: النتيجة في النهاية','Exam: score at the end']],QS.m,'m')}<div class="btns"><button type="button" class="btn p" data-act="go">${t('ابدأ','Start')}</button></div>`)}
+      put(box,`<h1>${t('أسئلة وتدريب','Practice questions')}</h1><p>${t(`${BANK.length+PBANK.length} سؤال على الشباتر الـ11، منها ${PBANK.length} جت في السنوات السابقة، وكل سؤال معه شرح الجواب.`,`${BANK.length+PBANK.length} questions on the eleven chapters, ${PBANK.length} of them from previous years, each with an explanation.`)}</p><h3>${t('نوع الأسئلة','Which questions')}</h3>${seg([['كل الأسئلة','All questions'],['السنوات السابقة بس','Previous years only']],QS.p,'p')}<h3>${t('الشابتر','Chapter')}</h3>${lecChips(QS.l,'l')}<h3>${t('عدد الأسئلة','Number of questions')}</h3>${seg([...(n>10?['10']:[]),...(n>20?['20']:[]),[`كلها (${n})`,`All (${n})`]],Math.min(QS.c,(n>10)+(n>20)),'c')}<h3>${t('الطريقة','Mode')}</h3>${seg([['تدريب: الجواب بعد كل سؤال','Practice: answer after each question'],['اختبار: النتيجة في النهاية','Exam: score at the end']],QS.m,'m')}<div class="btns"><button type="button" class="btn p" data-act="go">${t('ابدأ','Start')}</button></div>`)}
     else if(QS.st==='run'){const x=QS.q[QS.i],an=x.a!==null,sh=an&&!QS.m,n=QS.q.length;
-      box.dataset.ch=x.q[0];put(box,`<div class="stp"><span>${t('سؤال','Question')} ${QS.i+1} ${t('من','of')} ${n}</span><span>${t('الشابتر','Chapter')} ${x.q[0]}</span></div><span class="bar"><i style="width:${(QS.i+(an?1:0))/n*100}%"></i></span><p class="qq">${md(t(x.q[1],x.q[2]))}</p>`+
+      box.dataset.ch=x.q[0];put(box,`<div class="stp"><span>${t('سؤال','Question')} ${QS.i+1} ${t('من','of')} ${n}</span><span>${t('الشابتر','Chapter')} ${x.q[0]}</span></div><span class="bar"><i style="width:${(QS.i+(an?1:0))/n*100}%"></i></span>${x.q[6]?`<div class="bd"><span class="bs">${ic('clock')}${t('جا في: ','Came in: ')}${x.q[6].map(c=>t(...SRC[c])).join(t('، ',', '))}</span></div>`:''}<p class="qq">${md(t(x.q[1],x.q[2]))}</p>`+
         x.o.map(i=>`<button type="button" class="opt ${sh?(i===x.ok?'ok':i===x.a?'no':''):i===x.a?'sel':''}" data-o="${i}" ${sh?'disabled':''}>${sh&&i===x.ok?'✓ ':sh&&i===x.a?'✗ ':''}<span dir="${dirOf(text(x,i))}">${md(text(x,i))}</span></button>`).join('')+
         (sh?`<div class="out" aria-live="polite"><strong>${x.a===x.ok?t('صحيح.','Correct.'):t('مو صحيح.','Not quite.')}</strong> ${md(t(x.q[4],x.q[5]))}</div>`:'')+
         `<div class="stp"><button type="button" class="btn" data-act="quit">${t('إنهاء','End')}</button><button type="button" class="btn p" data-act="next" ${an?'':'disabled'}>${QS.i<n-1?t('التالي','Next'):t('النتيجة','See score')}</button></div>`)}
@@ -212,7 +212,7 @@ function QUIZ(main,lecN){
         (bad.length?`<h2>${t('راجع أخطاءك','Review your mistakes')}</h2>`+bad.map(x=>`<div class="note exam" data-ch="${x.q[0]}">${ic('pencil')}<div><b>${md(t(x.q[1],x.q[2]))}</b><p>${t('جوابك:','Your answer:')} <bdi dir="${dirOf(text(x,x.a))}">${md(text(x,x.a))}</bdi></p><p>${t('الصحيح:','Correct:')} <strong><bdi dir="${dirOf(text(x,x.ok))}">${md(text(x,x.ok))}</bdi></strong></p><p>${md(t(x.q[4],x.q[5]))}</p></div></div>`).join(''):''))}
   };
   box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-    if(d.l){QS.l=+d.l;draw()}else if(d.c){QS.c=+d.c;draw()}else if(d.m){QS.m=+d.m;draw()}
+    if(d.l){QS.l=+d.l;draw()}else if(d.p){QS.p=+d.p;draw()}else if(d.c){QS.c=+d.c;draw()}else if(d.m){QS.m=+d.m;draw()}
     else if(d.o){QS.q[QS.i].a=+d.o;draw();box.querySelector('[data-act=next]').focus({preventScroll:false})}
     else if(d.act==='go'){const p=shuf(pool()),n=p.length,m=Math.min(QS.c,(n>10)+(n>20)),k=[...(n>10?[10]:[]),...(n>20?[20]:[]),n][m];start(p.slice(0,k))}
     else if(d.act==='next'){if(QS.i<QS.q.length-1){QS.i++}else QS.st='end';draw();scrollTo(0,0)}

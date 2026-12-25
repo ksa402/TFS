@@ -6,7 +6,7 @@ const store={get(k,d){try{const v=localStorage.getItem('net363.'+k);return v===n
 
 const ABK=Object.keys(ABBR).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[/]/g,'\\/')).join('|');
 // same letters, different meaning in one chapter
-const ABX={'MAC@8':['Message Authentication Code','رمز التحقق من الرسالة']};const abOf=k=>ABX[k]||ABBR[k];
+const ABX={'MAC@8':['Message Authentication Code','رمز التحقق من الرسالة'],'IP@11':['Intellectual Property','الملكية الفكرية'],'ECC@11':['Essential Cybersecurity Controls','الضوابط الأساسية للأمن السيبراني'],'RSA@10':['RSA Security','شركة أمنية تعرضت لهجوم APT']};const abOf=k=>ABX[k]||ABBR[k];
 const TOK=new RegExp(`(?<![\\w/-])(${ABK})(?![\\w])|((?<![\\w.])\\d+(?:\\.\\d+){2,3}(?![\\w.]))`,'g');
 // Wrap abbreviations and number tokens so they read left-to-right in Arabic, and spell out
 // each abbreviation the first time it appears in a section.

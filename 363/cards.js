@@ -191,3 +191,28 @@ function TERMS(main){
      (A.length+G.length?'':`<p>${t('ما لقيت نتيجة. جرّب كلمة ثانية.','Nothing found. Try another word.')}</p>`)};
   box.querySelector('.fld').addEventListener('input',e=>{q=nm(e.target.value.trim());draw()});draw();
 }
+
+DECK.push(
+[1,'Auditing','التدقيق','يسجل ويراجع نشاط النظام عشان يكشف الأحداث الأمنية.','Recording and reviewing system activity to detect and investigate security events.'],
+[1,'Non-repudiation','عدم الإنكار','ضمان إن المرسل ما يقدر ينكر إنه أرسل.','Assurance that a sender cannot later deny having sent a message.'],
+[2,'Preventive control','ضابط وقائي','يمنع الحادثة قبل ما تصير: قفل، قاعدة جدار ناري.','Stops an incident before it happens: a lock, a firewall rule.'],
+[2,'Detective control','ضابط كاشف','يكتشف الحادثة: سجلات، IDS، كاميرات.','Discovers an incident: logs, an IDS, CCTV.'],
+[2,'Corrective control','ضابط تصحيحي','يقلل الضرر ويرجع الوضع: استرجاع نسخة.','Limits damage and restores operation: a backup restore.'],
+[6,'Workstation hijacking','خطف الجهاز المفتوح','استخدام جهاز مفتوح وصاحبه بعيد.','Using a logged-in, unattended workstation.'],
+[6,'Reactive password checking','فحص لاحق','النظام يشغل password cracker حقه كل فترة ويلقى الكلمات السهلة.','The system periodically runs its own cracker to find guessable passwords.'],
+[8,'Substitution cipher','شفرة تبديل','تبدل كل حرف بغيره، مثل Caesar.','Replaces each letter with another, as in Caesar.'],
+[8,'Transposition cipher','شفرة ترتيب','نفس الحروف بترتيب مختلف.','Same letters, rearranged.'],
+[9,'False positive','إنذار كاذب','نشاط سليم انحسب هجوم، وممكن يوقف الشغل.','Legitimate activity flagged as an attack; it can stop business.'],
+[9,'Discard (default deny)','المنع الافتراضي','ممنوع كل شيء إلا اللي سمحنا فيه.','Everything is prohibited unless expressly permitted.'],
+[10,'Flooder','مُغرِق','يولد حركة ضخمة لحجب الخدمة.','Generates heavy traffic to cause denial of service.'],
+[10,'Adware','برنامج إعلاني','إعلانات منبثقة وتحويل للمتصفح.','Unwanted pop-up ads and browser redirects.'],
+[10,'Multipartite virus','فيروس متعدد الطرق','يصيب بأكثر من طريقة في نفس الوقت.','Infects in more than one way at once.'],
+[10,'Zero-day exploit','استغلال ثغرة جديدة','ثغرة ما لها تحديث إلى الآن.','Uses a vulnerability with no patch yet.'],
+[10,'Containment','الاحتواء','فصل الأجهزة المصابة عن الشبكة عشان يوقف الانتشار.','Disconnecting infected machines to stop the spread.'],
+[10,'Sandboxing','العزل','تشغيل الكود المشبوه في بيئة معزولة ومراقبته.','Running suspicious code in an isolated environment.'],
+[11,'Trade secret','سر تجاري','معلومة لها قيمة لأنها سرية، تنحمى بالكتمان والـ NDA.','Valuable because it is secret; protected by secrecy and NDAs.'],
+[11,'Creative Commons','المشاع الإبداعي','رخصة جاهزة تسمح بالاستخدام بشروط، غالبا ذكر الاسم.','Standard licences allowing use on conditions, usually credit.'],
+[11,'Data minimization','تقليل البيانات','تجمع اللي تحتاجه بس.','Collect only what is needed.'],
+[11,'Pseudonymity','اسم مستعار','هويتك مخفية بس تقدر تتحاسب.','Identity is hidden, but you remain accountable.'],
+[11,'Utilitarian thinking','مبدأ المنفعة','يختار اللي يعطي أكبر نفع وأقل ضرر.','Chooses the greatest benefit and least harm overall.'],
+[11,'Digital divide','الفجوة الرقمية','الفرق بين اللي عندهم أجهزة ومهارات واتصال واللي ما عندهم.','The gap between those with devices, skills and access and those without.']);
