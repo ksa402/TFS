@@ -1,7 +1,7 @@
 // Routing, navigation, home, lecture pages, language and theme.
 {
 const $=s=>document.querySelector(s),main=$('#main'),side=$('#side'),tip=$('#tip'),root=document.documentElement;
-LANG=store.get('lang','ar');let done=new Set(store.get('done',[]));let cur='';
+LANG=store.get('lang','ar');let done=new Set(store.get('done',[]).filter(x=>/^s-/.test(x)));let cur='';
 const LX=LEC.filter(Boolean);
 const secs=l=>l.secs.map((s,i)=>({...s,i})).filter(s=>s.body).map((s,k)=>({...s,id:`s-${l.n}-${k+1}`,k:k+1}));
 const NAV=[['home','home','الرئيسية','Home'],['quiz','quiz','الأسئلة','Quiz'],['cards','cards','فلاش كاردز','Flashcards'],['terms','book','الاختصارات','Terms']];
@@ -50,7 +50,7 @@ function lec(n){
   hydrate(main);dress(main);
 }
 const dl=id=>done.has(id)?t('✓ خلّصت هذا الموضوع','✓ Done'):t('خلّصت هذا الموضوع','Mark as done');
-main.addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(!b)return;const id=b.dataset.done;done.has(id)?done.delete(id):done.add(id);store.set('done',[...done]);b.classList.toggle('on',done.has(id));b.textContent=dl(id);const c=side.querySelector(`[data-id="${id}"] .ck`);if(c)c.textContent=done.has(id)?'✓':''});
+main.addEventListener('click',e=>{const b=e.target.closest('button[data-done]');if(!b)return;const id=b.dataset.done;done.has(id)?done.delete(id):done.add(id);store.set('done',[...done]);b.classList.toggle('on',done.has(id));b.textContent=dl(id);const c=side.querySelector(`[data-id="${id}"] .ck`);if(c)c.textContent=done.has(id)?'✓':''});
 
 let view='';
 function route(force){

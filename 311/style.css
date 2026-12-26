@@ -218,3 +218,4 @@ dl.defs>div{grid-template-columns:1fr}body{font-size:16px}}
 svg.d{height:auto}
 
 .hero svg.d{min-width:0!important;width:100%;max-width:100%}
+.vd{display:block;font-size:16px;margin-top:4px}.vd.ok{color:var(--ok)}.vd.no{color:var(--red)}
