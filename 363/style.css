@@ -285,3 +285,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--teal)}
 .btns+h2{margin-top:36px}
 @media(max-width:760px){#nav a{font-size:12px;white-space:nowrap}}
 @media(min-width:761px) and (max-width:900px){#nav a{padding:8px 8px;font-size:14px}}
+.po{list-style:none;counter-reset:o;margin:8px 0 4px;padding:0;display:grid;gap:6px;text-align:left}
+.po li{counter-increment:o;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:8px;line-height:1.6}.po li::before{content:counter(o,upper-alpha) ". ";color:var(--mut)}
+.pq[open] .po .ok{background:var(--okbg);border-color:var(--ok);font-weight:600}.pq[open] .po .ok::after{content:" ✓";color:var(--ok)}
+.tfq{display:inline-block;margin-top:6px;font-size:14px;color:var(--mut)}
+.s .pq ol.po,.pq ol.po{padding:0;margin:8px 0 4px}
+.vd{display:block;font-size:16px;margin-top:4px}.vd.ok{color:var(--ok)}.vd.no{color:var(--red)}

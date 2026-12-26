@@ -154,7 +154,7 @@ const BANK=[
 [9,'تقسيم الشبكة يمنع إصابة أول جهاز.','Segmentation prevents the first infection.','F','يقلل blast radius فقط.','It only limits the blast radius.'],
 // ---- 10
 [10,'الفرق الأساسي بين virus و worm؟','The key difference between a virus and a worm?',[['الفيروس يحتاج host','A virus needs a host'],['الدودة أبطأ','A worm is slower'],['الفيروس بالشبكة فقط','A virus is network-only'],['ما فيه فرق','None']],'الدودة مستقلة.','A worm is self-contained.'],
-[10,'أي وحدة **independent**؟','Which is **independent**?',['Worm','Virus','Logic bomb','Backdoor'],'الباقي parasitic.','The others are parasitic.'],
+[10,'أي وحدة **independent**؟','Which is **independent**?',['Worm','Virus','Logic bomb','Backdoor'],'الـ worm برنامج مستقل ينتشر لحاله. الـ virus والـ logic bomb والـ backdoor تعيش داخل برنامج ثاني (parasitic).','A worm is a self-contained program that spreads by itself. A virus, logic bomb and backdoor live inside another program (parasitic).'],
 [10,'أدوات جاهزة تخلي غير الخبير يهاجم:','Ready-made tools for non-experts:',['Attack kits','APTs','Rootkits','Honeypots'],'Crimeware.','Crimeware.'],
 [10,'ثلاث مكونات الفيروس؟','The three components of a virus?',['Infection mechanism, trigger, payload','Dormant, trigger, spread','Policy, awareness, removal','Host, network, user'],'كيف، متى، وش.','How, when, what.'],
 [10,'كل فيروس لازم يمر بمرحلة dormant.','Every virus has a dormant phase.','F','مو كلها.','Not every one.'],
@@ -196,7 +196,7 @@ function QUIZ(main,lecN){
   const box=document.createElement('div');box.className='qz';main.replaceChildren(box);
   if(!QS||QS.from!==lecN)QS={from:lecN,st:'set',l:lecN==='p'?0:lecN,c:0,m:0,p:lecN==='p'?1:0};
   const pool=()=>(QS.p?PBANK:[...PBANK,...BANK]).filter(q=>!QS.l||q[0]===QS.l);
-  const start=list=>{QS.q=list.map(q=>{const tf=typeof q[3]==='string',o=tf?[0,1]:shuf(q[3].map((_,i)=>i));return {q,tf,o,ok:tf?(q[3]==='T'?0:1):0,a:null}});QS.i=0;QS.st='run';draw()};
+  const start=list=>{QS.q=list.map(q=>{const tf=typeof q[3]==='string',o=tf?[0,1]:shuf(q[3].map((_,i)=>i)).sort((a,b)=>ALLOF.test(q[3][a])-ALLOF.test(q[3][b]));return {q,tf,o,ok:tf?(q[3]==='T'?0:1):0,a:null}});QS.i=0;QS.st='run';draw()};
   const text=(x,i)=>QO(x.tf?TFO[i]:x.q[3][i]);
   const draw=()=>{
     if(QS.st==='set'){const n=pool().length;
