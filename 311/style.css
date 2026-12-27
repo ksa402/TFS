@@ -219,3 +219,17 @@ svg.d{height:auto}
 
 .hero svg.d{min-width:0!important;width:100%;max-width:100%}
 .vd{display:block;font-size:16px;margin-top:4px}.vd.ok{color:var(--ok)}.vd.no{color:var(--red)}
+
+/* quick review */
+.rv{padding:24px 0 16px;border-bottom:1px solid var(--line)}
+.rv h2{font-size:clamp(20px,2.6vw,25px);margin:0 0 6px}
+.rv h2 .en{display:block;font-size:.65em;color:var(--mut);font-weight:500}
+.rv h3{font-size:17px;margin:18px 0 6px}
+.rv p,.rv ul,.rv ol{max-width:72ch;margin:8px 0}
+.rv ul,.rv ol{padding-inline-start:26px}.rv li{margin:4px 0}.rv .flow{padding:0}
+.rv li::marker{color:var(--or);font-weight:700}
+.rv .more{display:inline-block;padding:8px 0;font-size:14.5px}
+.lh .seg{margin:0 0 14px}
+.vens{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px}
+.vens>div{flex:0 1 150px}.vens b{display:block;font:600 14px var(--mono);margin-bottom:4px}
+.vens svg.d{min-width:0!important;width:100%}

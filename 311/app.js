@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),main=$('#main'),side=$('#side'),tip=$('#tip
 LANG=store.get('lang','ar');let done=new Set(store.get('done',[]).filter(x=>/^s-/.test(x)));let cur='';
 const LX=LEC.filter(Boolean);
 const secs=l=>l.secs.map((s,i)=>({...s,i})).filter(s=>s.body).map((s,k)=>({...s,id:`s-${l.n}-${k+1}`,k:k+1}));
-const NAV=[['home','home','الرئيسية','Home'],['quiz','quiz','الأسئلة','Quiz'],['cards','cards','فلاش كاردز','Flashcards'],['terms','book','الاختصارات','Terms']];
+const NAV=[['home','home','الرئيسية','Home'],['review','list','المراجعة','Review'],['quiz','quiz','الأسئلة','Quiz'],['cards','cards','فلاش كاردز','Flashcards'],['terms','book','الاختصارات','Terms']];
 const dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 function chrome(){
   root.lang=LANG;root.dir=t('rtl','ltr');
@@ -34,7 +34,7 @@ function home(){
    [{a:'S',b:'E',l:'is written in',ca:'11',cb:'0N',sa:'b',sb:'t'},{a:'E',b:'C',l:'',ca:'0N',cb:'11'},{a:'R',b:'C',l:'generates',ca:'11',cb:'0N',sa:'b',sb:'t',dash:1}]);
   main.innerHTML=`<section class="hero"><div><div><h1>${t('منهج قواعد البيانات كامل، مشروح بالرسومات','The whole database course, explained with pictures')}</h1>
   <p>${t('ست محاضرات مشروحة بالترتيب، بنفس مصطلحات السلايدات وأمثلتها. الرسومات معاد رسمها، وكل اختصار مكتوب معناه، وبعد كل محاضرة أسئلة وبطاقات.','Six lectures in order, using the slides\' own terms and examples. Figures are redrawn, every abbreviation is spelled out, and each lecture has questions and cards.')}</p>
-  <div class="btns"><a class="btn p" href="#${last||'lec-1'}">${last?t('كمّل من حيث وقفت','Continue where you stopped'):t('ابدأ المحاضرة الأولى','Start lecture 1')}</a><a class="btn" href="#quiz">${t('اختبر نفسك','Test yourself')}</a></div></div><div class="art">${art}</div></div></section>
+  <div class="btns"><a class="btn p" href="#${last||'lec-1'}">${last?t('كمّل من حيث وقفت','Continue where you stopped'):t('ابدأ المحاضرة الأولى','Start lecture 1')}</a><a class="btn" href="#review">${t('مراجعة سريعة','Quick review')}</a><a class="btn" href="#quiz">${t('اختبر نفسك','Test yourself')}</a></div></div><div class="art">${art}</div></div></section>
   <div class="wrap"><h2>${t('المحاضرات','Lectures')}</h2><p>${t(`خلّصت ${n} من ${all.length} موضوع.`,`You finished ${n} of ${all.length} topics.`)}</p><div class="lecs">${LX.map(l=>{const s=secs(l),d=s.filter(x=>done.has(x.id)).length;return `<a class="lec" href="#lec-${l.n}"><span class="n">${l.n}</span><h3>${t(l.ar,l.en)}</h3><p>${md(t(l.da,l.de))}</p><span class="bar"><i style="width:${d/s.length*100}%"></i></span><small>${t(`${d} من ${s.length} موضوع`,`${d} of ${s.length} topics`)}</small></a>`}).join('')}</div>
   <h2>${t('كيف تذاكر من هنا','How to study here')}</h2>${flow([['اقرأ','Read'],['اقرأ الموضوع مع رسوماته وجداوله','Go through a topic with its figures and tables']],[['جرّب','Try'],['استخدم المختبرات والتدريبات داخل الشرح','Use the labs and drills inside the lesson']],[['علّم','Mark'],['اضغط «خلّصت هذا الموضوع» عشان يتسجل تقدمك','Press "Mark as done" to record your progress']],[['راجع','Review'],['حل الأسئلة وراجع البطاقات','Do the questions and flashcards']])}</div>`;
   main.querySelector('.art svg').querySelectorAll('.ln,.ci').forEach(e=>{e.style.stroke='#ffb75e';if(e.classList.contains('ci'))e.style.fill='var(--tealbg)'});
@@ -46,7 +46,7 @@ function lec(n){
   main.innerHTML=`<div class="lh"><div class="wrap"><h1>${t('المحاضرة','Lecture')} ${n}: ${t(l.ar,l.en)}</h1><p>${md(t(l.da,l.de))}</p><ol class="map">${ss.map(s=>`<li><a href="#${s.id}">${s.k}. ${md(t(s.ar,s.en))}</a></li>`).join('')}</ol></div></div><div class="wrap">`+
   l.secs.map(s=>{if(s.part)return `<h2 class="part">${t(...s.part)}</h2>`;const q=ss[k++];
     return `<section class="s" id="${q.id}"><div class="sh"><h2>${q.k}. ${md(t(q.ar,q.en))}${LANG==='ar'?`<span class="en"><bdi>${q.en}</bdi></span>`:''}</h2><span class="sl">${t('السلايدات','Slides')} <bdi>${q.sl}</bdi></span></div>${s.body().join('')}<button type="button" class="btn done ${done.has(q.id)?'on':''}" data-done="${q.id}">${dl(q.id)}</button></section>`}).join('')+
-  `<div class="btns" style="margin-top:32px"><a class="btn p" href="#quiz-${n}">${t(`أسئلة المحاضرة ${n}`,`Lecture ${n} questions`)}</a><a class="btn" href="#cards-${n}">${t(`بطاقات المحاضرة ${n}`,`Lecture ${n} cards`)}</a>${LEC[n+1]?`<a class="btn" href="#lec-${n+1}">${t('المحاضرة التالية','Next lecture')}</a>`:''}</div></div>`;
+  `<div class="btns" style="margin-top:32px"><a class="btn" href="#review-${n}">${t(`مراجعة المحاضرة ${n}`,`Lecture ${n} review`)}</a><a class="btn p" href="#quiz-${n}">${t(`أسئلة المحاضرة ${n}`,`Lecture ${n} questions`)}</a><a class="btn" href="#cards-${n}">${t(`بطاقات المحاضرة ${n}`,`Lecture ${n} cards`)}</a>${LEC[n+1]?`<a class="btn" href="#lec-${n+1}">${t('المحاضرة التالية','Next lecture')}</a>`:''}</div></div>`;
   hydrate(main);dress(main);
 }
 const dl=id=>done.has(id)?t('✓ خلّصت هذا الموضوع','✓ Done'):t('خلّصت هذا الموضوع','Mark as done');
@@ -55,12 +55,13 @@ main.addEventListener('click',e=>{const b=e.target.closest('button[data-done]');
 let view='';
 function route(force){
   const r=(location.hash.slice(1)||'home');const [a,b]=r.split('-');cur=r;tip.hidden=true;
-  const v=a==='s'||a==='lec'?'lec-'+(LEC[+b]?+b:1):r;
+  const v=a==='s'||a==='lec'?'lec-'+(LEC[+b]?+b:1):a==='review'?'review-'+(+b||0):r;
   if(v!==view||force){view=v;
-    if(v.startsWith('lec'))lec(+v.slice(4));else if(a==='quiz')QUIZ(main,+b||0);else if(a==='cards')CARDS(main,+b||0);else if(a==='terms')TERMS(main);else home();
+    if(v.startsWith('lec'))lec(+v.slice(4));else if(a==='quiz')QUIZ(main,+b||0);else if(a==='cards')CARDS(main,+b||0);else if(a==='terms')TERMS(main);else if(a==='review')REVIEW(main,+b||0);else home();
     toc();if(!force||a!=='s')scrollTo(0,0)}
   chrome();if(a==='s'||a==='lec'){store.set('last',r)}
   if(a==='s'){const s=document.getElementById(r);if(s){s.scrollIntoView();mark(r)}}
+  if(a==='review'&&r.split('-')[2])document.getElementById(r)?.scrollIntoView();
 }
 function mark(id){side.querySelectorAll('[data-id]').forEach(x=>x.classList.toggle('on',x.dataset.id===id))}
 let tick=0;addEventListener('scroll',()=>{if(tick||!view.startsWith('lec'))return;tick=setTimeout(()=>{tick=0;let id='';main.querySelectorAll('.s').forEach(s=>{if(s.getBoundingClientRect().top<160)id=s.id});if(id){mark(id);store.set('last',id);cur=id}},200)},{passive:true});
