@@ -1,5 +1,7 @@
 const ABBR={'YIC':['Yanbu Industrial College','كلية ينبع الصناعية']};
 Object.assign(ABBR,{
+'TLP':['Traffic Light Protocol','بروتوكول إشارة المرور لمشاركة المعلومات'],
+'RaaS':['Ransomware as a Service','برنامج الفدية كخدمة'],
 'CIA':['Confidentiality, Integrity, Availability','السرية والسلامة والتوافر'],
 'NIST':['National Institute of Standards and Technology','المعهد الوطني الأمريكي للمعايير والتقنية'],
 'FIPS':['Federal Information Processing Standards','معايير معالجة المعلومات الفيدرالية'],
