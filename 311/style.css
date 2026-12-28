@@ -233,3 +233,29 @@ svg.d{height:auto}
 .vens{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px}
 .vens>div{flex:0 1 150px}.vens b{display:block;font:600 14px var(--mono);margin-bottom:4px}
 .vens svg.d{min-width:0!important;width:100%}
+
+/* SQL code review */
+.lec.sqc{background:var(--orbg)}.lec.sqc .n{font-size:26px;line-height:1.5;color:var(--or)}
+.rv.sqr{border:0}.sqr>h3{font-size:21px;margin-top:34px}
+.ex{border-top:1px solid var(--line);margin-top:26px;padding-top:6px}
+.ex h3{font-size:18.5px}
+.rq{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0}
+.rq>b{color:var(--or)}.rq bdi{display:block;font-size:.9em;color:var(--mut);text-align:start}
+[dir=rtl] .rq bdi{text-align:right}
+pre.sq{line-height:1.75;border-inline-start:0;margin:12px 0}pre.sq i{color:#a5e3a1;font-style:normal}
+pre.no{box-shadow:inset 0 0 0 2px var(--red)}pre.yes{box-shadow:inset 0 0 0 2px var(--ok)}
+.wy{margin:10px 0;display:grid;gap:8px}
+.wy>div{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 16px;align-items:baseline}
+.wy>div>code{justify-self:start;white-space:pre-wrap}
+@media(max-width:640px){.wy>div{grid-template-columns:1fr;gap:2px}}
+.er{background:var(--redbg);border-radius:10px;padding:10px 14px;margin:12px 0}
+.er b{color:var(--red);display:block}.er code{background:none;padding:0;display:block;text-align:left;font-weight:400}
+.ba h4{margin:0 0 6px;font-size:15px;color:var(--teal)}.ba+.ba{margin-top:18px;padding-top:12px;border-top:2px dashed var(--line)}
+.ba .tset{justify-content:flex-start}
+[dir=rtl] .ba .tset{justify-content:flex-end}
+.dt th.good{background:var(--okbg);color:var(--ok)}.dt th.bad{background:var(--redbg);color:var(--red)}
+.dt .dim{opacity:.4;text-decoration:line-through}
+.dt .g1{background:light-dark(#d8ecff,#173a5c)}.dt .g2{background:light-dark(#ffe6c7,#553411)}.dt .g3{background:light-dark(#dff3da,#1f4a2a)}.dt .g4{background:light-dark(#eadfff,#3c2b66)}
+.ex details.q{background:var(--soft)}.ex details.q figure{background:var(--card)}
+@media(max-width:640px){.sqr .dt{font-size:11.2px}.sqr .dt th,.sqr .dt td{padding:4px 5px}.sqr pre.sq{font-size:12.3px;padding:12px}.sqr figure{padding:10px 8px}}
+@media(min-width:900px){.sqr figure:has(>.ba){display:flex;flex-wrap:wrap;gap:20px 36px}.sqr figure:has(>.ba)>.ba{margin:0;padding:0;border:0;max-width:100%}.sqr figure:has(>.ba)>figcaption{flex:1 0 100%;margin:0}}
